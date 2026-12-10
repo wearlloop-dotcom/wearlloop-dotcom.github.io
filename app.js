@@ -1154,6 +1154,7 @@ function openDetail(id) {
       ${tips?`<details class="tipwrap"><summary class="sec" style="cursor:pointer">${t('secWear')} <span style="font-weight:400;color:var(--muted,#8C8B86);font-size:12px">${lang==='th'?'· แตะดู':'· tap'}</span></summary><div class="tips">${tips}</div></details>`:''}
       <div class="sec">${lang ==='th'?'ครบลุค ทรงผม & เครื่องประดับ':'Complete the look'}</div>
       <div id="lookbox" class="lookbox"><button class="lookbtn" onclick="loadLook('${g.code || g.id}','${(g.occasion_tags||[])[0]||''}')">${lang ==='th'?'ดูทรงผม & เครื่องประดับที่เข้ากับชุดนี้':'See hair & accessories for this look'}</button></div>
+      <div id="gclipWrap" style="display:none"><div class="sec">${lang ==='th'?'คลิปชุดนี้':'See it move'}</div><div id="gclipbox" class="cliprow"></div></div>
       <div id="ugcWrap" style="display:none"><div class="sec">${lang ==='th'?'รูปจริงจากลูกค้า':'Real customer photos'}</div><div id="ugcbox" class="ugcbox"></div></div>
       ${chart ? `<div class="sec">${lang==='th'?'ตารางไซส์ (อ้างอิงจากแบรนด์)':'Size chart (brand reference)'}</div><div class="dsizechart"><img src="${chart}" alt="size chart" loading="lazy"></div>` : ''}
       <div id="fitsummary"></div>
@@ -1208,7 +1209,7 @@ function openDetail(id) {
   if (gUseDate) { const t0 = new Date(todayStr() + 'T00:00:00'), sd = new Date(gUseDate + 'T00:00:00');
     gCalMo = Math.max(0, Math.min(3, (sd.getFullYear() - t0.getFullYear()) * 12 + sd.getMonth() - t0.getMonth())); }
   renderAvailCalendar(g.id);
-  renderUGC(g.id);
+  renderUGC(g.id); renderGarmentClips(g.code);
   loadRating(g.id);  // เรตติ้ง/รีวิวของชุด (async inject)
   loadFit(g.code || g.id);  // สรุปฟิตจากลุคจริงในชุมชน (Lemon8: trust)
   loadSocialProof(g.code || g.id);  // มีคนเช่า/ดู/หมายตา (social proof)
@@ -1492,6 +1493,30 @@ function pickCalDate(garmentId, ds) {
   checkAvail(garmentId);
 }
 // รูปจริงจากลูกค้า (UGC) ในหน้าชุด · แตะขยายได้
+// ===== คลิปจากทีม LLOOP (เลือกใน ERP · เจ้าของกดขึ้นเว็บ) =====
+function clipHtml(c) {
+  const esc = (x) => String(x || '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const ar = esc(String(c.aspect || '9:16').replace(':', '/'));
+  const media = c.kind === 'image'
+    ? `<img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy">`
+    : `<video src="${esc(c.url)}"${c.poster ? ` poster="${esc(c.poster)}"` : ''} muted playsinline loop preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()" onclick="this.paused?this.play():this.pause()"></video>`;
+  return `<figure class="clip" style="aspect-ratio:${ar}">${media}${c.title ? `<figcaption>${esc(c.title)}</figcaption>` : ''}</figure>`;
+}
+async function renderClipStrip() {
+  const sec = $('#clipstrip'); if (!sec) return;
+  let clips = []; try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'home'); } catch (e) { /**/ }
+  if (!clips.length) { sec.hidden = true; return; }
+  sec.innerHTML = `<div class="contain"><div class="ed-eyebrow"><div class="ek">LLOOP on film</div><div class="et">${lang === 'th' ? 'ชุดจริง ใส่จริง' : 'Seen in motion'}</div></div><div class="cliprow">${clips.map(clipHtml).join('')}</div></div>`;
+  sec.hidden = false;
+}
+async function renderGarmentClips(code) {
+  const wrap = $('#gclipWrap'), box = $('#gclipbox'); if (!box || !code) return;
+  let clips = []; try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'garment' && String(c.garment_code || '').toUpperCase() === String(code).toUpperCase()); } catch (e) { /**/ }
+  if (!clips.length) { if (wrap) wrap.style.display = 'none'; return; }
+  box.innerHTML = clips.map(clipHtml).join('');
+  if (wrap) wrap.style.display = '';
+}
+
 async function renderUGC(garmentId) {
   const wrap = $('#ugcWrap'), box = $('#ugcbox'); if (!box) return;
   // รูปจริงจากลูกค้า = รูป creator (UGC ผ่านออดิท) + รูปรีวิว
@@ -4212,6 +4237,7 @@ async function boot() {
     if (!CONFIG.USE_MOCK) toast(lang === 'th' ? 'โหลดชุดไม่สำเร็จ กรุณาลองใหม่' : 'Could not load the collection · please try again');
   }
   OCCASIONS = s.OCCASIONS; CUSTOMER = s.CUSTOMER; EVENT = s.EVENT; GARMENTS = s.GARMENTS;
+  renderClipStrip(); // ไม่รอ — โหลดไม่ได้ = ซ่อนไว้
   normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
   // "มาใหม่": ถ้าเกือบทั้งคลังเพิ่งลงพร้อมกัน (เปิดตัว/bulk import) → ยังไม่ถือว่ามีของใหม่ (กัน badge/ฟิลเตอร์ NEW ขึ้นทั้งคลัง)
   { const nc = GARMENTS.filter(g => g.isNew).length; if (GARMENTS.length && nc > GARMENTS.length*0.5) GARMENTS.forEach(g => g.isNew = false); }
