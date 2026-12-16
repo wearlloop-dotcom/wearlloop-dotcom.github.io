@@ -69,7 +69,9 @@ window.API = (function () {
       waist: (r.waist_min_in!= null)? [r.waist_min_in, r.waist_max_in] : null,
       hip: r.hip_in, length: r.length_cm,
       fitAvg: r.fit_avg!= null? Number(r.fit_avg) : null, fitN: r.fit_n || 0, fitLabel: r.fit_label || null,
-      colors: r.color_hex? [[r.color_name ||'สี', r.color_hex]] : [['…','#E7E2DA']],
+      // สีแรก = สีหลัก · สีที่ 2 ขึ้นไป (ชุดตัวเดียวหลายสี) มาจาก source_meta.extra_colors ที่ทีมใส่ใน ERP
+      colors: r.color_hex? [[r.color_name ||'สี', r.color_hex], ...((r.source_meta && Array.isArray(r.source_meta.extra_colors)) ? r.source_meta.extra_colors : [])
+        .filter(c => c && /^#[0-9a-f]{6}$/i.test(c.hex)).map(c => [String(c.family || 'สี').replace(/[^a-z]/gi, '') || 'สี', c.hex])] : [['…','#E7E2DA']],
       season: r.color_season, occasion_tags: r.occasion_tags || [],
       tags: Array.isArray(r.tags) ? r.tags : [],   // ลาย/เนื้อผ้า (lace/floral/satin…) ไว้ค้นหา
       colorFamily: r.color_family || null,          // กลุ่มสีที่ operator ตั้งเอง (คุมตัวกรองสีตรง ๆ)
