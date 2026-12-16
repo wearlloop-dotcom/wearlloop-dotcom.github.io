@@ -282,8 +282,8 @@
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="promptpay.js?v=38"></script>
-<script src="api.js?v=70"></script>
+<script src="promptpay.js?v=52"></script>
+<script src="api.js?v=71"></script>
 <script>
 // ============================================================
 //  group-checkout.html — จองชุดทั้งกลุ่มในออเดอร์เดียว
@@ -451,13 +451,14 @@ function mockSplit(assignments, fromStr, toStr){
            discount_pct:disc_pct, count:assignments.length, grand_total:grand, members };
 }
 const MOCK_PAY = { pay_bank_name:'ธ.กสิกรไทย', pay_account_no:'123-4-56789-0', pay_account_name:'บจก. แอลลูป',
-                   pay_promptpay_id:'0649990250', pay_promptpay_type:'phone', pay_note:'โอนแล้วแนบสลิปในแชตนี้ได้เลยค่ะ' };
+                   pay_promptpay_id:'0000000000', pay_promptpay_type:'phone' };
 
 // ============================================================
 //  BOOTSTRAP
 // ============================================================
 async function boot(){
   $('#t_date').value = dateStr(Date.now()+7*864e5);
+  $('#t_date').min = window.API.shipDates('').near;   // เร็วกว่านี้พัสดุส่งไม่ทัน
 
   // ไม่มี group id ใน URL → empty/edge
   if(!GROUP_ID){
@@ -987,9 +988,14 @@ async function renderResult(res, from, to){
 
   // ช่องทางชำระ
   let pay = null;
-  try{ pay = LIVE ? await window.API.payInfo() : MOCK_PAY; }catch(e){}
+  const demo = !LIVE && !(window.CONFIG && window.CONFIG.USE_MOCK);   // ยังไม่ได้เข้า LINE = ตัวอย่าง ห้ามมี QR ที่โอนได้จริง
+  try{ pay = LIVE ? await window.API.payInfo() : demo ? null : MOCK_PAY; }catch(e){}
   const hasPay = pay && (pay.pay_account_no || pay.pay_promptpay_qr || pay.pay_promptpay_id);
-  const payBlock = !hasPay ? '' : `
+  const payBlock = demo ? `
+    <div class="paybox" style="text-align:center">
+      <div class="qhd">นี่คือตัวอย่าง ยังไม่ได้จองจริงค่ะ</div>
+      <button class="btn sage" style="margin-top:10px" onclick="window.LiffAuth.signIn()">เข้าสู่ระบบด้วย LINE เพื่อจองจริง</button>
+    </div>` : !hasPay ? '' : `
     <div class="paybox">
       <div class="qhd">ช่องทางชำระ</div>
       ${pay.pay_account_no?`<div class="qrow"><span>${esc(pay.pay_bank_name||'โอนเข้าบัญชี')}</span><b>${esc(pay.pay_account_no)}</b></div>
@@ -999,7 +1005,7 @@ async function renderResult(res, from, to){
       : pay.pay_promptpay_qr?`<div class="ppwrap">
         <img src="${esc(pay.pay_promptpay_qr)}" alt="PromptPay QR" style="width:200px;max-width:70%;border:1px solid var(--line);border-radius:6px">
         <div style="font-size:13px;margin-top:6px">สแกนแล้วโอน <b>${baht(res.total)}</b></div></div>`:''}
-      <div style="font-size:12px;color:var(--muted);margin-top:6px">${esc(pay.pay_note||'โอนแล้วแนบสลิปในแชตนี้ได้เลยค่ะ')}</div>
+      ${window.slipButton('ส่งสลิปจองชุดกลุ่มค่ะ')}
     </div>`;
 
   const parcels = res.parcels || [];

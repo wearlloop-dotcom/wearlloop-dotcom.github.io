@@ -250,8 +250,7 @@ function applyStatic() {
   const vt = t('vTime'); if (vt && typeof vt === 'object') { ['','morning','day','evening','night'].forEach(k => { const o = document.getElementById('vtOpt_'+k); if (o) o.textContent = vt[k] || ''; }); }
   const cyc = t('cyc'); for (let i = 0; i < 4; i++) { const e = document.getElementById('cyc'+ i); if (e) e.textContent = cyc[i]; }
   // editorial ท้ายหน้า — eyebrow เล็กๆ คงอังกฤษแบรนด์ไว้ใน HTML, แปลเฉพาะหัวข้อ+เนื้อหา
-  ['edEditTitle','maniLead','maniBody','howTitle','step1H','step1P','step2H','step2P','step3H','step3P','step4H','step4P','craftCap','craftBody','teaserBody'].forEach(k => set(k, k));
-  const tb = $('#teaserBtn'); if (tb && !tb.disabled) tb.textContent = t('teaserBtn');
+  ['edEditTitle','maniLead','maniBody','howTitle','step1H','step1P','step2H','step2P','step3H','step3P','step4H','step4P','wishCap','wishBody','wishBtn','nightBody'].forEach(k => set(k, k));
 }
 
 function setLang(l) {
@@ -261,7 +260,8 @@ function setLang(l) {
   document.querySelectorAll('.langbtn').forEach(b => b.classList.toggle('on', b.dataset.l === l));
   closeDetail(); closeProfile();
   applyStatic();
-  renderEvent(); renderCatnav(); renderChips(); renderDiscover(); renderFilters(); renderGrid();
+  renderEvent(); renderCatnav(); renderChips(); renderDiscover(); renderFilters(); renderDatebar(); renderGrid();
+  renderPersonalRail(); renderNight(); renderWishTop();
   // เมนู drawer เปิดค้างอยู่ → rebuild ให้ label เปลี่ยนภาษาทันที (ปุ่ม TH/EN อยู่ในเมนูนี้)
   if ($('#menuOverlay')?.classList.contains('open')) openMenu();
   updateCurNote();
@@ -292,52 +292,52 @@ function mySizeBand(c) {
   });
   return best;
 }
-// Fit confidence — mirror SQL fit_confidence() (+ fit feedback loop)
-// คืน { score, from } · from = 'measured' (วัดจริงทั้งคู่) | 'size' (เทียบป้ายไซส์) | 'free' (ฟรีไซส์)
+// ===== พอดี หลวม หรือคับ: เกณฑ์เดียวใช้ทุกจุด (การ์ด · หน้าชุด · ปุ่มไซส์ · แนะนำสำหรับคุณ) =====
+// เจ้าของเคาะ 16 ธ.ค. 69: เอวพอดีถึงจะสวย · อกหลวมเสริมฟองน้ำได้ · สะโพกหลวมแค่บอกไว้
+//   คับ   = ตัวเราใหญ่กว่าชุดเกินครึ่งนิ้ว (ผ้ายืดเผื่อให้อีก 1–2 นิ้ว)
+//   หลวม = ชุดใหญ่กว่าตัวเราเกินระยะนี้ (นิ้ว) นับจากกลางช่วงที่ร้านบอก
+const FIT_ROOM = { bust: 1, waist: 1, hip: 3 };
+const FIT_PAD_MAX = 2;   // อกหลวมไม่เกินนี้ เสริมฟองน้ำแล้วใส่ได้
+function fitSlack(g) {
+  let slack = g.stretch === 'stretchy' ? 2 : g.stretch === 'slight' ? 1 : 0;
+  // รีวิวจริงจากลูกค้าช่วยขยับเกณฑ์คับ (มีตั้งแต่ 3 รีวิว)
+  if ((g.fitN||0) >= 3 && g.fitAvg != null) slack = Math.max(-1, Math.min(2.5, slack + g.fitAvg * 0.5 * (Math.min(g.fitN,8)/8)));
+  return slack;
+}
+// เทียบทีละส่วนเฉพาะที่มีตัวเลขทั้งสองฝั่ง → [{k,st,body,lo,hi,over,room}]
+function fitParts(c, g) {
+  if (!c || !g) return [];
+  const slack = fitSlack(g);
+  return [['bust', c.bust_in, g.bust], ['waist', c.waist_in, g.waist], ['hip', c.hip_in, g.hip != null ? [g.hip, g.hip] : null]]
+    .filter(([, b, r]) => Number(b) > 0 && r && Number(r[0]) > 0)
+    .map(([k, b, r]) => {
+      const body = Number(b), lo = Number(r[0]), hi = Number(r[1] || r[0]);
+      const over = body - hi, room = (lo + hi) / 2 - body;
+      const st = over > slack + 0.5 ? 'tight' : (body >= lo - 0.5 || room <= FIT_ROOM[k]) ? 'fit' : 'loose';
+      return { k, st, body, lo, hi, over, room };
+    });
+}
+// คืน { score, from, parts } · from = 'measured' (มีทั้งอกและเอว) | 'partial' (มีบางส่วน) | 'size' (เทียบป้ายไซส์) | 'free'
 function fitInfo(c, g) {
   c = c || {}; if (!g) return null;
-
-  // ชั้นที่ 1 — ชุดมีตัวเลขวัดจริง + ลูกค้ากรอกสัดส่วนไว้ (แม่นที่สุด)
-  if (c.bust_in != null && g.bust) {
-    let score = 100;
-    let slack = g.stretch ==='stretchy'? 2 : g.stretch ==='slight'? 1 : 0;
-    // ★ ปรับด้วยฟีดแบ็กจริงจากลูกค้า (loop) — เลื่อน slack ตาม fitAvg ถ่วงด้วยจำนวนรีวิว
-    if ((g.fitN||0) >= 3 && g.fitAvg != null) {
-      const adj = g.fitAvg * 0.5 * (Math.min(g.fitN,8)/8);   // ~ -1..+1
-      slack = Math.max(-1, Math.min(2.5, slack + adj));
-    }
-    if (c.bust_in < g.bust[0] - slack) score -= (g.bust[0] - slack - c.bust_in) * 12;
-    else if (c.bust_in > g.bust[1] + slack) score -= (c.bust_in - g.bust[1] - slack) * 18;
-    if (c.waist_in!= null && g.waist) {
-      if (c.waist_in > g.waist[1] + slack) score -= (c.waist_in - g.waist[1] - slack) * 15;
-    }
-    if (c.hip_in != null && g.hip && c.hip_in > g.hip + slack) score -= (c.hip_in - g.hip - slack) * 12;
-    return { score: Math.max(0, Math.min(100, Math.round(score))), from: 'measured' };
+  const parts = fitParts(c, g);
+  if (parts.length) {
+    const full = ['bust','waist'].every(k => parts.some(x => x.k === k));
+    let score = full ? 100 : 88;   // ยังรู้ไม่ครบ ไม่ให้แซงตัวที่เทียบได้ครบ
+    parts.forEach(x => {
+      if (x.st === 'tight') score -= 20 + (x.over - fitSlack(g)) * 12;          // คับ = ใส่ไม่ได้ ให้อยู่ท้ายกว่าหลวม
+      else if (x.body < x.lo) score -=
+          x.k === 'waist' ? x.room * (x.st === 'loose' ? 11 : 3)
+        : x.k === 'bust'  ? x.room * (x.st === 'loose' ? 5 : 2)
+        : Math.max(0, x.room - 2) * 3;
+    });
+    return { score: Math.max(0, Math.min(100, Math.round(score))), from: full ? 'measured' : 'partial', parts };
   }
-
-  // ชั้นที่ 1.5 — ชุดไม่มีรอบอก แต่มีเอว/สะโพกจากตารางไซส์ของร้าน (ตอนนี้ 12 ตัวในคลัง)
-  // เดิมทิ้งข้อมูลนี้ทั้งหมดแล้วตกไปเทียบป้ายไซส์ ทั้งที่ตัวเลขจริงแม่นกว่า
-  if ((c.waist_in != null && g.waist) || (c.hip_in != null && g.hip)) {
-    let slack = g.stretch === 'stretchy' ? 2 : g.stretch === 'slight' ? 1 : 0;
-    if ((g.fitN||0) >= 3 && g.fitAvg != null) {
-      const adj = g.fitAvg * 0.5 * (Math.min(g.fitN,8)/8);
-      slack = Math.max(-1, Math.min(2.5, slack + adj));
-    }
-    // เริ่มที่ 88 ไม่ใช่ 100 เพราะยังไม่รู้รอบอก จะได้ไม่แซงชุดที่วัดครบ
-    let score = 88;
-    if (c.waist_in != null && g.waist) {
-      if (c.waist_in > g.waist[1] + slack)      score -= (c.waist_in - g.waist[1] - slack) * 15;
-      else if (c.waist_in < g.waist[0] - slack) score -= (g.waist[0] - slack - c.waist_in) * 6;  // เอวเล็กกว่าช่วง ใส่ได้แต่หลวม
-    }
-    if (c.hip_in != null && g.hip && c.hip_in > g.hip + slack) score -= (c.hip_in - g.hip - slack) * 12;
-    return { score: Math.max(0, Math.min(100, Math.round(score))), from: 'partial' };
-  }
-
-  // ชั้นที่ 2 — ชุดมีแต่ป้ายไซส์ เทียบกับไซส์ของลูกค้า (ยังดีกว่าให้คะแนนกลางเท่ากันหมด)
+  // ชุดมีแต่ป้ายไซส์ เทียบกับไซส์ของลูกค้า (ยังดีกว่าให้คะแนนกลางเท่ากันหมด)
   const mine = mySizeBand(c);
   if (!mine) return null;
   const gs = String(g.size || '').toUpperCase().trim();
-  if (gs === 'FREE') return { score: 78, from: 'free' };
+  if (gs === 'FREE') return { score: 78, from: 'free', parts };
   if (!SIZE_KEYS.includes(gs)) return null;
   const d = SIZE_KEYS.indexOf(gs) - SIZE_KEYS.indexOf(mine);
   const ad = Math.abs(d);
@@ -346,9 +346,65 @@ function fitInfo(c, g) {
   if (d > 0) sc += 6;                      // ชุดใหญ่กว่าไซส์เรา ยังใส่ได้ง่ายกว่าชุดที่เล็กกว่า
   if ((g.fitN||0) >= 3 && g.fitLabel === 'small' && d <= 0) sc -= 12;   // ลูกค้าบอกว่าใส่เล็ก
   if ((g.fitN||0) >= 3 && g.fitLabel === 'large' && d >= 0) sc -= 8;    // ลูกค้าบอกว่าใส่หลวม
-  return { score: Math.max(0, Math.min(100, Math.round(sc))), from: 'size' };
+  return { score: Math.max(0, Math.min(100, Math.round(sc))), from: 'size', parts };
 }
 function fitConfidence(c, g) { const r = fitInfo(c, g); return r ? r.score : null; }
+// ระยะเป็นข้อความ ตามหน่วยที่เลือก: "2 นิ้ว" · "1–2 นิ้ว" · "5 ซม."
+function fitGap(x) {
+  const r = v => gMUnit === 'cm' ? Math.round(v * 2.54) : Math.round(v * 2) / 2;
+  const a = x.st === 'tight' ? r(x.over) : r(x.lo - x.body), b = x.st === 'tight' ? a : r(x.hi - x.body);
+  const unit = gMUnit === 'cm' ? t('cm') : (lang === 'th' ? 'นิ้ว' : 'in');
+  return `${a === b ? b : `${a}–${b}`} ${unit}`;
+}
+// คำตอบสั้น ๆ ว่าใส่แล้วเป็นยังไง → { tone:'ok'|'warn'|'bad'|'info', text, tip } · เทียบไม่ได้ = null
+function fitVerdict(c, g) {
+  const th = lang === 'th', parts = fitParts(c, g);
+  if (!parts.length) return null;
+  const by = {}; parts.forEach(x => { by[x.k] = x; });
+  const nm = k => th ? t(k) : t(k).toLowerCase();
+  const tight = parts.filter(x => x.st === 'tight'), loose = parts.filter(x => x.st === 'loose');
+  const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(th ? ' ' : ', ') + (th ? ' และ' : ' and ') + a[a.length - 1];
+  const list = a => join(a.map(x => th ? `${nm(x.k)} ${fitGap(x)}` : `${fitGap(x)} at the ${nm(x.k)}`));
+  const w = by.waist, b = by.bust, h = by.hip;
+  if (tight.length) {
+    return { tone: 'bad',
+      text: (th ? `อาจคับที่${list(tight)}` : `May be tight by ${list(tight)}`)
+        + (loose.length ? (th ? ` แต่หลวมที่${list(loose)}` : `, loose by ${list(loose)}`) : ''),
+      tip: th ? 'แนะนำตัวที่ใหญ่กว่านี้ค่ะ' : 'We suggest a larger piece' };
+  }
+  if (!w) {   // ยังไม่รู้เอว จะบอกว่าพอดีตัวไม่ได้ เพราะเอวคือจุดตัดสิน
+    const ok = parts.filter(x => x.st === 'fit').map(x => nm(x.k));
+    const txt = [ok.length ? (th ? `${ok.join('กับ')}พอดี` : `Fits at the ${ok.join(' and ')}`) : '',
+      loose.length ? (th ? `หลวมที่${list(loose)}` : `loose by ${list(loose)}`) : ''].filter(Boolean).join(' · ');
+    const need = !(Number((c || {}).waist_in) > 0);
+    return { tone: 'info', text: txt, needWaist: need,
+      tip: need ? (th ? 'ใส่รอบเอวเพิ่ม เราจะเช็กได้ครบค่ะ' : 'Add your waist so we can check the full fit')
+                : (th ? 'ชุดนี้ยังไม่มีตัวเลขเอว' : 'No waist number for this piece yet') };
+  }
+  if (w.st === 'loose') {
+    const rest = loose.filter(x => x !== w);
+    return { tone: 'warn',
+      text: th ? `ใส่ได้ แต่หลวมที่${list([w, ...rest])}` : `Wearable, but loose by ${list([w, ...rest])}`,
+      tip: th ? 'ชุดจะสวยที่สุดเมื่อเอวพอดีตัว หลวมเล็กน้อยคาดเข็มขัดช่วยได้ค่ะ' : 'Dresses look best when the waist fits. A belt helps if it is slightly loose' };
+  }
+  if (!loose.length) return { tone: 'ok', text: th ? 'ไซส์นี้พอดีตัวคุณ' : 'This size fits you', tip: '' };
+  const fits = b && b.st === 'fit' ? (th ? `${nm('bust')}กับ${nm('waist')}พอดี` : 'Bust and waist fit') : (th ? `${nm('waist')}พอดี` : 'Waist fits');
+  const bits = [fits], padOk = !b || b.st !== 'loose' || b.room <= FIT_PAD_MAX;
+  if (b && b.st === 'loose') bits.push(th ? `${nm('bust')}หลวม ${fitGap(b)}${padOk ? ' เสริมฟองน้ำได้' : ''}` : `bust loose by ${fitGap(b)}${padOk ? ', padding fills it' : ''}`);
+  if (h && h.st === 'loose') bits.push(th ? `${nm('hip')}หลวม ${fitGap(h)}` : `hip loose by ${fitGap(h)}`);
+  return { tone: padOk ? 'ok' : 'warn', text: bits.join(' · '),
+    tip: padOk ? '' : (th ? 'ฟองน้ำเสริมช่วยได้ราว 1–2 นิ้วค่ะ' : 'Padding fills about 1–2 in') };
+}
+// คำสั้นสำหรับการ์ด (text = บอกจุดที่ไม่พอดีตรง ๆ) และปุ่มไซส์ (short)
+function fitWord(c, g) {
+  const v = fitVerdict(c, g), th = lang === 'th';
+  if (!v || v.tone === 'info') return null;
+  if (v.tone === 'ok') return { tone: 'ok', text: th ? 'พอดีตัวคุณ' : 'Fits you', short: th ? 'พอดี' : 'fits' };
+  const bad = v.tone === 'bad', list = fitParts(c, g).filter(x => x.st === (bad ? 'tight' : 'loose'));
+  const x = bad ? list.reduce((a, b) => b.over > a.over ? b : a) : list.find(y => y.k === 'waist') || list[0];   // คับ = จุดที่คับสุด · หลวม = เอวก่อน
+  return bad ? { tone: 'bad', text: th ? `อาจคับที่${t(x.k)}` : `Tight at ${t(x.k).toLowerCase()}`, short: th ? 'คับ' : 'tight' }
+    : { tone: 'warn', text: th ? `${t(x.k)}หลวม ${fitGap(x)}` : `${t(x.k)} loose ${fitGap(x)}`, short: th ? 'หลวม' : 'loose' };
+}
 // โน้ตฟิตจากลูกค้าจริง (โชว์เมื่อมีรีวิวพอ) — คืน {text,cls} หรือ null
 function fitNote(g) {
   if (!g || (g.fitN||0) < 3 || !g.fitLabel) return null;
@@ -359,17 +415,17 @@ function fitNote(g) {
 
 // ความคุ้ม — ประหยัดกี่บาท เทียบราคาซื้อ (คิดจากค่าเช่า 3 วัน) · เจ้าของสั่งใช้จำนวนเงินแทน % 16 ธ.ค. 69
 function savingsBaht(g) {
-  if (!g || !g.retail || !g.price || g.retail <= g.price) return null;
-  return Math.round(g.retail - g.price);
+  const pay = g && staffPrice(g.price);
+  return g && g.retail && pay && g.retail > pay ? Math.round(g.retail - pay) : null;
 }
-// แถบความคุ้ม + ความสะอาด (โชว์ในหน้า detail) — โชว์เฉพาะเมื่อมีข้อมูล
-function valueStrip(g) {
-  const th = lang === 'th';
-  const sv = savingsBaht(g);
-  const parts = [];
-  if (sv) parts.push(`<span style="background:#EAF3DE;color:#27500A;padding:4px 10px;border-radius:6px;font-size:12px">${th?'มูลค่า':'Worth'} ${money(g.retail)} · ${th?'เช่า 3 วัน ประหยัด':'3-day rental saves'} ${money(sv)}</span>`);
-  if (!parts.length) return '';
-  return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${parts.join('')}</div>`;
+// ราคาเช่า + มูลค่าชุด ใต้ชื่อชุด (เดิมเป็นป้ายลอยใต้ปฏิทิน)
+function priceRow(g) {
+  const th = lang === 'th', sv = savingsBaht(g);
+  const now = subCovers(g) ? `<b>${th ? 'รวมในแพ็กเกจ' : 'Included in plan'}</b>`
+    : hasPrice(g) ? `<b>${money(staffPrice(g.price))}</b><span>${th ? '/ เช่า 3 วัน' : '/ 3-day rental'}</span>${staffTag()}`
+    : `<b>${priceText(g)}</b>`;
+  const val = g.retail ? `<div class="prval"><span>${th ? 'มูลค่าชุด' : 'Worth'} ${money(g.retail)}</span>${sv ? `<i>${th ? 'ประหยัด' : 'Save'} ${money(sv)}</i>` : ''}</div>` : '';
+  return `<div class="pricerow"><div class="prnow">${now}</div>${val}</div>`;
 }
 // คะแนน"แนะนำสำหรับคุณ"— รวม fit + โทนสี + สไตล์จากโปรไฟล์/พาร์ทเนอร์ (style_profile)
 function personalScore(g) {
@@ -488,11 +544,12 @@ function _hexHSL(hex){ let h=String(hex||'').replace('#',''); if(h.length===3) h
   if(mx!==mn){const d=mx-mn; s=l>0.5?d/(2-mx-mn):d/(mx+mn); hue=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4; hue*=60;}
   return {h:hue,s,l}; }
 function classifyHex(hex){ const c=_hexHSL(hex); if(!c) return 'cream'; const {h,s,l}=c;
+  const pal=COLOR_FAMILIES.find(f=>f.hex.toLowerCase()===String(hex).toLowerCase()); if(pal) return pal.key;  // สีในจานของเราเอง ไม่ต้องเดา
   if(l>=0.85 && (1-Math.abs(2*l-1))*s <= 0.12) return 'cream';  // สว่างมาก+อิ่มสีต่ำ = ครีม/ขาว (ชมพูอ่อน/ฟ้าอ่อนไม่นับ)
   if(l<=0.22) return 'black'; if(s<=0.12) return 'grey';
   if(h>=25&&h<=55&&l>=0.6&&l<=0.86&&s<=0.45) return 'cream';  // beige/nude/แซนด์/แชมเปญ = โทนครีม (โผล่ตอนกรอง "ครีม")
   if(h>=15&&h<=50&&s<=0.5&&l<=0.6) return 'brown';
-  if(h<15||h>=330) return (s<0.5||l>0.62)?'pink':'red';
+  if(h<15||h>=330) return (l>0.62||(s<0.4&&l>=0.5))?'pink':'red';  // เข้ม = แดง (เดิมแดงเบอร์กันดีหลุดไปอยู่ชมพู)
   if(h<45) return 'peach'; if(h<68) return 'yellow'; if(h<165) return 'green';
   if(h<255) return 'blue'; if(h<300) return 'purple'; return 'pink'; }
 function classifyName(name){ const n=String(name||'').toLowerCase();
@@ -510,16 +567,9 @@ function classifyName(name){ const n=String(name||'').toLowerCase();
 // สีหลักของชุด (1 สี) — operator ตั้งเอง > เดาจาก hex > เดาจากชื่อ
 function familiesOf(g){ const fams=new Set();
   if(g.colorFamily) fams.add(g.colorFamily);
-  (g.colors||[]).forEach(c=>{ const hex=c[1]; if(hex&&hex!==PLACEHOLDER_HEX) fams.add(classifyHex(hex)); else if(c[0]&&c[0]!=='…') fams.add(classifyName(c[0])); });
+  (g.colors||[]).forEach((c,i)=>{ const hex=c[1]; if(i===0&&g.colorFamily) return;  // สีหลักมีคนเลือกกลุ่มไว้แล้ว
+    if(hex&&hex!==PLACEHOLDER_HEX) fams.add(classifyHex(hex)); else if(c[0]&&c[0]!=='…') fams.add(classifyName(c[0])); });
   if(!fams.size) fams.add('cream'); return fams; }
-// สีใกล้เคียง (algorithm เดียวทุกชุด) — เลือกสีไหน โชว์สีข้างเคียงที่ตากลมกลืนด้วย (เช่น ครีม↔แซนด์เบจ/เทา)
-const COLOR_NEAR = {
-  cream:['peach','grey','brown'], peach:['cream','yellow','pink','brown'], brown:['cream','peach','grey'],
-  grey:['cream','brown'], yellow:['peach','cream','green'], pink:['peach','red','purple'],
-  red:['pink','brown'], purple:['pink','blue'], blue:['purple','grey','green'], green:['yellow','blue'], black:['grey'],
-};
-function expandColorSel(sel){ const s=new Set(sel); sel.forEach(k=>(COLOR_NEAR[k]||[]).forEach(n=>s.add(n))); return [...s]; }
-
 function renderFilters() {
   // ปุ่มสีเดียว (rainbow) → เปิด modal เลือกสี/ดูดสีจากรูป
   const brands = [...new Set(GARMENTS.map(g => gbrand(g)).filter(Boolean))];  // canonical — ให้ตรงกับที่ filter เทียบ (gbrand) ไม่งั้นบางแบรนด์กรองแล้วว่าง
@@ -771,15 +821,22 @@ function sizeRank(s){ const i = SIZE_ORDER.indexOf(String(s||'').toUpperCase().t
 function styleKey(g){ return [String(g.brand||'').toLowerCase().trim(), String(g.name||'').toLowerCase().trim(), String((g.colors&&g.colors[0]&&g.colors[0][0])||'').toLowerCase().trim()].join('|'); }
 // ชุดทุกไซส์ของ style เดียวกัน (เรียงไซส์) — ใช้ทำปุ่มเลือกไซส์ในรายละเอียด
 function styleVariants(g){ const k = styleKey(g); return GARMENTS.filter(x => styleKey(x) === k).sort((a,b)=> sizeRank(a.size)-sizeRank(b.size)); }
-// ยุบลิสต์ให้เหลือ 1 ตัวแทนต่อ style (ตัวแทน = ไซส์ S ถ้ามี) + แนบ _variants ที่อยู่ในลิสต์
+// ตัวแทนของแบบที่มีหลายไซส์: พอดีตัวลูกค้าที่สุดในตัวที่ว่างวันนั้น · ยังไม่รู้สัดส่วน = ไซส์ S ถ้ามี
+const pieceFree = g => !(gUseDate && gAvailSet) || gAvailSet.has(g.id);
+function bestPiece(vs){
+  const pool = vs.some(pieceFree) ? vs.filter(pieceFree) : vs;
+  const scored = pool.map(v => [v, fitConfidence(CUSTOMER, v)]).filter(x => x[1] != null);
+  if (scored.length) return scored.reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  return pool.find(x => String(x.size||'').toUpperCase() === 'S') || pool[0];
+}
+// ยุบลิสต์ให้เหลือ 1 ตัวแทนต่อ style + แนบ _variants ที่อยู่ในลิสต์
 function groupByStyle(list){
   const byKey = new Map();
   list.forEach(g => { const k = styleKey(g); (byKey.get(k) || byKey.set(k, []).get(k)).push(g); });
   const seen = new Set(), out = [];
   list.forEach(g => { const k = styleKey(g); if (seen.has(k)) return; seen.add(k);
     const vs = byKey.get(k).slice().sort((a,b)=> sizeRank(a.size)-sizeRank(b.size));
-    const rep = vs.find(x => String(x.size||'').toUpperCase() === 'S') || vs[0];
-    out.push(Object.assign({}, rep, { _variants: vs }));
+    out.push(Object.assign({}, bestPiece(vs), { _variants: vs }));
   });
   return out;
 }
@@ -863,13 +920,13 @@ function renderGrid() {
 const GRID_PAGE = 12;
 let gGridList = [], gGridShown = 0;
 function gridCardHtml(g) {
-  const fit = fitConfidence(CUSTOMER, g);
+  const fit = fitWord(CUSTOMER, g);
   const fn = fitNote(g);
   const match = g.season === CUSTOMER.my_color_season;
-  const vs = g._variants || [g];
+  const vs = g._colorSiblings ? g._colorSiblings.flatMap(s => s._variants || [s]) : (g._variants || [g]);  // ทุกไซส์ ทุกสีของแบบนี้
   const av = !gUseDate || !gAvailSet || vs.some(v => gAvailSet.has(v.id));
   const sizeList = [...new Set(vs.map(v => String(v.size||'').toUpperCase()).filter(Boolean))].sort((a,b)=> sizeRank(a)-sizeRank(b));
-  const sizeLbl = sizeList.length ? `<div class="psizes">${lang==='th'?'ไซส์':'Size'} ${sizeList.map(s=> s==='FREE'?(lang==='th'?'ฟรีไซส์':'Free'):s).join(' · ')}</div>` : '';
+  const sizeLbl = sizeList.length ? `<div class="psizes">${lang==='th'?'ไซส์':'Size'} ${sizeList.map(sizeText).join(' · ')}</div>` : '';
   const sv = savingsBaht(g);
   const sibs = g._colorSiblings || null;   // ทรงเดียวหลายสี → swatch กดสลับสีได้
   const dots = sibs
@@ -892,7 +949,7 @@ function gridCardHtml(g) {
         <div class="hoverbar">
           <div class="try">${lang ==='th'?'ลองดูเลย':'View'} ›</div>
           <div class="sizes">
-            ${fit!= null?`<span>${t('fitGood')} ${fit}%</span>`:''}
+            ${fit?`<span>${fit.text}</span>`:''}
             <span>${occName(g.occasion_tags[0])}</span>
             <span>${priceText(g)}</span>
           </div>
@@ -941,12 +998,13 @@ function renderDatebar() {
   const n = gUseDate && gAvailSet ? gAvailSet.size : null;
   el.innerHTML = `
     <span class="dblabel">${en ? 'When will you wear it?' : 'จะใส่ชุดวันไหน?'}</span>
-    <input type="date" id="homeDate" min="${todayStr()}" value="${gUseDate || ''}" onchange="setHomeDate(this.value)">
+    <input type="date" id="homeDate" min="${shipDates().first}" value="${gUseDate || ''}" onchange="setHomeDate(this.value)">
     ${gUseDate ? `<button class="dbonly ${gOnlyAvail ? 'on' : ''}" onclick="toggleOnlyAvail()">${en ? 'available only' : 'เฉพาะที่ว่าง'}${n != null ? ` (${n})` : ''}</button>
       <button class="dbclear" onclick="clearHomeDate()">${en ? 'clear' : 'ล้างวันที่'}</button>` : ''}`;
   renderQuickFilters();
 }
 async function setHomeDate(d) {
+  if (d && dateMode(d) === 'no') { tooSoon(); d = ''; }
   gUseDate = d || null;
   if (gUseDate) { try { gAvailSet = await window.API.availableSetOn?.(gUseDate, CUSTOMER && CUSTOMER.id); } catch (e) { gAvailSet = null; } }
   else { gAvailSet = null; gOnlyAvail = false; }
@@ -1114,9 +1172,8 @@ function openDetail(id) {
   _backupPicks = [];   // ล้างชุดสำรองที่เลือกไว้จากชุดก่อนหน้า
   fbTrack('ViewContent', { content_ids:[g.code || g.id], content_name: g.name, content_type:'product', value: g.price, currency:'THB' });
   window.track?.('view_item', g.code || g.id, { name: g.name, price: g.price, occasion: (g.occasion_tags||[])[0] || null });
-  const fit = fitConfidence(CUSTOMER, g);
   const match = g.season === CUSTOMER.my_color_season;
-  const credit = Math.min(CUSTOMER.credit_balance || 0, Math.round(g.price * 0.5));
+  const credit = Math.min(Math.round(CUSTOMER.credit_balance || 0), staffPrice(g.price));
   const fabric = lang ==='th'? g.fabric : (g.fabric_en || g.fabric);
   const tipList = lang ==='th'? (g.styling_tips || []) : (g.tips_en || g.styling_tips || []);
   const patternTags = (g.tags||[]).map(tg=>`<span class="ftag main">${fabricLabel(tg)}</span>`).join('');  // ลาย/เนื้อผ้า (ลูกไม้/ลายดอก…) โชว์เด่น
@@ -1127,36 +1184,23 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
     g.weight?`<span class="ftag">${weightName(g.weight)}</span>`:'',
     g.sheer?`<span class="ftag">${t('sheer')}</span>`:(g.sheer===false?`<span class="ftag">${t('notSheer')}</span>`:''),
 ].join('');
-  window._curDetailId = g.id;  // ให้ปุ่มสลับหน่วยเรียก measureCells ใหม่ได้
-  // สีของ "ทรงเดียวกัน" ทุก SKU (คนละสี = คนละตัว) → swatch สลับสีได้ในการ์ด
-  const _cgSeen = new Set();
-  const colorSibs = GARMENTS.filter(x => colorGroupKey(x)===colorGroupKey(g))
-    .filter(x => { const k=String((x.colors&&x.colors[0]&&x.colors[0][0])||x.id).toLowerCase(); if(_cgSeen.has(k)) return false; _cgSeen.add(k); return true; });
+  window._curDetailId = g.id;  // ให้ปุ่มสลับหน่วยและปุ่มไซส์รู้ว่ากำลังดูตัวไหน
+  // สีของ "ทรงเดียวกัน" ทุก SKU (คนละสี = คนละตัว) → swatch สลับสีได้ในการ์ด · สีหนึ่งมีหลายไซส์ = พาไปตัวที่พอดีที่สุด
+  const _cgMap = new Map();
+  GARMENTS.filter(x => colorGroupKey(x)===colorGroupKey(g)).forEach(x => { const k=String((x.colors&&x.colors[0]&&x.colors[0][0])||x.id).toLowerCase(); (_cgMap.get(k) || _cgMap.set(k, []).get(k)).push(x); });
+  const colorSibs = [..._cgMap.values()].map(vs => vs.find(v => v.id===g.id) || bestPiece(vs));
+  const sibSizesDiffer = new Set(colorSibs.map(s => String(s.size||'').toUpperCase())).size > 1;  // สีต่างไซส์ต่าง ต้องบอกไซส์กำกับ
   const swatches = colorSibs.map(s => { const c=(s.colors&&s.colors[0])||['สี','#E7E2DA']; const cur=s.id===g.id;
-    return `<div class="swatch" ${cur?'':`onclick="openDetail('${s.id}')" style="cursor:pointer"`} title="${String(c[0]).replace(/"/g,'')}"><i style="background:${c[1]};${cur?'outline:2px solid var(--ink,#1a1a1a);outline-offset:2px':''}"></i><span>${c[0]}${(cur&&colorSibs.length>1)?' ✓':''}</span></div>`; }).join('');
+    return `<div class="swatch" ${cur?'':`onclick="openDetail('${s.id}')" style="cursor:pointer"`} title="${String(c[0]).replace(/"/g,'')}"><i style="background:${c[1]};${cur?'outline:2px solid var(--ink,#1a1a1a);outline-offset:2px':''}"></i><span>${c[0]}${sibSizesDiffer&&s.size?` · ${s.size}`:''}${(cur&&colorSibs.length>1)?' ✓':''}</span></div>`; }).join('');
   window._cvars = [];
   const colorSel = `<div class="sec">${t('secColor')}${colorSibs.length>1?` (${colorSibs.length})`:''}</div><div class="colors">${swatches}</div>`;
   const tipLabels = lang==='th'? ['เหมาะกับ','จับคู่','สไตล์'] : ['Best for','Pair with','Style'];
   const tipText = x => String(x).replace(/([ก-๙])([A-Za-z])/g,'$1 $2').replace(/([A-Za-z])([ก-๙])/g,'$1 $2');
   const tips = tipList.map((x,i) =>`<div class="trow">${tipLabels[i]?`<b class="tl">${tipLabels[i]}</b>`:'<i></i>'}${tipText(x)}</div>`).join('');
 
+  const useDate = gUseDate && dateMode(gUseDate) !== 'no' ? gUseDate : '';   // วันที่ค้างมาจากหน้าแรกหรือลิงก์ ต้องยังส่งทัน
   const galImgs = galleryPhotos(g);
   const chart = sizeChartPhoto(g);
-  const variants = styleVariants(g);
-  const hasSizes = variants.some(v => v.size);
-  // ไซส์ที่ "เรามีจริง" · ยึดจากแถวชุดในระบบ (data หลังบ้าน) ไม่ใช่จากแบรนด์
-  const ourSizesLabel = [...new Set(variants.map(v => String(v.size||'').toUpperCase()).filter(Boolean))]
-    .sort((a,b)=> sizeRank(a)-sizeRank(b))
-    .map(s => s==='FREE' ? (lang==='th'?'ฟรีไซส์':'Free') : s).join(' · ');
-  // dedupe ตามไซส์ (เผื่อมีหลายยูนิตไซส์เดียวกัน เช่น one size 2 ตัว) · 1 ปุ่มต่อไซส์
-  const _seenSz = new Set();
-  const uniqVariants = variants.filter(v => { const s = String(v.size||'').toUpperCase(); if (_seenSz.has(s)) return false; _seenSz.add(s); return true; });
-  const sizeChips = hasSizes ? `<div class="dsizes">${uniqVariants.map(v => {
-    const on = String(v.size||'').toUpperCase() === String(g.size||'').toUpperCase();
-    const avAble = !(gUseDate && gAvailSet) || gAvailSet.has(v.id);
-    const lbl = String(v.size||'').toUpperCase() === 'FREE' ? (lang==='th'?'ฟรีไซส์':'Free') : (v.size || '–');
-    return `<button class="${on?'on':''}" ${(!on && !avAble)?'disabled':''} ${on?'':`onclick="openDetail('${v.id}')"`}>${lbl}</button>`;
-  }).join('')}</div>` : '';
 
   $('#sheet').innerHTML =`
     <div class="dphoto" style="${galImgs.length?'':`background:${g.bg}`}">
@@ -1174,6 +1218,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       <div class="cbrand">${g.brand ||''}</div>
       <div class="dname">${g.name}</div>
       <div class="dmeta">${[g.tier, t('rotating')].filter(Boolean).join(' · ')}</div>
+      ${priceRow(g)}
       ${sizeSection(g)}
       <div id="ratingline" class="ratingline"></div>
       <div id="socialproof" class="socialproof"></div>
@@ -1192,10 +1237,10 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       <div id="availcal" class="availcal"></div>
     </div>
     <div class="datepick">
-      <input type="hidden" id="useDate" value="${gUseDate || ''}">
+      <input type="hidden" id="useDate" value="${useDate}">
       <span id="availMsg" class="availmsg"></span>
     </div>
-    ${valueStrip(g)}
+    <div id="messBox"></div>
     ${subCovers(g) ? '' : `<div class="durpick">
       <span class="durlbl">${lang==='th'?'ระยะเวลาเช่า':'Duration'}</span>
       <div class="durchips" id="durchips">
@@ -1227,156 +1272,95 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       : ''}
     ${subCovers(g)
       ? `<div class="creditline">${lang==='th'?`ใช้สิทธิ์สมาชิก ${CUSTOMER._sub.plan_name} · เหลือ ${CUSTOMER._sub.remaining} ชุดรอบนี้ · ส่งฟรีขาไป`:`Using ${CUSTOMER._sub.plan_name} · ${CUSTOMER._sub.remaining} left · free outbound`}</div>`
-      : !hasPrice(g) ? '' : `<div class="creditline">${t('creditPre')}${credit}${t('creditMid')}${g.price - credit}</div>`}`;
+      : (!hasPrice(g) || !credit) ? '' : `<div class="creditline">${t('creditPre')}${credit}${t('creditMid')}${staffPrice(g.price) - credit}</div>`}`;
   $('#overlay').classList.add('open');
   document.body.style.overflow ='hidden';
-  // ปฏิทินเริ่มที่เดือนของวันที่เลือกไว้ (ถ้ามี) ไม่งั้นเดือนนี้
-  gCalSel = gUseDate || null; gCalMo = 0;
-  if (gUseDate) { const t0 = new Date(todayStr() + 'T00:00:00'), sd = new Date(gUseDate + 'T00:00:00');
-    gCalMo = Math.max(0, Math.min(3, (sd.getFullYear() - t0.getFullYear()) * 12 + sd.getMonth() - t0.getMonth())); }
+  // ปฏิทินเริ่มที่เดือนของวันที่เลือกไว้ ไม่งั้นเดือนแรกที่ส่งทัน
+  gCalSel = useDate || null; gCalMo = calMonthOf(useDate || shipDates().first);
   renderAvailCalendar(g.id);
   renderUGC(g.id); renderGarmentClips(g.code);
   loadRating(g.id);  // เรตติ้ง/รีวิวของชุด (async inject)
   loadFit(g.code || g.id);  // สรุปฟิตจากลุคจริงในชุมชน (Lemon8: trust)
   loadSocialProof(g.code || g.id);  // มีคนเช่า/ดู/หมายตา (social proof)
-  loadRecommendWith(g.code || g.id);  // ใส่คู่กับชุดนี้บ่อย (collaborative)
-  if (gUseDate) checkAvail(g.id);  // โชว์สถานะวันที่เลือกจากหน้าแรกทันที
+  loadRecommendWith(g.code || g.id);  // คนที่ดูชุดนี้ ดูชุดเหล่านี้ด้วย
+  if (useDate) checkAvail(g.id);  // โชว์สถานะวันที่เลือกจากหน้าแรกทันที
+  else if (gUseDate) { const m = $('#availMsg'); m.className = 'availmsg busy'; m.textContent = lang === 'th' ? `${fmtDay(gUseDate)} ส่งไม่ทันค่ะ เลือกวันใหม่นะคะ` : `${fmtDay(gUseDate)} is too soon to deliver. Please pick another date`; }
   $('#overlay').scrollTop = 0; const sh = $('#sheet'); if (sh) sh.scrollTop = 0;
 }
 let gMUnit = 'in';  // หน่วยตารางวัดตัว: นิ้ว / ซม.
-function measureCells(g){
-  const u = gMUnit;
-  const rng = a => a ? (u==='cm' ? `${Math.round(a[0]*2.54)}–${Math.round(a[1]*2.54)} ${t('cm')}` : `${a[0]}–${a[1]}"`) : t('free');
-  const one = v => v ? (u==='cm' ? `${Math.round(v*2.54)} ${t('cm')}` : `${v}"`) : t('free');
-  const len = g.length ? (u==='cm' ? `${Math.round(g.length)} ${t('cm')}` : `${Math.round(g.length/2.54*2)/2}"`) : '—';
-  return [[t('bust'),rng(g.bust)],[t('waist'),rng(g.waist)],[t('hip'),one(g.hip)],[t('length'),len]]
-    .map(m=>`<div class="mcell"><span>${m[0]}</span>${m[1]}</div>`).join('');
-}
-function setMUnit(u){ gMUnit=u; const g=GARMENTS.find(x=>x.id===window._curDetailId); const box=document.getElementById('sizeBody'); if(box&&g) box.innerHTML=sizeBody(g,sizesOf(g), sizesOf(g).length<=1); document.querySelectorAll('.munit button').forEach(b=>b.classList.toggle('on', b.dataset.u===u)); }
+function setMUnit(u){ gMUnit = u; drawSizeSec(); }
 
-// ===== เลือกไซส์ S/M/L/XL + สัดส่วนต่อไซส์ + best match (ผูกสัดส่วนลูกค้า) =====
-let gSelSize = 0, gSelSizeFor = null;
+// ===== ไซส์ที่มี + ขนาดชุด + พอดีตัวไหม =====
+// ชุดจริง 1 ตัว = 1 ไซส์ ขนาดของตัวเอง · แบบเดียวกันมีหลายไซส์ = หลายปุ่ม แตะแล้วเปลี่ยนไปดูตัวนั้นจริง ๆ
+let gSelSize = null, gSelSizeFor = null;   // ใช้เฉพาะแถวเก่าที่ตัวเดียวเขียนหลายไซส์ เช่น S/M
 function sizesOf(g){ const raw=String(g.size||'').toUpperCase().trim(); if(!raw) return []; if(raw==='FREE'||raw==='FREESIZE') return ['FREE']; return raw.split('/').map(s=>s.trim()).filter(Boolean); }
-function sizePt(rng, idx, n){ return rng ? (n<=1 ? (rng[0]+rng[1])/2 : rng[0] + (rng[1]-rng[0])*idx/(n-1)) : null; }  // สัดส่วนต่อไซส์ (interpolate ช่วง)
-function sizeFitsIdx(g,sizes,i){ const c=CUSTOMER||{}; if(c.bust_in==null&&c.waist_in==null) return null;
-  const slack=g.stretch==='stretchy'?2:g.stretch==='slight'?1:0; const n=sizes.length||1;
-  const bv=sizePt(g.bust,i,n), wv=sizePt(g.waist,i,n);
-  const okB=(bv==null||c.bust_in==null)||c.bust_in<=bv+slack+0.5;
-  const okW=(wv==null||c.waist_in==null)||c.waist_in<=wv+slack+0.5;
-  return okB&&okW; }
-// ป้าย "พอดี" ใช้เกณฑ์เดียวกับคำเตือนใต้ตาราง: ไซส์เล็กสุดที่ใส่ได้จริง (ไม่ใช่แค่ใกล้เคียงสุด)
-function bestSizeIdx(g, sizes){ const c=CUSTOMER||{}; if(g.bust && c.bust_in!=null){ for(let i=0;i<sizes.length;i++){ if(sizeFitsIdx(g,sizes,i)) return i; } return sizes.length-1; }
-  const us=mySizeBand(c)||''; let i=sizes.indexOf(us); if(i>=0) return i;
-  // ไม่มีไซส์เราพอดี → เลือกตัวที่ใกล้ที่สุด (ถ้าเท่ากันเอาตัวที่ใหญ่กว่า)
-  if(us){ let best=-1,bd=99; sizes.forEach((sz,j)=>{ const a=SIZE_KEYS.indexOf(sz),b=SIZE_KEYS.indexOf(us); if(a<0||b<0) return; const d=Math.abs(a-b)-(a>b?0.1:0); if(d<bd){bd=d;best=j;} }); if(best>=0) return best; }
-  return Math.floor((sizes.length-1)/2); }
-function sizeSection(g){
-  const th=lang==='th'; const sizes=sizesOf(g); const hasM=!!(g.bust||g.waist||g.hip||g.length);
-  if(!sizes.length && !hasM) return '';
-  const free = sizes.length<=1;
-  if(gSelSizeFor!==g.id){ gSelSize = free?0:bestSizeIdx(g,sizes); gSelSizeFor=g.id; }
-  const best = free?0:bestSizeIdx(g,sizes);
-  const pills = (!sizes.length) ? '' : (free
-    ? `<button class="on">${sizes[0]==='FREE'||!sizes[0]?(th?'ฟรีไซส์':'Free size'):sizes[0]}</button>`
-    : sizes.map((s,i)=>`<button class="${i===gSelSize?'on':''}" onclick="setGSize(${i})">${s}${(i===best&&sizeFitsIdx(g,sizes,best)!==false)?`<span style="font-size:9px;color:#0F6E56;margin-left:3px">${th?'พอดี':'best'}</span>`:''}</button>`).join(''));
-  return `${pills?`<div class="sec">${th?'เลือกไซส์':'Select size'}</div><div class="dsizes">${pills}</div>`:''}
-    <div id="sizeBody">${sizeBody(g,sizes,free)}</div>`;
+const sizeText = s => s === 'FREE' ? (lang === 'th' ? 'ฟรีไซส์' : 'Free size') : s;
+// [{ size, v }] · v = ชุดที่ต้องเอาขนาดมาโชว์ (แถวหลายไซส์จะแบ่งช่วงตัวเลขให้ตามไซส์)
+function sizeOptions(g){
+  const all = [];
+  styleVariants(g).forEach(v => {
+    const ss = sizesOf(v), n = ss.length;
+    if (n < 2) { all.push({ size: ss[0] || '', v }); return; }
+    const at = (r, i) => r ? [0, 0].map(() => r[0] + (r[1] - r[0]) * i / (n - 1)) : null;
+    ss.forEach((s, i) => all.push({ size: s, v: Object.assign({}, v, { size: s, bust: at(v.bust, i), waist: at(v.waist, i) }) }));
+  });
+  // ไซส์ซ้ำกันหลายตัว → ปุ่มเดียว: ตัวที่เปิดอยู่มาก่อน ถัดไปคือตัวที่ว่างวันที่เลือก
+  const m = new Map();
+  all.forEach(o => { const cur = m.get(o.size); if (!cur || (cur.v.id !== g.id && (o.v.id === g.id || (!pieceFree(cur.v) && pieceFree(o.v))))) m.set(o.size, o); });
+  return [...m.values()].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
 }
-function sizeBody(g,sizes,free){
-  const th=lang==='th'; const u=gMUnit; const n=sizes.length; const idx=free?0:gSelSize;
-  const hasM=!!(g.bust||g.waist||g.hip||g.length); if(!hasM) return '';
-  const cv=v=> v==null?null:(u==='cm'?Math.round(v*2.54):Math.round(v*10)/10); const uni=u==='cm'?t('cm'):'"';
-  const b=sizePt(g.bust,idx,n||1), w=sizePt(g.waist,idx,n||1), h=g.hip, len=g.length;
-  const cell=(lb,val)=> val==null?'':`<div class="mcell"><span>${lb}</span>${cv(val)}${uni}</div>`;
+function curSizeOpt(g, opts){
+  const mine = opts.filter(o => o.v.id === g.id);
+  if (mine.length < 2) return mine[0] || opts[0];
+  if (gSelSizeFor !== g.id) { gSelSizeFor = g.id; gSelSize = null; }
+  return mine.find(o => o.size === gSelSize) || mine.find(o => o.v === bestPiece(mine.map(x => x.v))) || mine[0];
+}
+function sizeSection(g){
+  const th = lang === 'th', opts = sizeOptions(g), cur = curSizeOpt(g, opts);
+  const hasM = !!(g.bust || g.waist || g.hip || g.length);
+  const named = opts.filter(o => o.size);
+  if (!named.length && !hasM) return '';
+  // แนะนำ = พอดีที่สุดในตัวที่ว่าง · ถ้าตัวที่ดีที่สุดยังคับ ไม่แนะนำให้
+  const best = named.length > 1 && fitInfo(CUSTOMER, cur.v) ? bestPiece(named.map(o => o.v)) : null;
+  const bestOk = best && (fitWord(CUSTOMER, best) || {}).tone !== 'bad';
+  const pills = named.map(o => {
+    const on = o === cur, free = pieceFree(o.v), w = named.length > 1 ? fitWord(CUSTOMER, o.v) : null;
+    const tag = !free ? `<small>${th ? 'ไม่ว่าง' : 'booked'}</small>`
+      : (bestOk && o.v === best) ? `<small class="ok">${th ? 'แนะนำ' : 'best'}</small>`
+      : w ? `<small class="${w.tone}">${w.short}</small>` : '';
+    return `<button class="${on ? 'on' : ''}" ${on ? '' : (free ? `onclick="pickSize('${o.v.id}','${o.size}')"` : 'disabled')}>${sizeText(o.size)}${tag}</button>`;
+  }).join('');
+  return `<div id="sizeSec">${pills ? `<div class="sec">${named.length > 1 ? (th ? 'เลือกไซส์' : 'Select size') : (th ? 'ไซส์ที่มี' : 'Size')}</div><div class="dsizes">${pills}</div>` : ''}${hasM ? sizeBody(cur) : ''}</div>`;
+}
+function sizeBody(o){
+  const g = o.v, th = lang === 'th', cm = gMUnit === 'cm', c = CUSTOMER || {};
+  const num = v => cm ? Math.round(v * 2.54) : Math.round(v * 10) / 10, uni = cm ? ' ' + t('cm') : '"';
+  const by = {}; fitParts(c, g).forEach(x => { by[x.k] = x; });
+  const word = { fit: th ? 'พอดี' : 'fits', loose: th ? 'หลวม' : 'loose', tight: th ? 'คับ' : 'tight' };
+  const cell = (k, r) => {
+    if (!r || r[0] == null) return '';
+    const a = num(r[0]), b = num(r[1] == null ? r[0] : r[1]), x = by[k];
+    const you = x ? `<em>${th ? 'ตัวคุณ' : 'You'} ${num(x.body)}${uni} · <b class="${x.st}">${word[x.st]}${x.st === 'fit' ? '' : ` ${fitGap(x)}`}</b></em>` : '';
+    return `<div class="mcell"><span>${t(k)}</span>${a === b ? a : `${a}–${b}`}${uni}${you}</div>`;
+  };
   // ความยาวเก็บเป็น "ซม." เสมอ · คนละหน่วยกับอก/เอว/สะโพก (นิ้ว)
-  const lenTxt = len==null?'':(u==='cm'?`${Math.round(len)} ${t('cm')}`:`${Math.round(len/2.54*2)/2}"`);
-  const lenCell = len==null?'':`<div class="mcell"><span>${t('length')}</span>${lenTxt}</div>`;
-  let out=`<div class="sec secrow" style="margin-top:6px">${th?'ขนาดตัวชุด':'Measurements'}${(!free&&sizes[idx])?` · ${th?'ไซส์':'size'} ${sizes[idx]}`:''}<span class="munit">${['in','cm'].map(x=>`<button data-u="${x}" class="${gMUnit===x?'on':''}" onclick="setMUnit('${x}')">${x==='in'?(th?'นิ้ว':'in'):(th?'ซม.':'cm')}</button>`).join('')}</span></div>
-    <div class="measure">${cell(t('bust'),b)}${cell(t('waist'),w)}${cell(t('hip'),h)}${lenCell}</div>`;
-  if (sizeIsApprox(g)) out+=`<div style="margin-top:6px;font-size:12.5px;color:#6b6a65">${th?'ขนาดโดยประมาณ ทีมกำลังวัดชุดจริง':'Approximate. We are measuring the actual piece.'}</div>`;
-  const c=CUSTOMER||{};
-  if(c.bust_in!=null||c.waist_in!=null){
-    const slack=g.stretch==='stretchy'?2:g.stretch==='slight'?1:0;
-    const okB=(b==null||c.bust_in==null)||c.bust_in<=b+slack+0.5;
-    const okW=(w==null||c.waist_in==null)||c.waist_in<=w+slack+0.5;
-    const good=okB&&okW; const col=good?'#0F6E56':'#B4232A';
-    out+=`<div style="margin-top:8px;font-size:13px;font-weight:600;color:${col}">${good?(th?'✓ ไซส์นี้พอดีตัวคุณ':'✓ This size fits you'):(th?'⚠ อาจคับ ลองเผื่อไซส์':'⚠ May be snug · try sizing up')}</div>`;
-  } else {
-    out+=`<button onclick="closeDetail();openProfile()" style="margin-top:8px;border:0;background:#04342C;color:#fff;border-radius:9px;padding:8px 14px;font-size:12.5px;cursor:pointer">${th?'ใส่สัดส่วนเพื่อเช็คไซส์ที่พอดี':'Add your measurements to check fit'}</button>`;
-  }
+  const len = g.length == null ? '' : `<div class="mcell"><span>${t('length')}</span>${cm ? `${Math.round(g.length)} ${t('cm')}` : `${Math.round(g.length / 2.54 * 2) / 2}"`}</div>`;
+  let out = `<div class="sec secrow" style="margin-top:6px">${th ? 'ขนาดตัวชุด' : 'Measurements'}<span class="munit">${['in','cm'].map(x => `<button data-u="${x}" class="${gMUnit === x ? 'on' : ''}" onclick="setMUnit('${x}')">${x === 'in' ? (th ? 'นิ้ว' : 'in') : (th ? 'ซม.' : 'cm')}</button>`).join('')}</span></div>
+    <div class="measure">${cell('bust', g.bust)}${cell('waist', g.waist)}${cell('hip', g.hip != null ? [g.hip, g.hip] : null)}${len}</div>`;
+  if (sizeIsApprox(g)) out += `<div class="fitapprox">${th ? 'ขนาดโดยประมาณ ทีมกำลังวัดชุดจริง' : 'Approximate. We are measuring the actual piece.'}</div>`;
+  const v = fitVerdict(c, g), prof = txt => `<button class="fitbtn" onclick="closeDetail();openProfile()">${txt}</button>`;
+  if (v) out += `<div class="fitline ${v.tone}">${v.tone === 'ok' ? '✓ ' : ''}${v.text}</div>${v.tip ? `<div class="fittip">${v.tip}</div>` : ''}${v.needWaist ? prof(th ? 'ใส่รอบเอว' : 'Add my waist') : ''}`;
+  else if (g.bust || g.waist || g.hip) out += prof(th ? 'ใส่สัดส่วนเพื่อเช็คไซส์ที่พอดี' : 'Add your measurements to check fit');
   return out;
 }
-function setGSize(i){ gSelSize=i; const g=GARMENTS.find(x=>x.id===window._curDetailId); const box=document.getElementById('sizeBody'); if(g&&box){ box.innerHTML=sizeBody(g,sizesOf(g),false); document.querySelectorAll('.dsizes button').forEach((b,bi)=>b.classList.toggle('on',bi===i)); } }
-
-// เทียบสัดส่วนลูกค้า ↔ ช่วงที่ชุดรับได้จริง (ข้อมูลหลังบ้าน) → ตอบ "พอดีตัวคุณไหม" + ผูกกับไซส์ที่เลือก
-function fitMatch(g){
-  const th = lang==='th';
-  const hasGmt = !!(g.bust || g.waist || g.hip);
-  if (!hasGmt) return '';   // ชุดยังไม่มีสัดส่วนละเอียด · เงียบไว้ (measureBox โชว์ " · /free" อยู่แล้ว)
-  const c = CUSTOMER || {};
-  const hasBody = c.bust_in!=null || c.waist_in!=null || c.hip_in!=null;
-  const u = gMUnit;
-  const cv = v => v==null ? null : (u==='cm'? Math.round(v*2.54) : v);
-  const uni = u==='cm'? t('cm') : '"';
-  if (!hasBody) {
-    return `<div id="fitmatchBox" style="background:#FBF8F2;border:1px solid #E7E5E1;border-radius:12px;padding:12px 13px;margin-top:10px">
-      <div style="font-size:13px;font-weight:600;color:#04342C;margin-bottom:6px">${th?'พอดีตัวคุณไหม?':'Will it fit you?'}</div>
-      <div style="font-size:12.5px;color:#6b6a65;margin-bottom:9px">${th?'ใส่สัดส่วนของคุณ (อก/เอว/สะโพก) แล้วเราเช็คกับช่วงที่ชุดนี้รับได้ให้ทันที':'Add your measurements and we’ll check them against this dress instantly'}</div>
-      <button onclick="closeDetail();openProfile()" style="border:0;background:#04342C;color:#fff;border-radius:9px;padding:8px 14px;font-size:12.5px;cursor:pointer">${th?'ใส่สัดส่วนของฉัน':'Add my measurements'}</button>
-    </div>`;
-  }
-  const slack = g.stretch==='stretchy'?2:g.stretch==='slight'?1:0;
-  const row = (label, cval, range, isCeil) => {
-    if (cval==null || !range) return '';
-    const lo = range[0], hi = range[1];
-    let st;
-    if (isCeil) { st = (cval > hi + slack) ? 'tight' : 'fit'; }
-    else if (cval > hi + slack) st = 'tight';
-    else if (cval < lo - 1.5) st = 'loose';
-    else st = 'fit';
-    const ic  = st==='fit'?'✓':st==='tight'?'⚠':'◇';
-    const col = st==='fit'?'#0F6E56':st==='tight'?'#B4232A':'#8a6d1f';
-    const word= st==='fit'?(th?'พอดี':'fits'):st==='tight'?(th?'อาจคับ':'snug'):(th?'อาจหลวม':'loose');
-    const rng = isCeil ? `≤ ${cv(hi)}${uni}` : `${cv(lo)}–${cv(hi)}${uni}`;
-    return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:4px 0;border-top:1px solid #d7e7e0">
-      <span style="color:#5b5a55;min-width:38px">${label}</span>
-      <span style="color:#04342C;flex:1;text-align:center"><b>${cv(cval)}${uni}</b> <span style="color:#8a897f">· ${th?'ชุด':'dress'} ${rng}</span></span>
-      <span style="color:${col};font-weight:600;min-width:58px;text-align:right">${ic} ${word}</span></div>`;
-  };
-  const rows = [
-    row(t('bust'),  c.bust_in,  g.bust, false),
-    row(t('waist'), c.waist_in, g.waist, false),
-    row(t('hip'),   c.hip_in,   g.hip? [g.hip,g.hip] : null, true),
-  ].join('');
-  const fi = fitInfo(c, g);
-  const score = fi ? fi.score : null;
-  const mine = mySizeBand(c);
-  const sizeNote = (g.size && String(g.size).toUpperCase()!=='FREE')
-    ? `<span style="font-size:11.5px;color:#0F6E56;background:#fff;border:1px solid #cfe6da;border-radius:7px;padding:3px 8px">${th?'ไซส์':'Size'} <b>${esc(g.size)}</b></span>` : '';
-  let verdict='', vcol='#0F6E56';
-  if (score!=null){
-    if (score>=85){ verdict=th?'พอดีตัวคุณ':'Great fit for you'; vcol='#0F6E56'; }
-    else if (score>=65){ verdict=th?'ใส่ได้ อาจต้องเผื่อจุดที่ ⚠':'Should work · mind the ⚠'; vcol='#8a6d1f'; }
-    else { verdict=th?'อาจไม่พอดี ดูจุดที่ ⚠':'May not fit · see ⚠'; vcol='#B4232A'; }
-  }
-  return `<div id="fitmatchBox" style="background:#E4F0EC;border:1px solid #cfe6df;border-radius:12px;padding:12px 13px;margin-top:10px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <div style="font-size:13px;font-weight:600;color:#04342C">${th?'พอดีตัวคุณไหม?':'Will it fit you?'}</div>${sizeNote}
-    </div>
-    ${verdict?`<div style="font-size:13px;font-weight:600;color:${vcol};margin-bottom:2px">${verdict}${score!=null?` · ${score}%`:''}</div>`:''}
-    ${fi && (fi.from === 'measured' || fi.from === 'partial') ? rows : ''}
-    ${fi && fi.from !== 'measured' && fi.from !== 'partial' && mine ? `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:4px 0;border-top:1px solid #d7e7e0">
-      <span style="color:#5b5a55">${th?'ไซส์ของคุณ':'Your size'}</span>
-      <span style="color:#04342C"><b>${mine}</b> <span style="color:#8a897f">· ${th?'ชุด':'dress'} ${esc(String(g.size||'').toUpperCase())}</span></span></div>` : ''}
-    <div style="font-size:11px;color:#8a897f;margin-top:8px">${
-      !fi ? (th?'ยังเทียบไม่ได้ กรอกสัดส่วนหรือไซส์ที่ใส่ประจำในโปรไฟล์ก่อนนะคะ':'Add your measurements or usual size in profile to compare')
-      : fi.from === 'measured' ? (th?'เทียบจากตัวเลขวัดจริงของชุด กับสัดส่วนที่คุณบันทึกไว้':'Measured dress vs your saved measurements')
-      : fi.from === 'partial' ? (th?'ชุดตัวนี้ร้านให้ตัวเลขเอว/สะโพกมา แต่ไม่มีรอบอก เทียบเท่าที่มี':'This piece has waist/hip from the shop but no bust, compared on what we have')
-      : fi.from === 'free' ? (th?'ชุดฟรีไซส์ เทียบจากไซส์ของคุณ':'Free size, compared with your size')
-      : (th?'ชุดตัวนี้ยังไม่มีตัวเลขวัดจริง เทียบจากป้ายไซส์กับไซส์ของคุณ':'This piece is not measured yet, compared by size label')
-    } · ${th?'แก้ได้ในโปรไฟล์':'edit in profile'}</div>
-  </div>`;
+function drawSizeSec(){ const g = GARMENTS.find(x => x.id === window._curDetailId), box = document.getElementById('sizeSec'); if (g && box) box.outerHTML = sizeSection(g); }
+// ไซส์อื่นเป็นชุดอีกตัว → เปิดตัวนั้นโดยไม่เด้งกลับขึ้นบนสุด
+function pickSize(id, size){
+  if (id === window._curDetailId) { gSelSizeFor = id; gSelSize = size; drawSizeSec(); return; }
+  const ov = $('#overlay'), sh = $('#sheet'), a = ov.scrollTop, b = sh.scrollTop;
+  openDetail(id); ov.scrollTop = a; sh.scrollTop = b;
 }
+
 function closeDetail() { $('#overlay').classList.remove('open'); document.body.style.overflow =''; }
 // เลือกสี → ไฮไลต์ + เปลี่ยนรูปหลักเป็นสีนั้น
 function setGColor(i){ const c=(window._cvars||[])[i]; if(!c) return;
@@ -1468,43 +1452,58 @@ async function loadSocialProof(code) {
   }
   el.innerHTML = chips.join('');
 }
-// "ใส่คู่กับชุดนี้บ่อย" · collaborative recommendations (เช่า/ดูด้วยกันบ่อย)
+// "คนที่ดูชุดนี้ ดูชุดเหล่านี้ด้วย" · นับจากการเปิดดูในรอบเดียวกัน และการเช่าของคนเดียวกัน
 async function loadRecommendWith(code) {
   const el = $('#recoWith'); if (!el) return;
   let recs = []; try { recs = await window.API.recommendWith?.(code, 4) || []; } catch (e) { /**/ }
   const items = recs.map(r => GARMENTS.find(g => (g.code || '') === r.code)).filter(Boolean);
   if (!items.length) { el.innerHTML = ''; return; }
   const th = lang === 'th';
-  el.innerHTML = `<div class="sec">${th ? 'ใส่คู่กับชุดนี้บ่อย' : 'Often rented together'}</div>`
+  el.innerHTML = `<div class="sec">${th ? 'คนที่ดูชุดนี้ ดูชุดเหล่านี้ด้วย' : 'People who viewed this also viewed'}</div>`
     + `<div class="recorow">${items.map(gThumb).join('')}</div>`;
 }
 
-// ===== Personal rails บนหน้าแรก (Shopee/Lazada-style) =====
-//   1) "ดูล่าสุด" (Recently viewed) · จาก behavior_events รายคน
-//   2) "เพราะคุณดู X" · collaborative (recommendWith) ของชุดที่เพิ่งดูล่าสุด
+// ===== แถวส่วนตัวบนหน้าแรก =====
+//   ดูล่าสุด = ชุดที่เปิดดูใน 90 วัน ใหม่สุดก่อน
+//   ใกล้เคียงกับ X = ไซส์ ประเภทงาน สี และราคาใกล้กับชุดที่ดูล่าสุด · ไม่ซ้ำกับแถวดูล่าสุด · ตัวที่พอดีลูกค้ามาก่อน
 let gRecentViewed = [];   // [{code,last_ts}] โหลดตอน init (login แล้วเท่านั้น)
-async function renderPersonalRail() {
+function similarTo(seed, skip, n) {
+  const name = g => `${g.brand}|${g.name}`, seen = new Set([seed, ...skip].map(name));   // ชุดเดียวกันต่างสี ดูได้ในหน้าชุดอยู่แล้ว
+  return GARMENTS.filter(g => hasPrice(g) && !seen.has(name(g)))
+    .map(g => ({ g, s: backupScore(seed, g) + (fitConfidence(CUSTOMER, g) ?? 50) * 0.4 }))
+    .sort((a, b) => b.s - a.s).map(x => x.g).filter(g => !seen.has(name(g)) && seen.add(name(g))).slice(0, n);
+}
+function renderPersonalRail() {
   const el = $('#personalRail'); if (!el) return;
   const th = lang === 'th';
-  const codes = gRecentViewed.map(r => r.code);
-  const recent = codes.map(c => GARMENTS.find(g => (g.code || '') === c)).filter(Boolean);
-  let html = '';
-  if (recent.length >= 2) {   // โชว์เมื่อมีของจริงพอเป็นแถว
-    html += `<div class="sec">${th ? 'ดูล่าสุด' : 'Recently viewed'}</div>`
-          + `<div class="recorow">${recent.map(gThumb).join('')}</div>`;
-  }
-  // "เพราะคุณดู X" · อิงชุดที่เพิ่งดูล่าสุดสุด
-  const seed = recent[0];
-  if (seed) {
-    let recs = []; try { recs = await window.API.recommendWith?.(seed.code, 8) || []; } catch (e) { /**/ }
-    const items = recs.map(r => GARMENTS.find(g => (g.code || '') === r.code))
-                      .filter(g => g && g.code !== seed.code);
-    if (items.length >= 2) {
-      html += `<div class="sec">${th ? `เพราะคุณดู ${esc(seed.name || '')}` : `Because you viewed ${esc(seed.name || '')}`}</div>`
-            + `<div class="recorow">${items.slice(0, 10).map(gThumb).join('')}</div>`;
-    }
-  }
-  el.innerHTML = html;
+  const recent = gRecentViewed.map(r => GARMENTS.find(g => (g.code || '') === r.code)).filter(Boolean).slice(0, 8);
+  if (!recent.length) { el.innerHTML = ''; return; }
+  // จอใหญ่โชว์แถวเดียว 6 ชุดพอดี (ล่าสุดไม่เกิน 3 ที่เหลือเป็นใกล้เคียง) · มือถือเลื่อนดูได้ครบ
+  const a = Math.min(3, recent.length), b = 6 - a, like = similarTo(recent[0], recent, 8);
+  const sec = (title, list, n) => `<section style="--n:${n}"><div class="sec">${title}</div><div class="recorow">${list.map((g, i) => gThumb(g, i >= n)).join('')}</div></section>`;
+  el.innerHTML = sec(th ? 'ดูล่าสุด' : 'Recently viewed', recent, a)
+    + sec(th ? `ใกล้เคียงกับ ${esc(recent[0].name || '')}` : `Similar to ${esc(recent[0].name || '')}`, like, b);
+  el.style.gridTemplateColumns = `${a}fr ${b}fr`;
+}
+
+// ชุดออกงานกลางคืนที่พร้อมเช่า โชว์รูปจริงเลย (เดิมเป็นกล่อง "เร็ว ๆ นี้" ที่ไม่มีของ)
+function renderNight() {
+  const box = $('#nightRow'); if (!box) return;
+  const th = lang === 'th';
+  const shots = g => galleryPhotos(g).filter(u => /\/shoot-/.test(u)).length;   // รูปถ่ายแบบจริงเยอะ ขึ้นก่อน
+  const pool = groupByStyle(GARMENTS.filter(g => hasPrice(g) && shots(g) && (g.occasion_tags || []).includes('dinner'))).sort((a, b) => shots(b) - shots(a));
+  const first = pool.filter((g, i) => pool.findIndex(x => x.brand === g.brand) === i);   // แบรนด์ละตัวก่อน ให้หน้าตาไม่ซ้ำ
+  const list = [...first, ...pool.filter(g => !first.includes(g))].slice(0, 4);
+  box.closest('section').hidden = list.length < 4;
+  box.innerHTML = list.map(g => `<button class="nightcard" onclick="openDetail('${esc(g.id)}')"><img src="${gPhoto(g)}" loading="lazy" alt="${esc(g.name || '')}"><span>${esc(g.brand || '')}</span><b>${esc(g.name || '')}</b><em>${priceText(g)}</em></button>`).join('');
+  const btn = $('#nightBtn'); if (btn) btn.textContent = th ? 'ดูชุดออกงานทั้งหมด' : 'See all evening looks';
+}
+// ชุดที่คนอยากได้มากที่สุดตอนนี้ (มีเฉพาะตอนมีคนขอแล้ว และลูกค้าล็อกอิน)
+async function renderWishTop() {
+  const box = $('#wishTop'); if (!box || !_isLoggedIn()) return;
+  let list = []; try { list = (await window.API.trendingRequests?.(12) || []).filter(r => r.reference_image_url).slice(0, 4); } catch (e) { /**/ }
+  const th = lang === 'th';
+  box.innerHTML = list.map(r => `<a href="wish.html"><img src="${esc(r.reference_image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(r.brand || r.item_description || '')}</span><b>${th ? `อยากได้ ${r.votes || 1} คน` : `${r.votes || 1} want this`}</b></a>`).join('');
 }
 
 // ปฏิทินว่าง/ไม่ว่างของชุด · เดือนเดียวแบบโปร่ง มีปุ่มเลื่อนเดือน · แตะวันว่างเพื่อเลือก
@@ -1525,28 +1524,28 @@ async function renderAvailCalendar(garmentId) {
   for (let i = 0; i < first; i++) cells += `<span></span>`;
   for (let dn = 1; dn <= days; dn++) {
     const ds = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(dn).padStart(2, '0')}`;
-    const past = new Date(ds + 'T00:00:00') < today;
+    const mode = dateMode(ds), past = mode === 'no';   // ส่งไม่ทัน = เลือกไม่ได้
     const isBooked = booked.has(ds);
-    const sel = ds === (gCalSel || gUseDate);
-    const cls = past ? 'past' : isBooked ? 'bk' : 'free';
+    const sel = ds === gCalSel;
+    const cls = past ? 'past' : isBooked ? 'bk' : mode === 'mess' ? 'mess' : 'free';
     const onclick = (!past && !isBooked) ? ` onclick="pickCalDate('${garmentId}','${ds}')"` : '';
-    cells += `<span class="cday ${cls} ${sel ? 'sel' : ''}"${onclick}>${dn}</span>`;
+    cells += `<span class="cday ${cls} ${sel ? 'sel' : ''}" data-d="${ds}"${onclick}>${dn}</span>`;
   }
-  box.innerHTML = `<div class="calmonth">
+  box.innerHTML = `<div class="shipnote">${shipNote()}</div><div class="calmonth">
     <div class="calnav">
       <button class="calarrow" ${gCalMo <= 0 ? 'disabled' : ''} onclick="calNav('${garmentId}',-1)" aria-label="prev">‹</button>
       <div class="calhd">${monthName}</div>
       <button class="calarrow" ${gCalMo >= 3 ? 'disabled' : ''} onclick="calNav('${garmentId}',1)" aria-label="next">›</button>
     </div>
     <div class="calgrid">${cells}</div></div>
-    <div class="callegend"><span><i class="lfree"></i>${lang === 'th' ? 'ว่าง' : 'free'}</span><span><i class="lbk"></i>${lang === 'th' ? 'ไม่ว่าง' : 'booked'}</span><span><i class="lsel"></i>${lang === 'th' ? 'เลือกแล้ว' : 'selected'}</span></div>`;
+    <div class="callegend"><span><i class="lfree"></i>${lang === 'th' ? 'ส่งพัสดุทัน' : 'parcel'}</span>${shipDates().zone === 'far' ? '' : `<span><i class="lmess"></i>${lang === 'th' ? 'เมสเซนเจอร์' : 'messenger'}</span>`}<span><i class="lbk"></i>${lang === 'th' ? 'ไม่ว่าง / ส่งไม่ทัน' : 'booked / too soon'}</span><span><i class="lsel"></i>${lang === 'th' ? 'เลือกแล้ว' : 'selected'}</span></div>`;
 }
+function calMonthOf(ds) { const n = new Date(todayStr() + 'T00:00:00'), d = new Date(ds + 'T00:00:00'); return Math.max(0, Math.min(3, (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth())); }
 function calNav(garmentId, d) { gCalMo = Math.max(0, Math.min(3, gCalMo + d)); renderAvailCalendar(garmentId); }
 function pickCalDate(garmentId, ds) {
   const inp = $('#useDate'); if (inp) inp.value = ds;
   gCalSel = ds;
-  document.querySelectorAll('#availcal .cday.sel').forEach(e => e.classList.remove('sel'));
-  event.currentTarget.classList.add('sel');
+  document.querySelectorAll('#availcal .cday').forEach(e => e.classList.toggle('sel', e.dataset.d === ds));
   checkAvail(garmentId);
 }
 // รูปจริงจากลูกค้า (UGC) ในหน้าชุด · แตะขยายได้
@@ -1628,11 +1627,59 @@ function fmtDate(s) {
   return d.toLocaleDateString(lang ==='th'?'th-TH':'en-GB', { day:'numeric', month:'short'});
 }
 
+// ===== เลือกได้เฉพาะวันที่ส่งทัน (เกณฑ์อยู่ใน api.js · shipDates) =====
+const MESS_DAYS = 3;   // เมสเซนเจอร์เช่าตั้งแต่ 3 วัน · สั้นกว่านี้ยอดมีค่าพัสดุอยู่ด้วย ลูกค้าจะจ่ายซ้ำกับค่ารถ
+const shipDates = () => window.API.shipDates((CUSTOMER && CUSTOMER.address) || '');
+// 'ok' = พัสดุทัน · 'mess' = ต้องใช้เมสเซนเจอร์ · 'no' = เลือกไม่ได้
+function dateMode(ds) { const s = shipDates(); return !ds || ds < s.first ? 'no' : ds < s.parcel ? 'mess' : 'ok'; }
+const fmtDay = s => new Date(s + 'T00:00:00').toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { weekday:'short', day:'numeric', month:'short' });
+function shipNote() {
+  const th = lang === 'th', s = shipDates(), b = d => `<b>${fmtDay(d)}</b>`;
+  if (s.zone === 'far') return th ? `พัสดุถึงที่อยู่ของคุณทันใช้ตั้งแต่ ${b(s.far)}` : `Parcels reach your address in time from ${b(s.far)}`;
+  return (th ? `พัสดุถึงทันใช้ตั้งแต่ ${b(s.near)}` : `Parcels arrive in time from ${b(s.near)}`)
+    + (s.zone ? '' : th ? ` (ต่างจังหวัด ${b(s.far)})` : ` (upcountry ${b(s.far)})`)
+    + (th ? '<br>เร็วกว่านั้นส่งด้วยเมสเซนเจอร์ได้ ค่ารถจ่ายเองตามระยะทาง' : '<br>Sooner is possible by messenger. You pay the fare by distance');
+}
+function tooSoon() {
+  const s = shipDates(), th = lang === 'th';
+  toast(th ? `วันนั้นส่งไม่ทันค่ะ เลือกได้ตั้งแต่ ${fmtDay(s.first)}` : `Too soon to deliver. Please pick ${fmtDay(s.first)} or later`);
+}
+// วันที่เลือกต้องใช้เมสเซนเจอร์ → ลูกค้ากดตกลงเรื่องค่ารถก่อน ถึงจะจองได้
+function syncMess(id, free) {
+  const box = $('#messBox'); if (!box) return;
+  const th = lang === 'th', date = $('#useDate').value, on = !!date && free !== false && dateMode(date) === 'mess';
+  if (on && gDur < MESS_DAYS) gDur = MESS_DAYS;
+  document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = on && d < MESS_DAYS; });
+  const cart = $('#sheet .cartbtn'); if (cart) cart.hidden = on;
+  const g = GARMENTS.find(x => x.id === id), btn = $('#bookBtn');
+  if (btn && hasPrice(g)) btn.textContent = on ? (th ? 'จอง ส่งเมสเซนเจอร์' : 'Book by messenger') : t('reserveBtn');
+  const next = shipDates().parcel;
+  box.innerHTML = !on ? '' : `<div class="messbox">
+    <b>${th ? `${fmtDay(date)} พัสดุส่งไม่ทัน ต้องใช้เมสเซนเจอร์` : `${fmtDay(date)} is too soon for a parcel. It needs a messenger`}</b>
+    <p>${th ? 'ส่งได้เฉพาะกรุงเทพฯ และปริมณฑล' : 'Bangkok and nearby provinces only'}</p>
+    <p>${th ? 'ค่ารถตามระยะทาง จ่ายเองต่างหาก ไม่รวมในยอดโอน' : 'You pay the fare by distance. It is not in the transfer total'}</p>
+    <p>${th ? `เช่าตั้งแต่ ${MESS_DAYS} วัน` : `Rentals of ${MESS_DAYS} days or more`}</p>
+    <label><input type="checkbox" id="messOk">${th ? 'ตกลง ส่งด้วยเมสเซนเจอร์' : 'OK, send it by messenger'}</label>
+    <button type="button" onclick="jumpDate('${id}','${next}')">${th ? `เปลี่ยนเป็น ${fmtDay(next)} ส่งพัสดุทัน` : `Switch to ${fmtDay(next)}, parcel arrives in time`}</button>
+  </div>`;
+}
+function jumpDate(id, ds) { gCalSel = ds; gCalMo = calMonthOf(ds); $('#useDate').value = ds; renderAvailCalendar(id); checkAvail(id); }
+// ก่อนจอง: วันที่ส่งทันจริง และถ้าต้องใช้เมสเซนเจอร์ ลูกค้ากดตกลงแล้ว
+function dateGate(id, date) {
+  const mode = dateMode(date), ok = $('#messOk');
+  if (mode === 'ok' || (mode === 'mess' && ok && ok.checked)) return true;
+  if (mode === 'no') { tooSoon(); $('#useDate').value = ''; gCalSel = null; $('#availMsg').textContent = ''; syncMess(id); $('#quotebox') && ($('#quotebox').innerHTML = ''); renderAvailCalendar(id); return false; }
+  if (!ok) syncMess(id);
+  toast(lang === 'th' ? 'กดตกลงเรื่องเมสเซนเจอร์ก่อนนะคะ' : 'Please accept the messenger option first');
+  const box = $('#messBox'); if (box) box.scrollIntoView({ behavior:'smooth', block:'center' });
+  return false;
+}
+
 // เช็กว่าชุดว่างในวันที่เลือกไหม โชว์ ✓ ว่าง / ✕ ไม่ว่าง
 async function checkAvail(id) {
   const date = $('#useDate').value;
   const msg = $('#availMsg');
-  if (!date) { msg.textContent =''; return; }
+  if (!date) { msg.textContent =''; syncMess(id); return; }
   msg.className ='availmsg checking';
   msg.textContent = lang ==='th'?'กำลังเช็ก…':'checking…';
   let free = true;
@@ -1646,6 +1693,7 @@ async function checkAvail(id) {
     // ต่อคิว "วันนี้": พอวันนี้เปิดจริง จะแจ้งให้เลือกก่อนใคร (date-aware)
     msg.innerHTML = `${lbl} <button class="queuebtn" onclick="joinQueue('${id}','${date}')">${lang==='th'?`ต่อคิววันนี้ · แจ้งเมื่อว่าง`:'Notify me for this date'}</button>`;
   }
+  syncMess(id, free);
   renderQuote(id, date);
   // เปลี่ยนวัน → ชุดที่ว่างเปลี่ยนตาม รีเฟรช picker ชุดสำรองถ้าเปิดอยู่
   if ($('#wantBackup') && $('#wantBackup').checked) toggleBackupPick(id);
@@ -1695,34 +1743,16 @@ async function renderQuote(id, date) {
   }
   const TH = lang === 'th';
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
-  const baht = n => '฿' + n;
-  // เครดิตในกระเป๋าหักอัตโนมัติ (เฉพาะค่าเช่า+ค่าส่ง ไม่แตะมัดจำ) → ยอดโอนสุทธิ
-  const walletBal = Math.round(CUSTOMER.credit_balance || 0);
-  const creditApplied = Math.max(0, Math.min(walletBal, Math.round((q.rate || 0) + (q.shipping || 0))));
-  const netTotal = Math.max(0, Math.round((q.total || 0) - creditApplied));
-  // ช่องทางชำระ (บัญชี/พร้อมเพย์ QR) · โชว์ใต้ยอดรวม
-  let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
-  const hasPay = pay && (pay.pay_account_no || pay.pay_promptpay_qr || pay.pay_promptpay_id);
-  const payBlock = !hasPay ? '' : `
-    <div class="paybox" style="margin-top:12px;border-top:1px solid var(--line,#E7E5E1);padding-top:12px">
-      <div class="qhd">${TH ? 'ช่องทางชำระ' : 'Pay to'}</div>
-      ${pay.pay_account_no ? `<div class="qrow"><span>${pay.pay_bank_name || (TH ? 'โอนเข้าบัญชี' : 'Bank')}</span><b>${pay.pay_account_no}</b></div>
-        ${pay.pay_account_name ? `<div style="font-size:12px;color:var(--muted,#8C8B86);text-align:right">${pay.pay_account_name}</div>` : ''}` : ''}
-      ${pay.pay_promptpay_id ? `<div style="text-align:center;margin:10px 0">
-        <div id="ppqr"></div>
-        <div style="font-size:13px;margin-top:6px">${TH ? 'สแกนแล้วโอน' : 'Scan & pay'} <b>${baht(netTotal)}</b></div></div>`
-      : pay.pay_promptpay_qr ? `<div style="text-align:center;margin:10px 0">
-        <img src="${pay.pay_promptpay_qr}" alt="PromptPay QR" style="display:block;margin:0 auto;width:200px;max-width:70%;border:1px solid var(--line,#E7E5E1);border-radius:6px">
-        <div style="font-size:13px;margin-top:6px">${TH ? 'สแกนแล้วโอน' : 'Scan & pay'} <b>${baht(netTotal)}</b></div></div>` : ''}
-      <div style="font-size:12px;color:var(--muted,#8C8B86);margin-top:6px">${pay.pay_note || (TH ? 'โอนแล้วแนบสลิปในแชตนี้ ระบบตรวจให้อัตโนมัติค่ะ' : 'Transfer then send slip in chat — we verify it automatically')}</div>
-    </div>`;
+  const baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
+  const mess = dateMode(date) === 'mess';
+  // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
+  q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
+  const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
       <div class="kt">${TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit'}</div>
       <div class="ks">${TH ? 'แนบบัตรประชาชน + IG/FB สาธารณะ ครั้งเดียว' : 'Attach ID + public IG/FB, just once'}</div>
       <button class="kbtn" onclick="openKyc('${id}')">${TH ? 'ยืนยันตัวตน' : 'Verify identity'}</button>
     </div>` : '';
-  // ป้ายราคาพนักงาน · โชว์เฉพาะพนักงาน (is_staff) ลูกค้าทั่วไปไม่เห็น
-  const staffBadge = q.is_staff ? `<div style="display:inline-block;margin:2px 0 8px;font-size:12px;font-weight:600;color:#0F6E56;background:#E4F0EC;border:1px solid #cfe6da;border-radius:20px;padding:3px 11px">${TH ? 'ราคาพนักงาน' : 'Staff price'} −${q.staff_discount}%${q.rate_full ? ` · ${TH ? 'ปกติ' : 'was'} ${baht(q.rate_full)}` : ''}</div>` : '';
   // จ่ายด้วยเครดิตในกระเป๋า · ครอบค่าเช่า+ค่าส่ง (ไม่รวมมัดจำ) เมื่อยอดในกระเป๋าพอ
   const creditBal = Math.round(CUSTOMER.credit_balance || 0);
   const creditCover = Math.round((q.total || 0) - (q.deposit || 0));
@@ -1734,65 +1764,77 @@ async function renderQuote(id, date) {
     </button>`;
   box.innerHTML = `
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
-    ${staffBadge}
-    ${row(TH ? 'ค่าเช่า' : 'Rental', baht(q.rate))}
+    ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
     ${q.deposit > 0 ? row(TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)', baht(q.deposit)) : ''}
-    ${row(TH ? 'ค่าส่ง' : 'Shipping', q.shipping > 0 ? baht(q.shipping) : (TH ? 'ส่งฟรี' : 'Free'))}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', q.shipping > 0 ? baht(q.shipping) : mess ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
+    ${mess ? '' : `<div class="qhint">${q.shipping > 0 ? (TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more') : (TH ? 'ส่งฟรี เพราะเช่า 3 วันขึ้นไป' : 'Free because you rent 3 days or more')}</div>`}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
     ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำคืนเข้ากระเป๋า LLOOP หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · returned to your LLOOP wallet after we inspect the dress`}</div>` : ''}
     <div class="qdates qspan">${TH ? 'วันรับชุด (นับเป็นวันแรก)' : 'Day 1 (you receive it)'}: <b>${fmtDate(q.use_date)}</b> · ${TH ? `เช่า ${q.days} วัน` : `${q.days} days`}</div>
     <div class="qdates">${TH ? 'กำหนดคืน' : 'Return by'} <b>${fmtDate(q.return_date)}${q.return_by ? (TH ? ` ก่อน ${q.return_by} น.` : ` by ${q.return_by}`) : ''}</b> ${TH ? `(วันที่ ${q.days} ของการเช่า)` : `(day ${q.days})`}</div>
-    <div class="qdates">${TH ? 'เราจัดส่งให้ของถึงมือคุณตรงวันรับ · คืนตรงเวลาช่วยให้ชุดพร้อมคิวถัดไปทัน' : 'We ship so it arrives on your Day 1 · on-time return keeps the next booking on track'}</div>
     ${kyc}
     ${creditBtn}
-    ${payBlock}`;
-  // วาด QR แบรนด์ LLOOP ฝังยอด (หลัง element อยู่ใน DOM แล้ว)
-  if (pay && pay.pay_promptpay_id && window.promptpayBrandedQR) {
-    const ppEl = document.getElementById('ppqr');
-    if (ppEl) window.promptpayBrandedQR(ppEl, pay.pay_promptpay_id, netTotal, pay.pay_promptpay_type);
-  }
+    ${netTotal > 0 ? `<div class="qdates">${TH ? 'กดจองแล้ว หน้าโอนเงินจะขึ้นให้ค่ะ' : 'The payment page appears after you book'}</div>` : ''}`;
 }
 
-// แผงยืนยันหลังจอง · คง QR + ยอด + คำสั่ง "แนบสลิปในแชต" + ลิงก์ดูออเดอร์ ไว้ให้ลูกค้าไม่ค้างกลางทาง
+// เครดิตในกระเป๋าหักเฉพาะค่าเช่า+ค่าส่ง ไม่แตะมัดจำ (เกณฑ์เดียวกับฐานข้อมูล) → ยอดโอนจริง
+function payParts(q) {
+  const n = v => Math.round(Number(v) || 0);
+  const credit = Math.max(0, Math.min(n(CUSTOMER.credit_balance), n(q.rate) + n(q.shipping)));
+  return { rate: n(q.rate), deposit: n(q.deposit), shipping: n(q.shipping), credit, net: Math.max(0, n(q.total) - credit) };
+}
+// จองแล้ว → จำยอดที่ระบบคิดให้ แล้วเปิดหน้าโอน · ปุ่ม "ชำระเงิน" ในออเดอร์เปิดยอดเดิมนี้ (ตะกร้า = ยอดเดียวทั้งกล่อง)
+const PAY_KEY = 'lloop_pay_v1';
+function savedPays() { try { const v = JSON.parse(localStorage.getItem(PAY_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function openPay(o, note) {   // o = { codes, date, title, q, mess, backups }
+  try { localStorage.setItem(PAY_KEY, JSON.stringify([o, ...savedPays()].slice(0, 10))); } catch (e) { /**/ }
+  return showPayConfirm({ ...o, note, hold: true });
+}
 function closePayConfirm() { const o = document.getElementById('payConfirmOverlay'); if (o) o.remove(); document.body.style.overflow = ''; }
-function showPayConfirm({ g, date, total, pay, backups }) {
-  const TH = lang === 'th';
+async function copyText(btn, text) {
+  const th = lang === 'th';
+  try { await navigator.clipboard.writeText(text); btn.textContent = th ? 'คัดลอกแล้ว' : 'Copied'; }
+  catch (e) { btn.textContent = th ? 'กดค้างที่เลข' : 'Hold the number'; }
+}
+// หน้าโอนเงิน (ขึ้นหลังจองเท่านั้น) · q = { rate, deposit, shipping, credit, net } · mess = ส่งเมสเซนเจอร์ · hold = เพิ่งจอง ยังกันชุดไว้ให้
+async function showPayConfirm({ title, date, q, mess, backups, note, hold }) {
+  const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
+  let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
+  pay = pay || {};
   closePayConfirm();
-  const bk = (backups && backups.length) ? (TH ? `เตรียมชุดสำรองให้ ${backups.length} ตัว` : `${backups.length} spare(s) on standby`) : '';
-  // QR แบบฝังยอดต้องมี total เสมอ · ถ้าดึงยอดไม่ได้ อย่าโชว์กล่อง QR เปล่า ให้ตกไป fallback แทน
-  const canQR = !!(pay && pay.pay_promptpay_id) && total != null;
-  const hasPay = pay && (pay.pay_account_no || pay.pay_promptpay_qr || canQR);
+  const due = q.net > 0, has = pay.pay_promptpay_id || pay.pay_promptpay_qr || pay.pay_account_no;
+  const parts = [
+    `${TH ? 'ค่าเช่า' : 'Rental'} ${baht(q.rate)}`,
+    q.deposit ? `${TH ? 'มัดจำ' : 'Deposit'} ${baht(q.deposit)}` : '',
+    mess ? '' : q.shipping ? `${TH ? 'ค่าส่ง' : 'Delivery'} ${baht(q.shipping)}` : (TH ? 'ส่งฟรี' : 'Free delivery'),
+    q.credit ? `${TH ? 'ใช้เครดิต' : 'Credit'} −${baht(q.credit)}` : '',
+  ].filter(Boolean).join(' · ');
+  const chat = window.API.lineChat((TH ? `จอง ${title} วันที่ ${fmtDate(date)}` : `Booked ${title} for ${fmtDate(date)}`)
+    + (mess ? (TH ? ' ขอส่งเมสเซนเจอร์ค่ะ' : ', messenger please') : '') + (due ? (TH ? ' ส่งสลิปค่ะ' : ', slip attached') : ''));
   const ov = document.createElement('div');
-  ov.id = 'payConfirmOverlay';
-  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(26,26,26,.55);display:flex;align-items:flex-end;justify-content:center';
+  ov.id = 'payConfirmOverlay'; ov.className = 'payov';
   ov.onclick = (e) => { if (e.target === ov) closePayConfirm(); };
-  ov.innerHTML = `
-    <div style="background:#fff;width:100%;max-width:440px;border-radius:18px 18px 0 0;padding:22px 20px 26px;max-height:92vh;overflow:auto">
-      <div style="text-align:center">
-        <div style="font-size:15px;font-weight:600;color:#0F6E56">${TH ? 'จองสำเร็จ อีกขั้นเดียว' : 'Reserved — one step left'}</div>
-        <div style="font-size:13px;color:var(--muted,#8C8B86);margin-top:3px">${g.name} · ${TH ? 'วันรับ' : 'pickup'} ${fmtDate(date)}${bk ? ` · ${bk}` : ''}</div>
-      </div>
-      ${hasPay ? `
-      <div style="text-align:center;margin-top:14px">
-        ${canQR ? `<div id="pcfqr"></div>` : pay.pay_promptpay_qr ? `<img src="${pay.pay_promptpay_qr}" alt="PromptPay QR" style="display:block;margin:0 auto;width:200px;max-width:70%;border:1px solid var(--line,#E7E5E1);border-radius:6px">` : ''}
-        ${pay.pay_account_no ? `<div style="font-size:13px;margin-top:8px">${pay.pay_bank_name || ''} <b>${pay.pay_account_no}</b>${pay.pay_account_name ? ` · ${pay.pay_account_name}` : ''}</div>` : ''}
-        ${total != null ? `<div style="font-size:15px;font-weight:600;margin-top:10px">${TH ? 'โอน' : 'Transfer'} ฿${total}</div>` : ''}
-      </div>
-      <div style="background:#FBF6E9;border:1px solid #EBDFC0;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;color:#7A5C00;text-align:center;font-weight:600">
-        ${TH ? 'โอนแล้ว แนบสลิปในแชต LINE นี้' : 'After paying, send the slip in this LINE chat'}
-        <div style="font-weight:400;font-size:12px;margin-top:3px">${TH ? 'ระบบตรวจสลิปและยืนยันออเดอร์ให้อัตโนมัติ' : 'We verify the slip and confirm your order automatically'}</div>
-      </div>` : `
-      <div style="background:#FBF6E9;border:1px solid #EBDFC0;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;color:#7A5C00;text-align:center">${TH ? 'จองไว้ให้แล้ว · ทีมงานจะส่งวิธีชำระเงินให้ในแชต LINE นี้ค่ะ' : 'Reserved — we’ll send payment details in this LINE chat'}</div>`}
-      <button onclick="closePayConfirm();openOrders()" style="width:100%;margin-top:16px;border:1px solid var(--ink,#1A1A1A);background:#fff;border-radius:12px;padding:11px;font-weight:600;cursor:pointer">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button>
-      <button onclick="closePayConfirm()" style="width:100%;margin-top:8px;border:none;background:none;color:var(--muted,#8C8B86);padding:8px;cursor:pointer">${TH ? 'ปิด' : 'Close'}</button>
-    </div>`;
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
+    <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok">${due ? (TH ? 'จองแล้วค่ะ เหลือโอนเงิน' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
+    <div class="ps-sub">${esc(title)} · ${TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
+    ${note ? `<div class="ps-note">${note}</div>` : ''}
+    ${due ? `<div class="ps-amt">${baht(q.net)}</div><div class="ps-sub">${parts}</div>
+      ${hold ? `<div class="ps-sub">${TH ? 'กันชุดไว้ให้ 30 นาที โอนแล้วส่งสลิปได้เลยค่ะ' : 'We hold the dress for 30 minutes while you pay'}</div>` : ''}
+      ${q.deposit ? `<div class="ps-sub">${TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress'}</div>` : ''}
+      ${has ? '' : `<div class="ps-note">${TH ? 'ทีมจะส่งวิธีโอนให้ในแชต LINE ของ LLOOP ค่ะ' : 'We will send payment details in the LLOOP LINE chat'}</div>`}
+      ${pay.pay_promptpay_id ? '<div class="ps-qr" id="pcfqr"></div>' : pay.pay_promptpay_qr ? `<div class="ps-qr"><img src="${pay.pay_promptpay_qr}" alt="PromptPay QR"></div>` : ''}
+      ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์ สแกนได้ทุกแอปธนาคาร<span class="ps-ph">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</span>' : 'PromptPay works with every Thai bank app<span class="ps-ph">Hold the QR to save it, then open it in your bank app</span>'}</div>` : ''}
+      ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}` : ''}
+    ${mess ? `<div class="ps-note">${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
+    ${due || mess ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${due ? (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
+    ${due ? `<div class="ps-sub">${TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
+    <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button>
+  </div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
-  if (pay && pay.pay_promptpay_id && window.promptpayBrandedQR && total != null) {
-    const el = ov.querySelector('#pcfqr');
-    if (el) try { window.promptpayBrandedQR(el, pay.pay_promptpay_id, total, pay.pay_promptpay_type); } catch (e) { /**/ }
-  }
+  if (due && pay.pay_promptpay_id && window.promptpayBrandedQR) window.promptpayBrandedQR(ov.querySelector('#pcfqr'), pay.pay_promptpay_id, q.net, pay.pay_promptpay_type);
 }
 
 // ===== ชุดสำรอง · ลูกค้าเลือกเอง =====
@@ -1963,6 +2005,8 @@ async function reserve(id, useCredit) {
   }
   // ต้องมีที่อยู่จัดส่งก่อนจอง · กันจ่ายเงินแล้วไม่มีที่ส่งของ
   if (!requireAddress()) return;
+  if (!dateGate(id, date)) return;   // รู้ที่อยู่แล้ว เช็กอีกทีว่าวันนี้ส่งทันจริง
+  const mess = dateMode(date) === 'mess';
   // ด่าน KYC · เต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์
   if (!(await kycGate(g.tier))) return;
   window.track?.('begin_checkout', g.code || g.id, { price: g.price, date });
@@ -1979,15 +2023,17 @@ async function reserve(id, useCredit) {
     return;
   }
   const backupCodes = wantBackup ? _backupPicks.slice() : [];
-  let ok = true, backups = [], rentalId = null;
+  let ok = true, backups = [], rentalId = null, booked = {}, note = '';
   try {
     const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes);
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
-    rentalId = res.data && res.data.rental;
+    booked = res.data || {}; rentalId = booked.rental;
     if (!ok) toast(lang ==='th'?'ชุดนี้เพิ่งถูกจองวันนั้นพอดี ลองวันอื่นนะคะ':'Just got booked for that date — try another');
   } catch (e) { console.warn(e); }
   if (!ok) { checkAvail(id); return; }
+  // ทีมแพ็กเห็นใน ERP ว่าตัวนี้ห้ามส่งพัสดุ
+  if (mess && rentalId) window.API.addAlteration(rentalId, `ส่งเมสเซนเจอร์ ไม่ส่งพัสดุ ให้ถึงวันที่ ${date} · ลูกค้าจ่ายค่ารถเอง`).catch(() => {});
   // จ่ายด้วยเครดิตในกระเป๋า · หักจริงฝั่ง backend (Dr2050/Cr4010) + ยืนยันจองทันที ไม่ต้องแนบสลิป
   if (useCredit && rentalId) {
     const pr = await window.API.payWithCredit(rentalId);
@@ -1997,22 +2043,21 @@ async function reserve(id, useCredit) {
       if ($('#credit')) $('#credit').textContent = '฿' + Math.round(CUSTOMER.credit_balance || 0);
       fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
       closeDetail();
-      const depNote = (d.deposit_due > 0) ? (lang ==='th'?` · มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:` · deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
-      toast((lang ==='th'?`จ่ายด้วยเครดิตสำเร็จ · ${g.name}`:`Paid with credit · ${g.name}`) + depNote);
+      const depNote = (d.deposit_due > 0) ? (lang ==='th'?`มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:`deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
+      if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 } }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
+      else toast((lang ==='th'?`จ่ายด้วยเครดิตสำเร็จ · ${g.name}`:`Paid with credit · ${g.name}`) + (depNote ? ` · ${depNote}` : ''));
       return;
     }
     // เครดิตไม่พอ/ผิดพลาด → จองยังค้างเป็น hold ให้ไปจ่าย QR แทน
-    toast(pr.error === 'insufficient'
-      ? (lang ==='th'?'เครดิตไม่พอ จ่ายผ่าน QR แทนได้เลยค่ะ':'Not enough credit — pay via QR instead')
-      : (lang ==='th'?'จ่ายด้วยเครดิตไม่สำเร็จ ลองจ่าย QR นะคะ':'Credit payment failed — try QR'));
+    note = pr.error === 'insufficient'
+      ? (lang ==='th'?'เครดิตไม่พอ โอนตามยอดนี้แทนได้เลยค่ะ':'Not enough credit. Please transfer this amount instead')
+      : (lang ==='th'?'จ่ายด้วยเครดิตไม่สำเร็จ โอนตามยอดนี้แทนได้เลยค่ะ':'Credit did not go through. Please transfer this amount instead');
   }
   fbTrack('InitiateCheckout', { content_ids:[g.code || g.id], content_name: g.name, value: g.price, currency:'THB' });
-  // ดึงยอด + ช่องทางจ่าย เพื่อโชว์แผงยืนยัน (คง QR + คำสั่งแนบสลิปไว้ ไม่ปล่อยให้ค้างกลางทาง)
-  let total = null, pay = null;
-  try { const tq = await window.API.quote(g.code || g.id, CUSTOMER, date, toDate); if (tq && !tq.error) { const applied = Math.max(0, Math.min(Math.round(CUSTOMER.credit_balance || 0), Math.round((tq.rate || 0) + (tq.shipping || 0)))); total = Math.max(0, Math.round(tq.total - applied)); } } catch (e) { /**/ }
-  try { pay = await window.API.payInfo(); } catch (e) { /**/ }
   closeDetail();
-  showPayConfirm({ g, date, total, pay, backups });
+  const q = payParts(booked);   // ยอดจริงที่ระบบจองให้ ไม่ถามราคาใหม่
+  CUSTOMER.credit_balance = (CUSTOMER.credit_balance || 0) - q.credit;   // เครดิตส่วนนี้กันไว้กับออเดอร์นี้แล้ว จองตัวถัดไปไม่นับซ้ำ (เกณฑ์เดียวกับฐานข้อมูล)
+  openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length }, note);
 }
 
 // จองด้วยสิทธิ์วันเกิด (ฟรีถึงเพดาน · เกินจ่ายส่วนต่าง · มัดจำตามปกติ)
@@ -2027,6 +2072,8 @@ async function bdayBook(id) {
   }
   // ต้องมีที่อยู่จัดส่งก่อนจอง
   if (!requireAddress()) return;
+  // สิทธิ์วันเกิดส่งเป็นพัสดุเท่านั้น
+  if (dateMode(date) !== 'ok') { toast(lang === 'th' ? `สิทธิ์วันเกิดใช้ได้ตั้งแต่ ${fmtDay(shipDates().parcel)} ค่ะ` : `Birthday gift works from ${fmtDay(shipDates().parcel)}`); return; }
   // ด่าน KYC · เต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์
   if (!(await kycGate(g.tier))) return;
   const res = await window.API.birthdayReserve(id, CUSTOMER, date, durEnd(date));
@@ -2272,7 +2319,7 @@ async function addToCart(id) {
   if (!hasPrice(g)) { toast(TH ? 'ชุดนี้กำลังจะเปิดจองค่ะ' : 'This piece opens soon'); return; }
   if (gCart.find(x => x.id === id)) { toast(TH ? 'ชุดนี้อยู่ในตะกร้าแล้ว' : 'Already in cart'); return; }
   // ต้องเลือกวันที่ก่อน · เช่ากล่องเดียว ทุกชุดใช้ "วันเดียวกัน + ระยะเวลาเดียวกัน"
-  const cartDate = gCart.length ? gCart[0].date : null;
+  const cartDate = gCart.length && dateMode(gCart[0].date) === 'ok' ? gCart[0].date : null;   // วันเก่าที่ส่งไม่ทันแล้ว = เลือกใหม่
   const cartDur = gCart.length ? (gCart[0].dur || gDur) : gDur;
   const picked = ($('#useDate') && $('#useDate').value) || '';
   const date = cartDate || picked;
@@ -2283,6 +2330,8 @@ async function addToCart(id) {
     if (dp && cont) { const top = dp.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop - 60; cont.scrollTo({ top, behavior:'smooth' }); }
     return;
   }
+  // ตะกร้าส่งเป็นพัสดุกล่องเดียว · งานด่วนจองทีละชุดแล้วเลือกเมสเซนเจอร์
+  if (dateMode(date) !== 'ok') { toast(TH ? `ตะกร้าส่งพัสดุทันตั้งแต่ ${fmtDay(shipDates().parcel)} ค่ะ` : `Cart parcels arrive in time from ${fmtDay(shipDates().parcel)}`); return; }
   // เช็กว่าว่างตลอดช่วง [date .. date+dur-1] ก่อนค่อยใส่ตะกร้า (ไม่ใช่แค่วันเดียว)
   const to = addDays(date, dur - 1);
   const btn = $('#sheet .cartbtn'); const orig = btn && btn.textContent;
@@ -2298,6 +2347,7 @@ async function addToCart(id) {
   }
   const photo = g.photo || (Array.isArray(g.photos) && g.photos[0]) || '';
   gCart.push({ id, code: g.code || g.id, name: g.name, price: g.price, brand: g.brand || '', photo, bg: g.bg || '#E7E2DA', date, dur });
+  gCart.forEach(it => { it.date = date; it.dur = dur; });   // กล่องเดียว วันเดียวกันทุกชุด
   saveCart();
   renderCartBtn();
   toast(TH ? `เพิ่ม "${g.name}" · ว่าง ${fmtDate(date)} ลงตะกร้าแล้ว` : `Added "${g.name}" · ${fmtDate(date)}`);
@@ -2312,7 +2362,7 @@ function renderCartBtn() {
 function openCart() {
   const TH = lang === 'th';
   if (!gCart.length) { toast(TH ? 'ยังไม่มีชุดในตะกร้า' : 'Cart is empty'); return; }
-  const date = ((gCart[0] && gCart[0].date) || ($('#useDate') && $('#useDate').value) || gUseDate || '');
+  const date = [gCart[0].date, $('#useDate') && $('#useDate').value, gUseDate].find(d => dateMode(d) === 'ok') || '';   // วันที่พัสดุไม่ทัน = ให้เลือกใหม่
   gDur = (gCart[0] && gCart[0].dur) || gDur;   // ระยะเวลาของตะกร้า (กล่องเดียว = ระยะเวลาเดียว) ไม่หลุดจากหน้า detail
   const items = gCart.map(it => {
     const thumb = it.photo ? `background-image:url('${it.photo}')` : `background:${it.bg || '#E7E2DA'}`;
@@ -2322,7 +2372,7 @@ function openCart() {
         ${it.brand ? `<small>${it.brand}</small>` : ''}<span class="cnm">${it.name}</span>
         <em class="cstat"></em><em class="clink">${TH ? 'ดูรายละเอียด ›' : 'View details ›'}</em>
       </span>
-      <b>฿${it.price}</b>
+      <b>${money(staffPrice(it.price))}</b>
       <button class="cx" onclick="removeFromCart('${it.id}')" aria-label="${TH ? 'นำออก' : 'Remove'}">×</button>
     </div>`;
   }).join('');
@@ -2334,7 +2384,8 @@ function openCart() {
       <div class="clist">${items}</div>
       <div class="cdate">
         <label>${TH ? 'วันที่ต้องใช้ (ทุกชุดในตะกร้าใช้วันเดียวกัน)' : 'Date (all items share one date)'}</label>
-        <input type="date" id="cartDate" min="${todayStr()}" value="${date}" onchange="revalidateCart()">
+        <input type="date" id="cartDate" min="${shipDates().parcel}" value="${date}" onchange="revalidateCart()">
+        <div class="shipnote">${TH ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
         <div class="durchips" id="cartDur">
           <button data-d="1" class="${gDur === 1 ? 'on' : ''}" onclick="setCartDur(1)">${TH ? '1 วัน' : '1d'}</button>
           <button data-d="3" class="${gDur === 3 ? 'on' : ''}" onclick="setCartDur(3)">${TH ? '3 วัน' : '3d'}</button>
@@ -2359,6 +2410,7 @@ async function revalidateCart() {
   const di = $('#cartDate'); const date = di && di.value;
   const book = $('#cartBook');
   if (!date) { if (book) book.disabled = false; return; }
+  if (dateMode(date) !== 'ok') { di.value = ''; toast(TH ? `พัสดุส่งไม่ทันค่ะ เลือกได้ตั้งแต่ ${fmtDay(shipDates().parcel)}` : `Too soon for a parcel. Please pick ${fmtDay(shipDates().parcel)} or later`); return; }
   const to = addDays(date, gDur - 1);
   gCart.forEach(it => { it.date = date; });   // sync วันที่ที่เลือกล่าสุดเข้าทุกชุด
   saveCart();
@@ -2389,6 +2441,7 @@ async function bookCartNow() {
   if (!date) { toast(TH ? 'เลือกวันที่ก่อนนะคะ' : 'Pick a date'); return; }
   // ต้องมีที่อยู่จัดส่งก่อนจอง
   if (!requireAddress()) { closeCart(); return; }
+  if (dateMode(date) !== 'ok') { revalidateCart(); return; }
   // ด่าน KYC · เต็มเฉพาะถ้ามีชุดพรีเมียม/ดีไซเนอร์ในตะกร้า
   const cartPremium = gCart.some(it => isPremiumTier(it.tier || (GARMENTS.find(g => g.code === it.code) || {}).tier));
   if (!(await kycGate(cartPremium ? 'Premium' : ''))) return;
@@ -2397,12 +2450,14 @@ async function bookCartNow() {
   const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date));
   const data = res && res.data;
   if (res && !res.error && data && !data.error) {
-    const unavail = (data.unavailable || []);
+    const unavail = (data.unavailable || []), got = data.items || [], n = v => Math.round(Number(v) || 0);
+    // เครดิตในกระเป๋าไม่หักกับตะกร้า (ฐานข้อมูลหักเฉพาะจองชุดเดียว) ยอดโอน = ยอดรวมของระบบ
+    const q = { rate: n(data.rate_sum), deposit: n(data.deposit_sum), shipping: n(data.shipping), credit: 0, net: n(data.total) };
+    const title = got.length === 1 ? got[0].name : (TH ? `${got.length} ชุด` : `${got.length} dresses`);
     gCart = []; saveCart();
     renderCartBtn(); closeCart();
-    toast(unavail.length
-      ? (TH ? `จองสำเร็จ · ${unavail.length} ชุดไม่ว่างวันนั้น` : `Booked · ${unavail.length} unavailable`)
-      : (TH ? 'จองทั้งออเดอร์สำเร็จ ส่งกล่องเดียว' : 'Order booked — one shipment'));
+    openPay({ codes: got.map(x => x.code), date, title, q },
+      unavail.length ? (TH ? `อีก ${unavail.length} ชุดไม่ว่างวันนั้น จึงไม่ได้จองค่ะ` : `${unavail.length} more unavailable that day, not booked`) : '');
   } else {
     if (btn) { btn.disabled = false; btn.textContent = TH ? 'จองทั้งหมด' : 'Book all'; }
     toast(TH ? 'จองไม่สำเร็จ ลองใหม่นะคะ' : 'Booking failed');
@@ -2737,12 +2792,12 @@ function topMatches(n) {
   if (!Array.isArray(GARMENTS) || !GARMENTS.length) return [];
   return [...GARMENTS].sort((a, b) => personalScore(b) - personalScore(a)).slice(0, n);
 }
-function gThumb(g) {
-  const img = g.photo ? `<img src="${g.photo}" loading="lazy" alt="">`
+function gThumb(g, extra) {   // extra = true → ซ่อนบนจอใหญ่ (โชว์เฉพาะแถวเลื่อนบนมือถือ)
+  const ph = gPhoto(g);
+  const img = ph ? `<img src="${ph}" loading="lazy" alt="">`
     : `<span style="display:block;width:100%;height:100%;background:${g.bg || '#E7D9C3'}"></span>`;
-  const pr = g.price != null ? `฿${Number(g.price).toLocaleString()}` : '';
-  return `<div class="gthumb" onclick="openDetail('${esc(g.id)}')"><div class="gth-img">${img}</div>`
-    + `<div class="gth-nm">${esc(g.name || '')}</div><div class="gth-pr">${pr}</div></div>`;
+  return `<div class="gthumb${extra === true ? ' mo' : ''}" onclick="openDetail('${esc(g.id)}')"><div class="gth-img">${img}</div>`
+    + `<div class="gth-nm">${esc(g.name || '')}</div><div class="gth-pr">${priceText(g)}</div></div>`;
 }
 // จองคิว Personal Color · จ่ายในแอป (สร้าง topup 4,900 → เปิดหน้าจ่าย PromptPay + แนบสลิป)
 //   ยืนยันแล้ว confirm_payment ออกเครดิตเต็มจำนวน อายุ 90 วัน เข้ากระเป๋า LLOOP อัตโนมัติ
@@ -2762,7 +2817,7 @@ function openPcPaySheet(amount, paymentId, pay) {
   const ppId = pay && pay.pay_promptpay_id;
   const acct = pay && pay.pay_account_no;
   const bank = pay && (pay.pay_bank || pay.pay_account_name || '');
-  const oa = (window.CONFIG && window.CONFIG.LINE_OA_URL) || 'https://line.me/R/ti/p/@lloop';
+  const oa = window.API.lineChat(th ? 'ส่งสลิป Personal Color ค่ะ' : 'Personal Color slip');
   const channel = ppId ? `<div class="pcqr" id="pcqr"></div><div class="pcline">PromptPay <b>${esc(ppId)}</b></div>`
     : acct ? `<div class="pcline">${th?'โอนเข้าบัญชี':'Transfer to'} <b>${esc(acct)}</b>${bank?` · ${esc(bank)}`:''}</div>`
     : `<div class="pcline">${th?'ทักแชต LLOOP เพื่อรับเลขพร้อมเพย์/บัญชี':'Message LLOOP for transfer details'}</div>`;
@@ -3365,6 +3420,7 @@ function showSubPayModal(d) {
     <div id="subqr" style="display:flex;justify-content:center;margin-bottom:12px"></div>
     <div style="font-size:13px;color:#1A1A1A;line-height:1.55">${en ? 'Scan PromptPay to pay, then' : 'สแกนพร้อมเพย์เพื่อจ่าย แล้ว'}<br><b>${en ? 'attach the slip in LINE chat' : 'แนบสลิปในแชต LINE'}</b> ${en ? ' · membership opens automatically' : '  ระบบเปิดสิทธิ์ให้อัตโนมัติ'}</div>
     ${acct ? `<div style="font-size:11px;color:#86857F;margin-top:8px">${acct}</div>` : ''}
+    <a class="ps-line" href="${window.API.lineChat(en ? 'Membership slip' : 'ส่งสลิปค่าสมาชิกค่ะ')}" target="_blank" rel="noopener">${en ? 'Open the LLOOP LINE chat' : 'เปิดแชต LINE ของ LLOOP'}</a>
     <button onclick="closeSubPay(true)" style="width:100%;background:#1A1A1A;color:#fff;border:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;cursor:pointer">${en ? 'I have transferred / Close' : 'ฉันโอนแล้ว / ปิด'}</button>
   </div>`;
   document.body.appendChild(ov);
@@ -3562,7 +3618,7 @@ function orderCard(r, spareList) {
   const reRent =`<button class="obtn" onclick="reRentByCode('${(r.code||'').replace(/'/g,"")}')">${lang ==='th'?'เช่าอีก':'Rent again'}</button>`;
   // ออเดอร์ที่ยังรอชำระ — ปุ่มหลักคือกลับไปจ่าย/ส่งสลิป (กันลูกค้าค้างสถานะ hold)
   const payB = (!isSpare && r.status ==='hold')
-    ?`<button class="obtn" onclick="orderPay('${(r.code||'').replace(/'/g,"")}','${r.use_date}',${r.rent_days||1},'${(r.name||'').replace(/'/g,"")}')">${lang ==='th'?'ชำระเงิน / ส่งสลิป':'Pay / send slip'}</button>`:'';
+    ?`<button class="obtn" onclick="orderPay('${r.rental_id}')">${lang ==='th'?'ชำระเงิน / ส่งสลิป':'Pay / send slip'}</button>`:'';
   const review = (!isSpare && r.status ==='returned')
     ?`<button class="obtn ghost" onclick="openReview('${r.rental_id}','${(r.name||'').replace(/'/g,"")}')">${lang ==='th'?'รีวิว':'Review'}</button>`:'';
   // ยืดหยุ่นกว่าคู่แข่ง: ลูกค้ายกเลิก/เลื่อน/ต่อเวลาเองได้ (ผ่าน me-rpc gateway) — เฉพาะชุดหลัก
@@ -3785,7 +3841,7 @@ function _renderResched() {
     for (let i = 0; i < first; i++) cells += `<span></span>`;
     for (let dn = 1; dn <= days; dn++) {
       const ds = `${base.getFullYear()}-${String(base.getMonth()+1).padStart(2,'0')}-${String(dn).padStart(2,'0')}`;
-      const past = new Date(ds+'T00:00:00') < today;
+      const past = dateMode(ds) !== 'ok';                 // พัสดุส่งไม่ทัน = เลือกไม่ได้
       const ok = !past && _spanFree(ds);                  // วันเริ่มที่จองทั้งช่วงได้
       const inSel = S.pick && ds >= S.pick && ds <= _addDays(S.pick, S.span);
       const cls = past ? 'past' : ok ? 'free' : 'bk';
@@ -3804,6 +3860,7 @@ function _renderResched() {
     <div class="rsd-head">${th?'เลื่อนวันเช่า':'Reschedule'}</div>
     <div class="rsd-name">${S.name||''}</div>
     <div class="rsd-hint">${th?'เลือกวันรับใหม่จากวันที่ว่าง ระบบเลื่อนวันคืนให้อัตโนมัติ':'Pick a new start date from the free days · return date moves automatically'}</div>
+    <div class="shipnote">${th ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
     <div class="rsd-cal">${cal}</div>
     <div class="callegend"><span><i class="lfree"></i>${th?'ว่าง':'free'}</span><span><i class="lbk"></i>${th?'ไม่ว่าง':'booked'}</span></div>
 
@@ -3838,15 +3895,13 @@ function reRentByCode(code) {
   openDetail(g.id);
 }
 
-// กลับไปจ่าย/ส่งสลิปสำหรับออเดอร์ที่ยังค้าง (hold) — เปิดแผงยืนยันเดิมพร้อม QR + ยอดที่ถูกต้อง
-async function orderPay(code, useDate, days, name) {
-  const g = GARMENTS.find(x => x.code === code) || { name: name || code, code, photo: null };
-  const to = addDays(useDate, Math.max(0, (days || 1) - 1));
-  let total = null, pay = null;
-  try { const tq = await window.API.quote(code, CUSTOMER, useDate, to); if (tq && !tq.error) { const applied = Math.max(0, Math.min(Math.round(CUSTOMER.credit_balance || 0), Math.round((tq.rate || 0) + (tq.shipping || 0)))); total = Math.max(0, Math.round(tq.total - applied)); } } catch (e) { /**/ }
-  try { pay = await window.API.payInfo(); } catch (e) { /**/ }
+// กลับไปจ่าย/ส่งสลิปสำหรับออเดอร์ที่ยังค้าง (hold)
+function orderPay(rentalId) {
+  const r = _myRentals.find(x => x.rental_id === rentalId); if (!r) return;
+  const n = v => Math.round(Number(v) || 0);
   closeOrders();
-  showPayConfirm({ g, date: useDate, total, pay, backups: [] });
+  showPayConfirm(savedPays().find(s => s.date === r.use_date && (s.codes || []).includes(r.code))
+    || { title: r.name || r.code, date: r.use_date, q: payParts({ rate: r.price, deposit: r.deposit, shipping: r.shipping, total: n(r.price) + n(r.deposit) + n(r.shipping) }) });
 }
 
 // ===== ฟอร์มรีวิว (หลังคืนชุด) =====
@@ -4297,6 +4352,7 @@ async function boot() {
     if (!CONFIG.USE_MOCK) toast(lang === 'th' ? 'โหลดชุดไม่สำเร็จ กรุณาลองใหม่' : 'Could not load the collection · please try again');
   }
   OCCASIONS = s.OCCASIONS; CUSTOMER = s.CUSTOMER; EVENT = s.EVENT; GARMENTS = s.GARMENTS;
+  window.API.loadDispatch(); // ไม่รอ — โหลดไม่ได้ = ใช้เวลาตัดรอบ 13:00
   renderClipStrip(); // ไม่รอ — โหลดไม่ได้ = ซ่อนไว้
   applyErpHero(); // ไม่รอ — ไม่มี hero จาก ERP = คลิปเดิมใน config.js
   normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
@@ -4364,9 +4420,9 @@ async function boot() {
   } catch (e) { /**/ } }
   loadCart(); renderCartBtn();   // กู้ตะกร้าที่ค้างไว้ (กัน refresh แล้วของหาย)
   renderEvent(); renderCatnav(); renderChips(); renderDiscover(); renderFilters(); renderDatebar(); renderGrid();
-  renderPersonalRail();   // "ดูล่าสุด" + "เพราะคุณดู X" (เงียบถ้ายังไม่มีข้อมูล)
-  if (window.renderSpotlight) window.renderSpotlight(GARMENTS);
-  const vd = $('#venueDate'); if (vd) { vd.min = todayStr(); vd.value = gUseDate || ''; }
+  renderPersonalRail(); renderNight(); renderWishTop();
+  if (window.renderSpotlight) window.renderSpotlight(GARMENTS.filter(hasPrice));   // ยังไม่มีราคา = ยังจองไม่ได้ ไม่ดันขึ้นแถวเด่น
+  const vd = $('#venueDate'); if (vd) { vd.min = shipDates().first; vd.value = gUseDate || ''; }
   refreshStylistQuota();
   if (loggedIn || CONFIG.USE_MOCK) { await maybeShowTerms(); maybeOnboard(); }
   restoreRentalChoice();
@@ -4412,9 +4468,9 @@ function routeDeepLink() {
       // ?date=YYYY-MM-DD (จากการ์ด waitlist "ถึงคิวคุณ") → เปิด detail พร้อมเติมวันที่ให้เลย
       const wd = qs.get('date') || (ls && ls.get('date'));
       if (wd && /^\d{4}-\d{2}-\d{2}$/.test(wd)) gUseDate = wd;
-      // จากการ์ดเช่าด่วน (&express=1) → ตั้งวันใช้เป็นวันนี้ให้เลย (ชุดพร้อมส่งทันงาน)
+      // จากการ์ดเช่าด่วน (&express=1) → ตั้งเป็นวันเร็วที่สุดที่ส่งได้
       const exp = qs.get('express') || (ls && ls.get('express'));
-      if (exp === '1' && !gUseDate) gUseDate = todayStr();
+      if (exp === '1' && !gUseDate) gUseDate = shipDates().first;
       if (g) { setTimeout(() => openDetail(g.id), 80); return; }
     }
     // โค้ดชวนเพื่อนจากลิงก์ (?ref=CODE) เช่น แชร์ผ่านการ์ดเกม → ใช้อัตโนมัติเมื่อ login (เครดิต ฿50 ทั้งคู่ เมื่อเช่าครั้งแรก)
