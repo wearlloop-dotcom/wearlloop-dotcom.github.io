@@ -298,6 +298,7 @@ function mySizeBand(c) {
 //   หลวม = ชุดใหญ่กว่าตัวเราเกินระยะนี้ (นิ้ว) นับจากกลางช่วงที่ร้านบอก
 const FIT_ROOM = { bust: 1, waist: 1, hip: 3 };
 const FIT_PAD_MAX = 2;   // อกหลวมไม่เกินนี้ เสริมฟองน้ำแล้วใส่ได้
+const FIT_BELT_MAX = 3;  // เอวหลวมเกินนี้ คาดเข็มขัดก็ไม่ช่วย บอกให้เลือกตัวเล็กกว่า
 function fitSlack(g) {
   let slack = g.stretch === 'stretchy' ? 2 : g.stretch === 'slight' ? 1 : 0;
   // รีวิวจริงจากลูกค้าช่วยขยับเกณฑ์คับ (มีตั้งแต่ 3 รีวิว)
@@ -382,9 +383,12 @@ function fitVerdict(c, g) {
                 : (th ? 'ชุดนี้ยังไม่มีตัวเลขเอว' : 'No waist number for this piece yet') };
   }
   if (w.st === 'loose') {
-    const rest = loose.filter(x => x !== w);
+    const all = list([w, ...loose.filter(x => x !== w)]);
+    if (w.room > FIT_BELT_MAX) return { tone: 'warn', big: true,
+      text: th ? `ตัวใหญ่เกินไป หลวมที่${all}` : `Too big, loose by ${all}`,
+      tip: th ? 'แนะนำตัวที่เล็กกว่านี้ค่ะ' : 'We suggest a smaller piece' };
     return { tone: 'warn',
-      text: th ? `ใส่ได้ แต่หลวมที่${list([w, ...rest])}` : `Wearable, but loose by ${list([w, ...rest])}`,
+      text: th ? `ใส่ได้ แต่หลวมที่${all}` : `Wearable, but loose by ${all}`,
       tip: th ? 'ชุดจะสวยที่สุดเมื่อเอวพอดีตัว หลวมเล็กน้อยคาดเข็มขัดช่วยได้ค่ะ' : 'Dresses look best when the waist fits. A belt helps if it is slightly loose' };
   }
   if (!loose.length) return { tone: 'ok', text: th ? 'ไซส์นี้พอดีตัวคุณ' : 'This size fits you', tip: '' };
@@ -1320,9 +1324,9 @@ function sizeSection(g){
   const hasM = !!(g.bust || g.waist || g.hip || g.length);
   const named = opts.filter(o => o.size);
   if (!named.length && !hasM) return '';
-  // แนะนำ = พอดีที่สุดในตัวที่ว่าง · ถ้าตัวที่ดีที่สุดยังคับ ไม่แนะนำให้
+  // แนะนำ = พอดีที่สุดในตัวที่ว่าง · ถ้าตัวที่ดีที่สุดยังคับหรือใหญ่เกินไป ไม่แนะนำให้
   const best = named.length > 1 && fitInfo(CUSTOMER, cur.v) ? bestPiece(named.map(o => o.v)) : null;
-  const bestOk = best && (fitWord(CUSTOMER, best) || {}).tone !== 'bad';
+  const bv = best && fitVerdict(CUSTOMER, best), bestOk = best && !(bv && (bv.tone === 'bad' || bv.big));
   const pills = named.map(o => {
     const on = o === cur, free = pieceFree(o.v), w = named.length > 1 ? fitWord(CUSTOMER, o.v) : null;
     const tag = !free ? `<small>${th ? 'ไม่ว่าง' : 'booked'}</small>`
