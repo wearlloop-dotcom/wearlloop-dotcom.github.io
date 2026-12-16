@@ -339,17 +339,17 @@ function fitNote(g) {
   return { text:'ลูกค้าส่วนใหญ่บอกว่าใส่พอดี', cls:'true' };
 }
 
-// ความคุ้ม — ประหยัดกี่ % เทียบมูลค่าชุด (replacement_value)
-function savingsPct(g) {
+// ความคุ้ม — ประหยัดกี่บาท เทียบราคาซื้อ (คิดจากค่าเช่า 3 วัน) · เจ้าของสั่งใช้จำนวนเงินแทน % 16 ธ.ค. 69
+function savingsBaht(g) {
   if (!g || !g.retail || !g.price || g.retail <= g.price) return null;
-  return Math.round((1 - g.price / g.retail) * 100);
+  return Math.round(g.retail - g.price);
 }
 // แถบความคุ้ม + ความสะอาด (โชว์ในหน้า detail) — โชว์เฉพาะเมื่อมีข้อมูล
 function valueStrip(g) {
   const th = lang === 'th';
-  const sv = savingsPct(g);
+  const sv = savingsBaht(g);
   const parts = [];
-  if (sv) parts.push(`<span style="background:#EAF3DE;color:#27500A;padding:4px 10px;border-radius:6px;font-size:12px">${th?'มูลค่า':'Worth'} ${money(g.retail)} · ${th?'ประหยัด':'save'} ${sv}%</span>`);
+  if (sv) parts.push(`<span style="background:#EAF3DE;color:#27500A;padding:4px 10px;border-radius:6px;font-size:12px">${th?'มูลค่า':'Worth'} ${money(g.retail)} · ${th?'เช่า 3 วัน ประหยัด':'3-day rental saves'} ${money(sv)}</span>`);
   if (!parts.length) return '';
   return `<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${parts.join('')}</div>`;
 }
@@ -852,7 +852,7 @@ function gridCardHtml(g) {
   const av = !gUseDate || !gAvailSet || vs.some(v => gAvailSet.has(v.id));
   const sizeList = [...new Set(vs.map(v => String(v.size||'').toUpperCase()).filter(Boolean))].sort((a,b)=> sizeRank(a)-sizeRank(b));
   const sizeLbl = sizeList.length ? `<div class="psizes">${lang==='th'?'ไซส์':'Size'} ${sizeList.map(s=> s==='FREE'?(lang==='th'?'ฟรีไซส์':'Free'):s).join(' · ')}</div>` : '';
-  const sv = savingsPct(g);
+  const sv = savingsBaht(g);
   const sibs = g._colorSiblings || null;   // ทรงเดียวหลายสี → swatch กดสลับสีได้
   const dots = sibs
     ? sibs.map(s => { const hex=(s.colors&&s.colors[0]&&s.colors[0][1])||s.bg||'#E7E2DA'; const nm=(s.colors&&s.colors[0]&&s.colors[0][0])||''; const cur=s.id===g.id?'outline:2px solid var(--ink,#1a1a1a);outline-offset:1px':''; return `<i style="background:${hex};cursor:pointer;${cur}" title="${String(nm).replace(/"/g,'')}" onclick="openDetail('${s.id}');event.stopPropagation()"></i>`; }).join('')
@@ -869,7 +869,7 @@ function gridCardHtml(g) {
           ${g.isNew?`<span class="bdg new">NEW</span>`:''}
           ${(fForYou && gPersonalRecs.includes(g.code))?`<span class="bdg pick">${lang==='th'?'แนะนำสำหรับคุณ':'For you'}</span>`:''}
           ${match?`<span class="bdg tone">${t('toneMatch')}</span>`:''}
-          ${sv?`<span class="bdg" style="background:#27500A;color:#fff">${lang==='th'?'ประหยัด ':'save '}${sv}%</span>`:''}
+          ${sv?`<span class="bdg" style="background:#27500A;color:#fff">${lang==='th'?'ประหยัด ':'save '}${money(sv)}</span>`:''}
         </div>
         <div class="hoverbar">
           <div class="try">${lang ==='th'?'ลองดูเลย':'View'} ›</div>
@@ -1103,11 +1103,11 @@ function openDetail(id) {
   const tipList = lang ==='th'? (g.styling_tips || []) : (g.tips_en || g.styling_tips || []);
   const patternTags = (g.tags||[]).map(tg=>`<span class="ftag main">${fabricLabel(tg)}</span>`).join('');  // ลาย/เนื้อผ้า (ลูกไม้/ลายดอก…) โชว์เด่น
   const fabricTags = [ patternTags,
-`<span class="ftag">${fabric ||'—'}</span>`,
-`<span class="ftag">${stretchLabel(g.stretch)}</span>`,
+fabric?`<span class="ftag">${fabric}</span>`:'',
+(g.stretch && g.stretch !== 'none')?`<span class="ftag">${stretchLabel(g.stretch)}</span>`:'',  // none = ยังไม่มีข้อมูล ไม่บอกลูกค้าว่าไม่ยืด
     g.lining?`<span class="ftag">${t('lining')}</span>`:'',
     g.weight?`<span class="ftag">${weightName(g.weight)}</span>`:'',
-    g.sheer?`<span class="ftag">${t('sheer')}</span>`:`<span class="ftag">${t('notSheer')}</span>`,
+    g.sheer?`<span class="ftag">${t('sheer')}</span>`:(g.sheer===false?`<span class="ftag">${t('notSheer')}</span>`:''),
 ].join('');
   window._curDetailId = g.id;  // ให้ปุ่มสลับหน่วยเรียก measureCells ใหม่ได้
   // สีของ "ทรงเดียวกัน" ทุก SKU (คนละสี = คนละตัว) → swatch สลับสีได้ในการ์ด
@@ -1165,7 +1165,7 @@ function openDetail(id) {
       <div id="ugcWrap" style="display:none"><div class="sec">${lang ==='th'?'รูปจริงจากลูกค้า':'Real customer photos'}</div><div id="ugcbox" class="ugcbox"></div></div>
       ${chart ? `<div class="sec">${lang==='th'?'ตารางไซส์ (อ้างอิงจากแบรนด์)':'Size chart (brand reference)'}</div><div class="dsizechart"><img src="${chart}" alt="size chart" loading="lazy"></div>` : ''}
       <div id="fitsummary"></div>
-      ${g.fabric ? `<div class="sec">${t('secFabric')}</div>
+      ${(g.fabric || g.lining) ? `<div class="sec">${t('secFabric')}</div>
       <div class="fabric">${fabricTags}</div>` : ''}
       ${colorSel}
       <div id="recoWith" class="recowith"></div>
