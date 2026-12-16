@@ -2,6 +2,13 @@
 let OCCASIONS = {}, CUSTOMER = {}, EVENT = null, GARMENTS = [], VENUES = [];
 // ส่วนลดพนักงาน: STAFF_PCT>0 เฉพาะพนักงาน → โชว์ราคาลด + ป้าย (ลูกค้าทั่วไป=0 ไม่เปลี่ยนอะไร)
 let STAFF_PCT = 0;
+// ชุดที่ข้อมูลยังไม่ครบ (เจ้าของให้ขึ้นเว็บก่อน 16 ธ.ค. 69): ไม่มีค่าเช่า = โชว์แต่ยังไม่เปิดจอง
+//   ขนาดชั่วคราวเก็บใน source_meta.provisional · ทีมแก้เป็นค่าวัดจริงเมื่อไร ป้าย "โดยประมาณ" หายเอง
+const hasPrice = g => Number(g && g.price) > 0;
+const priceText = g => hasPrice(g) ? money(staffPrice(g.price)) + staffTag() : (lang === 'th' ? 'รอประกาศราคา' : 'Price coming soon');
+function sizeIsApprox(g){ const v = g && g.sourceMeta && g.sourceMeta.provisional; if (!v) return false;
+  const now = { bust_min_in:g.bust&&g.bust[0], waist_min_in:g.waist&&g.waist[0], hip_in:g.hip, length_cm:g.length };
+  const ks = Object.keys(now).filter(k => v[k] != null); return ks.length > 0 && ks.every(k => Number(now[k]) === Number(v[k])); }
 const staffPrice = (p) => STAFF_PCT > 0 ? Math.round(Number(p || 0) * (1 - STAFF_PCT / 100)) : Number(p || 0);
 const staffTag = () => STAFF_PCT > 0 ? `<span style="display:inline-block;font-size:11px;font-weight:600;color:#0F6E56;background:#E4F0EC;border:1px solid #cfe6da;border-radius:20px;padding:1px 8px;margin-left:6px">${lang==='th'?'พนักงาน':'Staff'} −${STAFF_PCT}%</span>` : '';
 let fOccasion = null, fColors = [], fBrand ='', fMood = null, fToneOnly = false, fForYou = false, fWishOnly = false;
@@ -869,14 +876,14 @@ function gridCardHtml(g) {
           <div class="sizes">
             ${fit!= null?`<span>${t('fitGood')} ${fit}%</span>`:''}
             <span>${occName(g.occasion_tags[0])}</span>
-            <span>${money(staffPrice(g.price))}</span>
+            <span>${priceText(g)}</span>
           </div>
         </div>
       </div>
       <div class="pmeta">
         <div class="pbrand">${g.brand ||''}</div>
         <div class="pname">${g.name}</div>
-        <div class="pprice">${money(staffPrice(g.price))}${staffTag()} <span style="color:var(--muted);font-weight:400">/ ${t('perTime')}</span></div>
+        <div class="pprice">${priceText(g)}${hasPrice(g) ? ` <span style="color:var(--muted);font-weight:400">/ ${t('perTime')}</span>` : ''}</div>
         ${sizeLbl}
         <div class="pcolors">${dots}</div>
         ${fn?`<div class="fitnote ${fn.cls}">${fn.text}</div>`:''}
@@ -1190,18 +1197,18 @@ function openDetail(id) {
     </label>
     <div id="backupPicker" class="backuppick" hidden></div>
     <div class="cta">
-      <span class="price">${subCovers(g) ? `<span style="color:var(--sage)">${lang==='th'?'รวมในแพ็กเกจ':'Included in plan'}${subCapLabel(g)}</span>` : money(staffPrice(g.price))+staffTag()}</span>
-      ${subCovers(g) ? '' : `<button class="cartbtn" onclick="addToCart('${g.id}')" title="${lang==='th'?'เพิ่มลงตะกร้า':'Add to cart'}">+ ${lang==='th'?'ตะกร้า':'Cart'}</button>`}
-      <button id="bookBtn" onclick="reserve('${g.id}')">${t('reserveBtn')}</button>
+      <span class="price">${subCovers(g) ? `<span style="color:var(--sage)">${lang==='th'?'รวมในแพ็กเกจ':'Included in plan'}${subCapLabel(g)}</span>` : priceText(g)}</span>
+      ${subCovers(g) || !hasPrice(g) ? '' : `<button class="cartbtn" onclick="addToCart('${g.id}')" title="${lang==='th'?'เพิ่มลงตะกร้า':'Add to cart'}">+ ${lang==='th'?'ตะกร้า':'Cart'}</button>`}
+      <button id="bookBtn" ${hasPrice(g) ? '' : 'disabled style="opacity:.55"'} onclick="reserve('${g.id}')">${hasPrice(g) ? t('reserveBtn') : (lang==='th'?'เปิดจองเร็ว ๆ นี้':'Opening soon')}</button>
     </div>
-    ${(window.BDAY && window.BDAY.voucher && window.BDAY.voucher.active && !subCovers(g))
+    ${(hasPrice(g) && window.BDAY && window.BDAY.voucher && window.BDAY.voucher.active && !subCovers(g))
       ? `<button class="bdaybtn" onclick="bdayBook('${g.id}')">${lang==='th'
           ? (g.price<=window.BDAY.voucher.value_cap?'ใช้สิทธิ์วันเกิด · เช่าฟรี':`ใช้สิทธิ์วันเกิด · จ่ายเพิ่ม ฿${g.price-window.BDAY.voucher.value_cap}`)
           : (g.price<=window.BDAY.voucher.value_cap?'Use birthday gift · free':`Use birthday gift · pay ฿${g.price-window.BDAY.voucher.value_cap}`)}</button>`
       : ''}
     ${subCovers(g)
       ? `<div class="creditline">${lang==='th'?`ใช้สิทธิ์สมาชิก ${CUSTOMER._sub.plan_name} · เหลือ ${CUSTOMER._sub.remaining} ชุดรอบนี้ · ส่งฟรีขาไป`:`Using ${CUSTOMER._sub.plan_name} · ${CUSTOMER._sub.remaining} left · free outbound`}</div>`
-      : `<div class="creditline">${t('creditPre')}${credit}${t('creditMid')}${g.price - credit}</div>`}`;
+      : !hasPrice(g) ? '' : `<div class="creditline">${t('creditPre')}${credit}${t('creditMid')}${g.price - credit}</div>`}`;
   $('#overlay').classList.add('open');
   document.body.style.overflow ='hidden';
   // ปฏิทินเริ่มที่เดือนของวันที่เลือกไว้ (ถ้ามี) ไม่งั้นเดือนนี้
@@ -1267,6 +1274,7 @@ function sizeBody(g,sizes,free){
   const lenCell = len==null?'':`<div class="mcell"><span>${t('length')}</span>${lenTxt}</div>`;
   let out=`<div class="sec secrow" style="margin-top:6px">${th?'ขนาดตัวชุด':'Measurements'}${(!free&&sizes[idx])?` · ${th?'ไซส์':'size'} ${sizes[idx]}`:''}<span class="munit">${['in','cm'].map(x=>`<button data-u="${x}" class="${gMUnit===x?'on':''}" onclick="setMUnit('${x}')">${x==='in'?(th?'นิ้ว':'in'):(th?'ซม.':'cm')}</button>`).join('')}</span></div>
     <div class="measure">${cell(t('bust'),b)}${cell(t('waist'),w)}${cell(t('hip'),h)}${lenCell}</div>`;
+  if (sizeIsApprox(g)) out+=`<div style="margin-top:6px;font-size:12.5px;color:#6b6a65">${th?'ขนาดโดยประมาณ ทีมกำลังวัดชุดจริง':'Approximate. We are measuring the actual piece.'}</div>`;
   const c=CUSTOMER||{};
   if(c.bust_in!=null||c.waist_in!=null){
     const slack=g.stretch==='stretchy'?2:g.stretch==='slight'?1:0;
@@ -1790,6 +1798,7 @@ async function toggleBackupPick(primaryId) {
   _bpPrimary = GARMENTS.find(x => x.id === primaryId) || null;
   // ว่างวันนั้น → ให้คะแนนความใกล้ชุดหลัก → ใกล้สุดมาก่อน
   _bpPool = GARMENTS
+    .filter(hasPrice)
     .filter(x => x.id !== primaryId && (x.code || x.id) !== primaryId && (!availSet || availSet.has(x.id)))
     .map(x => ({ g: x, sc: backupScore(_bpPrimary, x) }))
     .sort((a, b) => b.sc - a.sc)
@@ -1897,6 +1906,7 @@ function pickBackup(code) {
   document.querySelectorAll('#backupPicker .bp-chip').forEach(b => b.classList.toggle('on', _backupPicks.includes(b.dataset.code)));
 }
 async function reserve(id, useCredit) {
+  if (!hasPrice(GARMENTS.find(x => x.id === id))) { toast(lang === 'th' ? 'ชุดนี้กำลังจะเปิดจองค่ะ' : 'This piece opens soon'); return; }
   if (!requireCustomer('rent', id)) return;
   const g = GARMENTS.find(x => x.id === id);
   const date = $('#useDate') && $('#useDate').value;
@@ -2216,6 +2226,7 @@ async function submitKycRequired() {
 async function addToCart(id) {
   const g = GARMENTS.find(x => x.id === id); if (!g) return;
   const TH = lang === 'th';
+  if (!hasPrice(g)) { toast(TH ? 'ชุดนี้กำลังจะเปิดจองค่ะ' : 'This piece opens soon'); return; }
   if (gCart.find(x => x.id === id)) { toast(TH ? 'ชุดนี้อยู่ในตะกร้าแล้ว' : 'Already in cart'); return; }
   // ต้องเลือกวันที่ก่อน · เช่ากล่องเดียว ทุกชุดใช้ "วันเดียวกัน + ระยะเวลาเดียวกัน"
   const cartDate = gCart.length ? gCart[0].date : null;

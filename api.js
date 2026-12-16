@@ -41,15 +41,25 @@ window.API = (function () {
   window.track = track;
   window.flushEvents = flushEvents;
 
+  // กฎรูปแรก (เจ้าของสั่ง 16 ธ.ค. 69): ภาพถ่ายแบบ (photoshoot) ขึ้นก่อนเสมอ ภาพชุดเปล่า/หุ่นอยู่ท้าย
+  // ไฟล์ shoot* = ภาพถ่ายแบบ · front* back* sheet* = ภาพชุดเปล่า · ตารางไซส์อยู่ท้ายสุด · ที่เหลือคงลำดับเดิม
+  function orderPhotos(list, chart) {
+    const rank = u => { if (chart && u === chart) return 3;
+      const f = String(u || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
+      return /^shoot/.test(f) ? 0 : /^(front|back|sheet)([-_.]|\d|$)/.test(f) ? 2 : 1; };
+    return (Array.isArray(list) ? list : []).map((u, i) => [rank(u), i, u]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  }
+
   // map garment row (DB) รูปการ์ดหน้าเว็บ
   function mapGarment(r) {
+    const photos = orderPhotos(r.photos, r.source_meta && r.source_meta.size_chart_url);
     return {
       id: r.id, code: r.code, name: r.name || r.code, brand: r.brand, tier: r.tier, price: r.rental_price, category: r.category,
       retail: r.retail_value != null ? Number(r.retail_value) : (r.replacement_value != null ? Number(r.replacement_value) : null),  // มูลค่าชุด/ราคาเต็ม (โชว์ความคุ้ม) — อ่าน retail_value ก่อน
       grade: r.condition_grade || null, washCount: r.wash_count ?? null,         // ความสะอาด/ดูแล
       timesRented: r.times_rented ?? 0,
-      photo: (Array.isArray(r.photos) && r.photos[0]) || r.photo || null,
-      photos: Array.isArray(r.photos) ? r.photos : [],
+      photo: photos[0] || r.photo || null,
+      photos,
       size: r.size || null,
       sourceMeta: r.source_meta || null,
       styling_tips: r.styling_tips || [],
