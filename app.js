@@ -183,27 +183,45 @@ function scrollToGrid() {
 }
 
 // ----- hero video (แบบ Dior): autoplay/muted/loop + เล่นหลายคลิปต่อเนื่อง -----
-let _heroClips = [], _heroIdx = 0;
+// [15 ธ.ค. 69 · ERP ใบ #2653] ทีมคอนเทนต์เลือก Hero จาก ERP ได้ (site_clips place='hero' ที่เจ้าของกดขึ้นเว็บ)
+//   เริ่มด้วย CONFIG.HERO_VIDEO เสมอ → พอโหลดฐานเสร็จ ถ้ามีคลิป hero จาก ERP ค่อยสลับ · ไม่มี/โหลดไม่ได้ = ของเดิม
+let _heroClips = [], _heroIdx = 0, _heroPlayAt = null;
 function setupHeroVideo() {
   const v = $('#heroVideo'), hero = $('#hero'), ctrl = $('#heroCtrl');
   if (!v || !hero) return;
   const cfg = (window.CONFIG || {});
   _heroClips = [].concat(cfg.HERO_VIDEO || []).filter(Boolean);
   if (cfg.HERO_POSTER) v.poster = cfg.HERO_POSTER;
-  if (!_heroClips.length) return; // ไม่มีวิดีโอ → คงพื้นหลังไล่สีเดิม
   // ความเร็วเล่น (CONFIG.HERO_RATE): 1 = ปกติ, 0.7 = ช้าลงเล็กน้อย — เงียบอยู่แล้ว เสียงจึงไม่เพี้ยน
   const rate = Number(cfg.HERO_RATE) > 0 ? Number(cfg.HERO_RATE) : 1;
   if (rate !== 1) {
     v.defaultPlaybackRate = rate;
     v.addEventListener('loadedmetadata', () => { v.playbackRate = rate; });
   }
-  const playAt = (i) => { _heroIdx = i % _heroClips.length; v.src = _heroClips[_heroIdx]; v.load(); v.play().catch(() => {}); if (rate !== 1) v.playbackRate = rate; };
+  _heroPlayAt = (i) => {
+    if (!_heroClips.length) return;
+    _heroIdx = i % _heroClips.length; v.loop = _heroClips.length === 1;
+    v.src = _heroClips[_heroIdx]; v.load(); v.play().catch(() => {}); if (rate !== 1) v.playbackRate = rate;
+  };
   // คลิปเดียว = ลูปในตัว; หลายคลิป = ต่อคลิปถัดไปเมื่อจบ (montage)
-  if (_heroClips.length === 1) v.loop = true;
-  else v.addEventListener('ended', () => playAt(_heroIdx + 1));
+  v.addEventListener('ended', () => { if (_heroClips.length > 1) _heroPlayAt(_heroIdx + 1); });
   v.addEventListener('loadeddata', () => hero.classList.add('has-video'), { once: true });
+  if (!_heroClips.length) return; // ไม่มีวิดีโอ → คงพื้นหลังไล่สีเดิม (ERP ส่ง hero มาทีหลังได้)
   if (ctrl) ctrl.hidden = false;
-  playAt(0);
+  _heroPlayAt(0);
+}
+async function applyErpHero() {
+  if (!_heroPlayAt) return;
+  let clips = [];
+  try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'hero' && c.kind === 'video' && c.url); } catch (e) { /**/ }
+  if (!clips.length) return; // ไม่มี hero จาก ERP → ใช้ CONFIG.HERO_VIDEO ต่อ
+  const v = $('#heroVideo'), ctrl = $('#heroCtrl');
+  const urls = clips.map(c => c.url);
+  if (urls.join('|') === _heroClips.join('|')) return;
+  _heroClips = urls;
+  if (v && clips[0].poster) v.poster = clips[0].poster;
+  if (ctrl) ctrl.hidden = false;
+  _heroPlayAt(0);
 }
 function toggleHeroMute() {
   const v = $('#heroVideo'), b = $('#heroMute'); if (!v || !b) return;
@@ -1162,6 +1180,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       ${tips?`<details class="tipwrap"><summary class="sec" style="cursor:pointer">${t('secWear')} <span style="font-weight:400;color:var(--muted,#8C8B86);font-size:12px">${lang==='th'?'· แตะดู':'· tap'}</span></summary><div class="tips">${tips}</div></details>`:''}
       <div class="sec">${lang ==='th'?'ครบลุค ทรงผม & เครื่องประดับ':'Complete the look'}</div>
       <div id="lookbox" class="lookbox"><button class="lookbtn" onclick="loadLook('${g.code || g.id}','${(g.occasion_tags||[])[0]||''}')">${lang ==='th'?'ดูทรงผม & เครื่องประดับที่เข้ากับชุดนี้':'See hair & accessories for this look'}</button></div>
+      <div id="gclipWrap" style="display:none"><div class="sec">${lang ==='th'?'คลิปชุดนี้':'See it move'}</div><div id="gclipbox" class="cliprow"></div></div>
       <div id="ugcWrap" style="display:none"><div class="sec">${lang ==='th'?'รูปจริงจากลูกค้า':'Real customer photos'}</div><div id="ugcbox" class="ugcbox"></div></div>
       ${chart ? `<div class="sec">${lang==='th'?'ตารางไซส์ (อ้างอิงจากแบรนด์)':'Size chart (brand reference)'}</div><div class="dsizechart"><img src="${chart}" alt="size chart" loading="lazy"></div>` : ''}
       <div id="fitsummary"></div>
@@ -1216,7 +1235,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
   if (gUseDate) { const t0 = new Date(todayStr() + 'T00:00:00'), sd = new Date(gUseDate + 'T00:00:00');
     gCalMo = Math.max(0, Math.min(3, (sd.getFullYear() - t0.getFullYear()) * 12 + sd.getMonth() - t0.getMonth())); }
   renderAvailCalendar(g.id);
-  renderUGC(g.id);
+  renderUGC(g.id); renderGarmentClips(g.code);
   loadRating(g.id);  // เรตติ้ง/รีวิวของชุด (async inject)
   loadFit(g.code || g.id);  // สรุปฟิตจากลุคจริงในชุมชน (Lemon8: trust)
   loadSocialProof(g.code || g.id);  // มีคนเช่า/ดู/หมายตา (social proof)
@@ -1531,6 +1550,30 @@ function pickCalDate(garmentId, ds) {
   checkAvail(garmentId);
 }
 // รูปจริงจากลูกค้า (UGC) ในหน้าชุด · แตะขยายได้
+// ===== คลิปจากทีม LLOOP (เลือกใน ERP · เจ้าของกดขึ้นเว็บ) =====
+function clipHtml(c) {
+  const esc = (x) => String(x || '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const ar = esc(String(c.aspect || '9:16').replace(':', '/'));
+  const media = c.kind === 'image'
+    ? `<img src="${esc(c.url)}" alt="${esc(c.title)}" loading="lazy">`
+    : `<video src="${esc(c.url)}"${c.poster ? ` poster="${esc(c.poster)}"` : ''} muted playsinline loop preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()" onclick="this.paused?this.play():this.pause()"></video>`;
+  return `<figure class="clip" style="aspect-ratio:${ar}">${media}${c.title ? `<figcaption>${esc(c.title)}</figcaption>` : ''}</figure>`;
+}
+async function renderClipStrip() {
+  const sec = $('#clipstrip'); if (!sec) return;
+  let clips = []; try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'home'); } catch (e) { /**/ }
+  if (!clips.length) { sec.hidden = true; return; }
+  sec.innerHTML = `<div class="contain"><div class="ed-eyebrow"><div class="ek">LLOOP on film</div><div class="et">${lang === 'th' ? 'ชุดจริง ใส่จริง' : 'Seen in motion'}</div></div><div class="cliprow">${clips.map(clipHtml).join('')}</div></div>`;
+  sec.hidden = false;
+}
+async function renderGarmentClips(code) {
+  const wrap = $('#gclipWrap'), box = $('#gclipbox'); if (!box || !code) return;
+  let clips = []; try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'garment' && String(c.garment_code || '').toUpperCase() === String(code).toUpperCase()); } catch (e) { /**/ }
+  if (!clips.length) { if (wrap) wrap.style.display = 'none'; return; }
+  box.innerHTML = clips.map(clipHtml).join('');
+  if (wrap) wrap.style.display = '';
+}
+
 async function renderUGC(garmentId) {
   const wrap = $('#ugcWrap'), box = $('#ugcbox'); if (!box) return;
   // รูปจริงจากลูกค้า = รูป creator (UGC ผ่านออดิท) + รูปรีวิว
@@ -4254,6 +4297,8 @@ async function boot() {
     if (!CONFIG.USE_MOCK) toast(lang === 'th' ? 'โหลดชุดไม่สำเร็จ กรุณาลองใหม่' : 'Could not load the collection · please try again');
   }
   OCCASIONS = s.OCCASIONS; CUSTOMER = s.CUSTOMER; EVENT = s.EVENT; GARMENTS = s.GARMENTS;
+  renderClipStrip(); // ไม่รอ — โหลดไม่ได้ = ซ่อนไว้
+  applyErpHero(); // ไม่รอ — ไม่มี hero จาก ERP = คลิปเดิมใน config.js
   normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
   // "มาใหม่": ถ้าเกือบทั้งคลังเพิ่งลงพร้อมกัน (เปิดตัว/bulk import) → ยังไม่ถือว่ามีของใหม่ (กัน badge/ฟิลเตอร์ NEW ขึ้นทั้งคลัง)
   { const nc = GARMENTS.filter(g => g.isNew).length; if (GARMENTS.length && nc > GARMENTS.length*0.5) GARMENTS.forEach(g => g.isNew = false); }
