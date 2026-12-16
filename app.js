@@ -1139,7 +1139,8 @@ function openDetail(id) {
         ? `<div class="dgal" id="dgal" onscroll="galTick()">${galImgs.map(u=>`<div style="background-image:url('${u}')"></div>`).join('')}</div>
            ${galImgs.length>1?`<button class="dgarrow prev" onclick="galNav(-1)" aria-label="prev">\u2039</button>
              <button class="dgarrow next" onclick="galNav(1)" aria-label="next">\u203a</button>
-             <span class="dgcount" id="dgcount">1 / ${galImgs.length}</span>`:''}`
+             <span class="dgcount" id="dgcount">1 / ${galImgs.length}</span>`:''}
+           ${spinOf(g)?`<button class="dspinbtn${match?' low':''}" onclick="openSpin('${g.id}')">${lang==='th'?'หมุนดูรอบชุด':'View all around'}</button>`:''}`
         : `<span class="ph" style="font-family:var(--serif);font-style:italic;color:rgba(0,0,0,.28)">${g.name}</span>`}
       <button class="close" onclick="closeDetail()">×</button>
       ${match?`<span class="season" style="position:absolute;top:14px;left:14px">${t('toneMatch')}</span>`:''}
@@ -1147,7 +1148,7 @@ function openDetail(id) {
     <div class="dbody">
       <div class="cbrand">${g.brand ||''}</div>
       <div class="dname">${g.name}</div>
-      <div class="dmeta">${g.tier} · ${t('rotating')}</div>
+      <div class="dmeta">${[g.tier, t('rotating')].filter(Boolean).join(' · ')}</div>
       ${sizeSection(g)}
       <div id="ratingline" class="ratingline"></div>
       <div id="socialproof" class="socialproof"></div>
@@ -1356,6 +1357,36 @@ function setGColor(i){ const c=(window._cvars||[])[i]; if(!c) return;
   if(c.image){ const g=document.getElementById('dgal'); if(g&&g.firstElementChild){ g.firstElementChild.style.backgroundImage=`url('${c.image}')`; g.scrollTo({left:0,behavior:'smooth'}); if(typeof galTick==='function') galTick(); } }
 }
 // เลื่อนแกลเลอรีด้วยปุ่มลูกศร + อัปเดตตัวนับรูป
+// ภาพหมุนรอบชุด — source_meta.spin = { base: 'https://…/spin/', n: 36 } ไฟล์ชื่อ 00.jpg, 01.jpg, …
+// โหลดภาพเมื่อลูกค้ากดปุ่มเท่านั้น · ลากนิ้ว/เมาส์ หรือปุ่มลูกศรซ้ายขวา
+function spinOf(g){ const s = g && g.sourceMeta && g.sourceMeta.spin; return s && /^https:\/\//.test(String(s.base||'')) && Number(s.n) > 1 ? { base:String(s.base), n:Math.min(72, Math.floor(Number(s.n))) } : null; }
+function openSpin(id){
+  const g = GARMENTS.find(x => x.id === id), s = spinOf(g), host = document.querySelector('#sheet .dphoto');
+  if (!s || !host || host.querySelector('.dspin')) return;
+  const th = lang === 'th', el = document.createElement('div');
+  el.className = 'dspin'; el.tabIndex = 0; el.setAttribute('role','slider');
+  el.setAttribute('aria-label', th ? 'หมุนดูรอบชุด' : 'Rotate the dress');
+  el.setAttribute('aria-valuemin','0'); el.setAttribute('aria-valuemax','359'); el.setAttribute('aria-valuenow','0');
+  const im = document.createElement('img'), tip = document.createElement('span'), note = document.createElement('span'), back = document.createElement('button');
+  im.alt = g.name; im.draggable = false;
+  tip.className = 'dspintip'; tip.textContent = th ? 'กำลังโหลดภาพ' : 'Loading';
+  note.className = 'dspinnote'; note.textContent = th ? 'ภาพจำลอง มุมด้านข้างอาจต่างจากชุดจริง' : 'Simulated view. Sides may differ from the real dress';
+  back.className = 'dspinback'; back.textContent = th ? 'กลับไปดูรูป' : 'Back to photos';
+  back.onclick = () => el.remove(); back.onpointerdown = e => e.stopPropagation();
+  el.append(im, note, tip, back); host.append(el);
+  let k = 0, x = null, from = 0, ready = false;
+  const url = i => s.base + String(i).padStart(2,'0') + '.jpg';
+  const show = i => { k = ((i % s.n) + s.n) % s.n; im.src = url(k); el.setAttribute('aria-valuenow', String(Math.round(k * 360 / s.n))); };
+  show(0);
+  Promise.all(Array.from({ length: s.n }, (_, i) => new Promise((ok, no) => { const p = new Image(); p.onload = ok; p.onerror = no; p.src = url(i); })))
+    .then(() => { ready = true; tip.textContent = th ? '\u2039 ลากเพื่อหมุน \u203a' : '\u2039 Drag to rotate \u203a'; })
+    .catch(() => { tip.textContent = th ? 'โหลดภาพหมุนไม่ได้ ลองใหม่อีกครั้ง' : 'Could not load. Please try again'; });
+  el.onpointerdown = e => { if (!ready) return; x = e.clientX; from = k; el.setPointerCapture(e.pointerId); tip.style.opacity = 0; };
+  el.onpointermove = e => { if (x !== null) show(from - Math.round((e.clientX - x) / (el.clientWidth / s.n))); };
+  el.onpointerup = el.onpointercancel = () => { x = null; };
+  el.onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && ready) { e.preventDefault(); tip.style.opacity = 0; show(k + d); } };
+  el.focus({ preventScroll: true });
+}
 function galNav(dir){ const g=document.getElementById('dgal'); if(!g) return; g.scrollBy({left: dir*g.clientWidth, behavior:'smooth'}); }
 function galTick(){ const g=document.getElementById('dgal'), c=document.getElementById('dgcount'); if(!g||!c) return; const n=g.children.length; const i=Math.min(n, Math.round(g.scrollLeft/Math.max(1,g.clientWidth))+1); c.textContent=i+' / '+n; }
 
