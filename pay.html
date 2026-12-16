@@ -76,7 +76,6 @@
   .qrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;text-align:left}
   .ppwrap{text-align:center;margin:6px 0 10px}
   .payamt{font-size:14px;margin-top:6px}
-  .paynote{font-size:12px;color:var(--muted);margin-top:6px;text-align:left}
 
   /* confirmed state */
   .done{text-align:center;padding:30px 18px}
@@ -122,9 +121,9 @@
 <script src="config.js?v=38"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="promptpay.js?v=38"></script>
+<script src="promptpay.js?v=52"></script>
 <script src="me-api.js?v=56"></script>
-<script src="api.js?v=70"></script>
+<script src="api.js?v=71"></script>
 <script>
 // ============================================================
 //  pay.html — บิลรายคนของ split-pay group rental
@@ -167,7 +166,7 @@ const MOCK_SUMMARY = {
   paid:false, hold_until:null
 };
 const MOCK_PAY = { pay_bank_name:'ธ.กสิกรไทย', pay_account_no:'123-4-56789-0', pay_account_name:'บจก. แอลลูป',
-                   pay_promptpay_id:'0649990250', pay_promptpay_type:'phone', pay_note:'โอนแล้วแนบสลิปในแชตนี้ได้เลยค่ะ' };
+                   pay_promptpay_id:'0000000000', pay_promptpay_type:'phone' };
 const SWATCH = {
   S40:'#C8A18C', S41:'#9C7B5B', D21:'#C98A7A', D08:'#B07D4F', D33:'#A85B43',
   K12:'#E6A57E', K05:'#E4D5B7'
@@ -215,6 +214,15 @@ async function boot(){
       return;
     }
     SUMMARY = res;
+  } else if(!(window.CONFIG && window.CONFIG.USE_MOCK)){
+    // ยังไม่ได้เข้า LINE: ห้ามโชว์บิลตัวอย่าง เพราะในนั้นมี QR ที่คนสแกนโอนได้จริง
+    edgeState('เข้าสู่ระบบเพื่อดูบิล', 'บิลนี้เปิดได้เฉพาะเจ้าของบิลค่ะ');
+    $('#root .empty').insertAdjacentHTML('beforeend', '<button class="btn sage" id="loginBtn">เข้าสู่ระบบด้วย LINE</button>');
+    $('#loginBtn').onclick = () => {
+      try{ history.replaceState(null, '', '?order=' + encodeURIComponent(ORDER)); }catch(_e){}   // ล็อกอินเสร็จกลับมาบิลเดิม
+      window.LiffAuth.signIn();
+    };
+    return;
   } else {
     // โหมดพรีวิว / mock
     SUMMARY = JSON.parse(JSON.stringify(MOCK_SUMMARY));
@@ -289,7 +297,7 @@ function payHtml(s, pay){
       : pay.pay_promptpay_qr?`<div class="ppwrap">
         <img src="${esc(pay.pay_promptpay_qr)}" alt="PromptPay QR" style="width:210px;max-width:72%;border:1px solid var(--line);border-radius:8px">
         <div class="payamt">สแกนแล้วโอน <b>${baht(s.total)}</b></div></div>`:''}
-      <div class="paynote">${esc(pay.pay_note||'โอนแล้วแนบสลิปในแชตนี้ได้เลยค่ะ')}</div>`;
+      ${window.slipButton('ส่งสลิปบิลกลุ่มค่ะ')}`;
 
   return `<div class="sec paybox">
     ${payInner}

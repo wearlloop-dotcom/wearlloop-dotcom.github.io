@@ -62,10 +62,8 @@
   .qrow.hl{font-size:16px;font-weight:700;margin-top:6px;padding-top:9px;border-top:1px dashed var(--line)}
   .qdates{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
   .paybox{margin-top:14px;border-top:1px solid var(--line);padding-top:14px;text-align:center}
-  .paybox .qhd{text-align:left}
-  #ppqr canvas{width:200px;max-width:64%;height:auto;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff}
   .payamt{font-size:13.5px;margin-top:7px}
-  .paynote{font-size:12px;color:var(--muted);margin-top:6px;text-align:left;line-height:1.5}
+  .paynote{font-size:13px;color:#5F5E5A;margin-top:6px;line-height:1.6}
 
   .btn{background:var(--ink);color:#fff;border:none;border-radius:10px;padding:14px 20px;font-size:15px;font-weight:600;letter-spacing:.02em;width:100%;margin-top:16px}
   .btn.sage{background:var(--sage)}
@@ -110,8 +108,8 @@
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="promptpay.js?v=51"></script>
-<script src="api.js?v=70"></script>
+<script src="promptpay.js?v=52"></script>
+<script src="api.js?v=71"></script>
 <script>
 // ============================================================
 //  g.html — สแกน QR ที่ป้ายชุด/บูธ → ดูชุด+ราคา → เลือกวัน → จองในระบบ
@@ -120,9 +118,9 @@
 // ============================================================
 const $ = s => document.querySelector(s);
 const baht = n => '฿' + Number(n || 0).toLocaleString('th-TH');
-function addDays(s, n){ const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+function addDays(s, n){ return new Date(Date.parse(s) + n * 864e5).toISOString().slice(0,10); }   // คิดเป็นวันล้วน ๆ ไม่ผ่านเวลาเครื่อง (เดิมเลือก 3 วันแล้วจองได้ 2 วัน)
 function fmtDate(s){ try { return new Date(s + 'T00:00:00').toLocaleDateString('th-TH', { day:'numeric', month:'short' }); } catch(e){ return s; } }
-function todayStr(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+const parcelDay = () => window.API.shipDates(CUSTOMER && CUSTOMER.address).parcel;   // วันแรกที่พัสดุถึงทัน
 let _tt; function toast(m){ const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(_tt); _tt = setTimeout(()=>el.classList.remove('show'), 2600); }
 
 let CUSTOMER = null, G = null, PAY = null, BOOKED = [];
@@ -157,6 +155,7 @@ function rangeBusy(from, to){
   if (!G) return renderEdge('ชุดนี้ยังไม่เปิดให้เช่า', 'เลือกชุดอื่นในร้านได้เลยค่ะ');
   window.track?.('view_item', G.code, { price: G.price });
   try { PAY = await window.API.payInfo(); } catch (e) {}
+  await window.API.loadDispatch();
   try { BOOKED = await window.API.bookedRanges(G.id); } catch (e) { BOOKED = []; }
   renderItem();
 })();
@@ -186,16 +185,16 @@ function renderItem(){
     <h1 class="gname">${G.name || G.code}</h1>
     <div class="gmeta">${[G.brand, G.code].filter(Boolean).join(' · ')}</div>
     <div class="priceline">
-      <span class="now">${baht(G.price)}</span><span class="per">/วัน เริ่มต้น</span>
+      <span class="now">${baht(G.price)}</span><span class="per">/ เช่า 3 วัน</span>
       ${worth}
     </div>
-    <div class="trust">${rented} · มัดจำคืนหลังตรวจชุด · ส่งฟรีเมื่อเช่า 3 วันขึ้นไป</div>
+    <div class="trust">${rented} · มัดจำคืนหลังตรวจชุด · เช่า 3 วันขึ้นไป ส่งฟรี</div>
 
     <div class="sec">
       <div class="sectitle">เลือกวันที่จะใช้</div>
-      <div class="seccap">วันแรกคือวันรับ/วันใช้งาน · เราเช็กให้ทันทีว่าว่างไหม</div>
+      <div class="seccap">พัสดุถึงทันใช้ตั้งแต่ ${fmtDate(parcelDay())}<br>ต้องใช้เร็วกว่านั้น <a href="index.html?garment=${encodeURIComponent(G.code)}">เลือกส่งเมสเซนเจอร์</a></div>
       <label class="fl">วันที่ใช้งาน</label>
-      <input type="date" id="useDate" min="${todayStr()}" onchange="onPick()">
+      <input type="date" id="useDate" min="${parcelDay()}" onchange="onPick()">
       <label class="fl">เช่ากี่วัน</label>
       <div class="durchips" id="durchips">
         <button data-d="1" onclick="setDur(1)">1 วัน</button>
@@ -219,6 +218,12 @@ async function onPick(){
   const sum = $('#summary'), msg = $('#availMsg'), btn = $('#bookBtn');
   if (!from){ sum.innerHTML = ''; if (msg) msg.className = 'availmsg'; if (btn){ btn.disabled = true; btn.textContent = 'เลือกวันก่อนนะคะ'; } return; }
   const to = addDays(from, gDur - 1);
+  if (from < parcelDay()){
+    sum.innerHTML = ''; msg.className = 'availmsg busy';
+    msg.textContent = `วันนั้นพัสดุส่งไม่ทันค่ะ เลือกได้ตั้งแต่ ${fmtDate(parcelDay())}`;
+    if (btn){ btn.disabled = true; btn.textContent = 'เลือกวันใหม่นะคะ'; }
+    return;
+  }
   if (rangeBusy(from, to)){
     sum.innerHTML = '';
     msg.className = 'availmsg busy';
@@ -233,29 +238,16 @@ async function onPick(){
   lastQuote = q;
   if (q && !q.error){
     const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
-    const hasPP = PAY && (PAY.pay_promptpay_id || PAY.pay_promptpay_qr);
-    const payBlock = !hasPP ? '' : `
-      <div class="paybox">
-        <div class="qhd">ช่องทางชำระ</div>
-        ${PAY.pay_promptpay_id ? `<div id="ppqr"></div>`
-          : `<img src="${PAY.pay_promptpay_qr}" alt="PromptPay QR" style="width:200px;max-width:64%;border:1px solid var(--line);border-radius:10px">`}
-        <div class="payamt">สแกนแล้วโอน <b>${baht(q.total)}</b></div>
-        <div class="paynote">${PAY.pay_note || 'จองก่อนเพื่อล็อกชุด แล้วโอน + แนบสลิปในแชต LLOOP ได้เลยค่ะ'}</div>
-      </div>`;
     sum.innerHTML = `
       <div class="qhd">สรุปยอด · ${q.days} วัน</div>
       ${row('ค่าเช่า', baht(q.rate))}
       ${q.deposit > 0 ? row('มัดจำ (คืนหลังตรวจชุด)', baht(q.deposit)) : ''}
-      ${row('ค่าส่ง', q.shipping > 0 ? baht(q.shipping) : 'ส่งฟรี')}
+      ${row('ค่าส่งขาไป', q.shipping > 0 ? baht(q.shipping) : 'ฟรี (เช่า 3 วันขึ้นไป)')}
       ${row('รวมโอน', baht(q.total), true)}
       <div class="qdates">วันแรก (วันรับ/ใช้งาน): <b>${fmtDate(q.use_date)}</b> · เช่า ${q.days} วัน</div>
-      <div class="qdates">จัดส่งราว ${fmtDate(q.ship_date)} · กำหนดคืน <b>${fmtDate(q.return_date)}</b></div>
+      <div class="qdates">กำหนดคืน <b>${fmtDate(q.return_date)}</b></div>
       ${q.kyc_required ? `<div class="qdates">ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว (แนบบัตร + IG/FB) ช่วยลดมัดจำได้ · ทำในแชตหลังจองได้เลย</div>` : ''}
-      ${payBlock}`;
-    if (PAY && PAY.pay_promptpay_id && window.promptpayBrandedQR){
-      const el = document.getElementById('ppqr');
-      if (el) window.promptpayBrandedQR(el, PAY.pay_promptpay_id, q.total, PAY.pay_promptpay_type);
-    }
+      <div class="qdates">กดจองแล้ว หน้าโอนเงินจะขึ้นให้ค่ะ</div>`;
   } else { sum.innerHTML = ''; }
   if (btn){ btn.disabled = false; btn.textContent = 'จองชุดนี้ · ล็อกไว้ให้'; }
 }
@@ -264,6 +256,7 @@ async function onBook(){
   const from = $('#useDate') && $('#useDate').value;
   if (!from){ toast('เลือกวันก่อนนะคะ'); return; }
   if (!(CUSTOMER && CUSTOMER.id)){ window.LiffAuth.signIn(); return; }
+  if (from < parcelDay()){ onPick(); return; }
   const to = addDays(from, gDur - 1);
   const btn = $('#bookBtn'); if (btn){ btn.disabled = true; btn.textContent = 'กำลังจอง…'; }
   // เช็กว่างวันแรกอีกชั้น (กันชนนาทีสุดท้าย) — book_cart เป็นคนตัดสินจริง
@@ -300,11 +293,11 @@ function renderDone(from, to, total, covered){
     ? `<div class="paybox"><div class="paynote" style="text-align:center">ชุดนี้รวมอยู่ในแพ็กสมาชิกของคุณแล้ว · ไม่ต้องโอนเพิ่ม จัดส่งตามวันที่เลือกค่ะ</div></div>`
     : !(hasPP && total) ? '' : `
     <div class="paybox">
-      <div class="qhd">โอนเพื่อยืนยัน</div>
+      <div class="payamt" style="font-size:17px;margin-bottom:10px">สแกนแล้วโอน <b>${baht(total)}</b></div>
       ${PAY.pay_promptpay_id ? `<div id="ppqr2"></div>`
-        : `<img src="${PAY.pay_promptpay_qr}" alt="PromptPay QR" style="width:200px;max-width:64%;border:1px solid var(--line);border-radius:10px">`}
-      <div class="payamt">สแกนแล้วโอน <b>${baht(total)}</b></div>
-      <div class="paynote">โอนแล้วแนบสลิปในแชต LLOOP · ทีมยืนยันแล้วชุดเป็นของคุณ จัดส่งตามวันที่เลือกค่ะ</div>
+        : `<img src="${PAY.pay_promptpay_qr}" alt="PromptPay QR" style="width:240px;max-width:100%">`}
+      <div class="paynote">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</div>
+      ${window.slipButton(`จอง ${G.name || G.code} วันที่ ${fmtDate(from)} ส่งสลิปค่ะ`)}
     </div>`;
   $('#root').innerHTML = `
     <div class="sec">

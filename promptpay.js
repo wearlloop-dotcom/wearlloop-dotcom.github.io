@@ -1,7 +1,8 @@
 // ===== PromptPay QR — payload EMVCo + QR แบรนด์ LLOOP ฝังยอดต่อออเดอร์ =====
 // type: 'phone' (เบอร์) | 'natid' (เลขบัตร 13 หลัก) | 'ewallet' (e-wallet/พร้อมเพย์ 15 หลัก)
 //   window.promptpayPayload('004999025090944', 490, 'ewallet') → payload
-//   window.promptpayBrandedQR(el, ppId, amount, type)          → วาด QR + โลโก้ LLOOP
+//   window.promptpayBrandedQR(el, ppId, amount, type)          → วาด QR (ชื่อ LLOOP อยู่ด้านบน ไม่ทับโค้ด)
+//   window.slipButton('ส่งสลิป…')                              → ปุ่มเปิดแชต LINE ของร้านเพื่อส่งสลิป
 //   ต้องโหลด: <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 (function () {
   const f = (id, val) => id + String(val.length).padStart(2, '0') + val;
@@ -27,43 +28,33 @@
     return p + crc16(p);
   }
 
-  // มุมโค้ง
-  function rr(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-
-  // QR + โลโก้ LLOOP ตรงกลาง (EC level H ทนโลโก้บัง ~22%)
+  // รูป QR: โค้ดเต็มดวงไม่มีอะไรบัง ขอบขาวครบ สแกนง่าย · เก็บรูปไปเปิดในแอปธนาคารได้ ยอดฝังอยู่ในโค้ดแล้ว
   function promptpayBrandedQR(el, ppId, amount, type) {
     if (!el) return;
-    if (!ppId) { el.innerHTML = '<div style="color:#8C8B86;font-size:12px">ยังไม่ได้ตั้งค่าพร้อมเพย์</div>'; return; }
-    if (!window.qrcode) { el.innerHTML = '<div style="color:#8C8B86;font-size:12px">กำลังโหลด QR…</div>'; return; }
-    const q = window.qrcode(0, 'H');
-    q.addData(promptpayPayload(ppId, amount, type));
-    q.make();
-    const n = q.getModuleCount(), cell = 9, pad = 4 * cell, size = n * cell + pad * 2;
-    const c = document.createElement('canvas');
-    const dpr = Math.min(2, (window.devicePixelRatio || 1));
-    c.width = size * dpr; c.height = size * dpr;
-    const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
-    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, size, size);
+    const say = t => { el.innerHTML = `<div style="color:#5F5E5A;font-size:13px;padding:12px">${t}</div>`; };
+    if (!ppId) return say('ยังไม่ได้ตั้งค่าพร้อมเพย์');
+    if (!window.qrcode) return say('QR ยังไม่ขึ้น ลองเปิดหน้านี้ใหม่นะคะ');
+    const qr = window.qrcode(0, 'M');
+    qr.addData(promptpayPayload(ppId, amount, type)); qr.make();
+    const n = qr.getModuleCount(), cell = 16, quiet = 4 * cell, top = 5 * cell, W = n * cell + quiet * 2;
+    const c = document.createElement('canvas'); c.width = W; c.height = W + top;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, W + top);
     ctx.fillStyle = '#1A1A1A';
-    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) ctx.fillRect(pad + col * cell, pad + r * cell, cell, cell);
-    // โลโก้กลาง: กล่องขาวมุมโค้ง + wordmark LLOOP สีหมึก
-    const bw = size * 0.26, bx = (size - bw) / 2;
-    ctx.fillStyle = '#FFFFFF'; rr(ctx, bx, (size - bw * 0.62) / 2, bw, bw * 0.62, 7); ctx.fill();
-    ctx.fillStyle = '#B8A179'; rr(ctx, bx, (size - bw * 0.62) / 2, bw, bw * 0.62, 7); ctx.lineWidth = 1.5; ctx.strokeStyle = '#B8A179'; ctx.stroke();
-    ctx.fillStyle = '#1A1A1A';
-    ctx.font = `700 ${Math.round(bw * 0.2)}px Poppins, 'Prompt', sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('LLOOP', size / 2, size / 2 + 1);
-    const img = new Image(); img.alt = 'PromptPay LLOOP';
-    img.style.cssText = 'width:210px;max-width:72%;border-radius:8px';
+    ctx.font = `700 ${3 * cell}px Poppins, Prompt, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('LLOOP', W / 2, top * 0.8);
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) ctx.fillRect(quiet + col * cell, top + quiet + r * cell, cell, cell);
+    const img = new Image(); img.alt = 'PromptPay LLOOP' + (amount ? ' ฿' + amount : '');
+    img.style.cssText = 'display:block;margin:0 auto;width:240px;max-width:100%;height:auto;border-radius:8px';
     img.src = c.toDataURL('image/png');
     el.innerHTML = ''; el.appendChild(img);
+  }
+  function slipButton(msg) {
+    return `<a href="${window.API.lineChat(msg)}" target="_blank" rel="noopener" style="display:block;background:#06C755;color:#fff;text-decoration:none;text-align:center;border-radius:10px;padding:14px;margin-top:16px;font-size:15px;font-weight:600">เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป</a>
+      <div style="font-size:13px;color:#5F5E5A;text-align:center;margin-top:8px;line-height:1.6">แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ</div>`;
   }
 
   window.promptpayPayload = promptpayPayload;
   window.promptpayBrandedQR = promptpayBrandedQR;
+  window.slipButton = slipButton;
 })();
