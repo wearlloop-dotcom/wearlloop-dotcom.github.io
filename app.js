@@ -183,27 +183,45 @@ function scrollToGrid() {
 }
 
 // ----- hero video (แบบ Dior): autoplay/muted/loop + เล่นหลายคลิปต่อเนื่อง -----
-let _heroClips = [], _heroIdx = 0;
+// [15 ธ.ค. 69 · ERP ใบ #2653] ทีมคอนเทนต์เลือก Hero จาก ERP ได้ (site_clips place='hero' ที่เจ้าของกดขึ้นเว็บ)
+//   เริ่มด้วย CONFIG.HERO_VIDEO เสมอ → พอโหลดฐานเสร็จ ถ้ามีคลิป hero จาก ERP ค่อยสลับ · ไม่มี/โหลดไม่ได้ = ของเดิม
+let _heroClips = [], _heroIdx = 0, _heroPlayAt = null;
 function setupHeroVideo() {
   const v = $('#heroVideo'), hero = $('#hero'), ctrl = $('#heroCtrl');
   if (!v || !hero) return;
   const cfg = (window.CONFIG || {});
   _heroClips = [].concat(cfg.HERO_VIDEO || []).filter(Boolean);
   if (cfg.HERO_POSTER) v.poster = cfg.HERO_POSTER;
-  if (!_heroClips.length) return; // ไม่มีวิดีโอ → คงพื้นหลังไล่สีเดิม
   // ความเร็วเล่น (CONFIG.HERO_RATE): 1 = ปกติ, 0.7 = ช้าลงเล็กน้อย — เงียบอยู่แล้ว เสียงจึงไม่เพี้ยน
   const rate = Number(cfg.HERO_RATE) > 0 ? Number(cfg.HERO_RATE) : 1;
   if (rate !== 1) {
     v.defaultPlaybackRate = rate;
     v.addEventListener('loadedmetadata', () => { v.playbackRate = rate; });
   }
-  const playAt = (i) => { _heroIdx = i % _heroClips.length; v.src = _heroClips[_heroIdx]; v.load(); v.play().catch(() => {}); if (rate !== 1) v.playbackRate = rate; };
+  _heroPlayAt = (i) => {
+    if (!_heroClips.length) return;
+    _heroIdx = i % _heroClips.length; v.loop = _heroClips.length === 1;
+    v.src = _heroClips[_heroIdx]; v.load(); v.play().catch(() => {}); if (rate !== 1) v.playbackRate = rate;
+  };
   // คลิปเดียว = ลูปในตัว; หลายคลิป = ต่อคลิปถัดไปเมื่อจบ (montage)
-  if (_heroClips.length === 1) v.loop = true;
-  else v.addEventListener('ended', () => playAt(_heroIdx + 1));
+  v.addEventListener('ended', () => { if (_heroClips.length > 1) _heroPlayAt(_heroIdx + 1); });
   v.addEventListener('loadeddata', () => hero.classList.add('has-video'), { once: true });
+  if (!_heroClips.length) return; // ไม่มีวิดีโอ → คงพื้นหลังไล่สีเดิม (ERP ส่ง hero มาทีหลังได้)
   if (ctrl) ctrl.hidden = false;
-  playAt(0);
+  _heroPlayAt(0);
+}
+async function applyErpHero() {
+  if (!_heroPlayAt) return;
+  let clips = [];
+  try { clips = (await window.API.siteClips?.() || []).filter(c => c.place === 'hero' && c.kind === 'video' && c.url); } catch (e) { /**/ }
+  if (!clips.length) return; // ไม่มี hero จาก ERP → ใช้ CONFIG.HERO_VIDEO ต่อ
+  const v = $('#heroVideo'), ctrl = $('#heroCtrl');
+  const urls = clips.map(c => c.url);
+  if (urls.join('|') === _heroClips.join('|')) return;
+  _heroClips = urls;
+  if (v && clips[0].poster) v.poster = clips[0].poster;
+  if (ctrl) ctrl.hidden = false;
+  _heroPlayAt(0);
 }
 function toggleHeroMute() {
   const v = $('#heroVideo'), b = $('#heroMute'); if (!v || !b) return;
@@ -4280,6 +4298,7 @@ async function boot() {
   }
   OCCASIONS = s.OCCASIONS; CUSTOMER = s.CUSTOMER; EVENT = s.EVENT; GARMENTS = s.GARMENTS;
   renderClipStrip(); // ไม่รอ — โหลดไม่ได้ = ซ่อนไว้
+  applyErpHero(); // ไม่รอ — ไม่มี hero จาก ERP = คลิปเดิมใน config.js
   normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
   // "มาใหม่": ถ้าเกือบทั้งคลังเพิ่งลงพร้อมกัน (เปิดตัว/bulk import) → ยังไม่ถือว่ามีของใหม่ (กัน badge/ฟิลเตอร์ NEW ขึ้นทั้งคลัง)
   { const nc = GARMENTS.filter(g => g.isNew).length; if (GARMENTS.length && nc > GARMENTS.length*0.5) GARMENTS.forEach(g => g.isNew = false); }
