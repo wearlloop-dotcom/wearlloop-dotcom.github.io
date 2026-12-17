@@ -486,12 +486,17 @@ const OCC_SUB = {
   en:{ wedding_guest:'Cocktail · polished', dinner:'Refined · romantic', party:'Bold · fun', cafe:'Casual, with style', work:'Smart casual', trip:'Light & breezy', graduation:'Formal · photo-ready', festival:'Bright · fun', merit:'Modest · neat', date:'Sweet · confident' }
 };
 
+// ช่องเลือกแบบเดียวกันทุกช่อง: ตัวหนังสืออยู่กลางปุ่ม แตะแล้วเปิดรายการของเครื่อง (select โปร่งใสทับอยู่)
+function filterPick(label, opts, val, fn){
+  const now = opts.find(o => String(o[0]).toLowerCase() === String(val).toLowerCase()) || opts[0];
+  return `<label class="fpick${now[0] ? ' on' : ''}"><span>${esc(now[1])}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg><select aria-label="${label}" onchange="${fn}(this.value)">${opts.map(o => `<option value="${esc(o[0])}"${o === now ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+}
 function moodSelect(){
   const groups = new Set(GARMENTS.map(garmentGroup).filter(Boolean));
   const moods = MOOD_ORDER.filter(k => groups.has(k));
   if (moods.length < 2) return '';
   const L = MOOD_LABEL[lang] || MOOD_LABEL.th;
-  return `<select class="brandsel" aria-label="${lang==='th'?'มู้ด':'Mood'}" onchange="setMood(this.value)"><option value="">${lang==='th'?'ทุกมู้ด':'Any mood'}</option>${moods.map(k=>`<option value="${k}"${fMood===k?' selected':''}>${L[k]||k}</option>`).join('')}</select>`;
+  return filterPick(lang==='th'?'มู้ด':'Mood', [['', lang==='th'?'ทุกมู้ด':'Any mood'], ...moods.map(k => [k, L[k]||k])], fMood || '', 'setMood');
 }
 function renderDiscover(){ renderFilters(); }
 function pickOccasion(tg){ setOccasion(fOccasion===tg?null:tg); scrollToEdit(); }
@@ -571,11 +576,10 @@ function renderFilters() {
   // ปุ่ม "ลาย/เนื้อผ้า" — เปิด picker เหมือนปุ่มสี (ไอคอนลายจุด 24px ให้สูงเท่าปุ่มสี)
   const fabIcon = `<i style="width:24px;height:24px;border-radius:50%;background:radial-gradient(rgba(90,70,110,.85) 1.2px,transparent 1.5px) 0 0/5px 5px, #EFE9DE;border:1px solid rgba(0,0,0,.08);flex:none"></i>`;
   const fabricBtn = fabricsPresent().length ? `<button class="colorpick ${fFabric.length?'on':''}" onclick="openFabricModal()">${fabIcon}${fFabric.length ? (lang==='th'?`${fFabric.length} ลาย`:`${fFabric.length}`) : (lang==='th'?'ลาย/ผ้า':'Fabric')}</button>` : '';
-  const opts = [`<option value="">${t('allBrands')}</option>`].concat(brands.map(b =>`<option value="${b}"${fBrand === b?'selected':''}>${b}</option>`)).join('');
   $('#filters').innerHTML =`
     ${colorBtn}
     ${fabricBtn}
-    <select class="brandsel" aria-label="${lang==='th'?'แบรนด์':'Brand'}" onchange="setBrand(this.value)">${opts}</select>
+    ${filterPick(lang==='th'?'แบรนด์':'Brand', [['', t('allBrands')], ...brands.map(b => [b, b])], fBrand || '', 'setBrand')}
     ${moodSelect()}
     <span id="quickRow" class="quickrow"></span>`;
   renderQuickFilters();
@@ -587,10 +591,9 @@ function renderQuickFilters(){
   const el=$('#quickRow'); if(!el) return;
   const TH=lang==='th';
   const PL={lo:'≤'+money(300),mid:money(300)+'–'+money(500).replace(/^≈/,''),hi:money(500)+'+'};
-  const priceLabel=fPrice?PL[fPrice]:(TH?'ทุกราคา':'Any');
   el.innerHTML =
     (GARMENTS.some(g=>g.isNew) ? `<button class="qf ${fNewOnly?'on':''}" onclick="setNewOnly()">${TH?'มาใหม่':'New'}</button>` : '')+  // ซ่อนถ้าไม่มีของใหม่ (กันกดแล้วว่าง)
-    `<button class="qf ${fPrice?'on':''}" onclick="cyclePrice()">${TH?'งบ':'Budget'} · ${priceLabel}</button>`;
+    filterPick(TH?'งบ':'Budget', [['', TH?'ทุกราคา':'Any price'], ...Object.entries(PL)], fPrice || '', 'setPrice');
 }
 // ลาย/เนื้อผ้าที่มีจริงในสต็อก (เรียงตามลำดับที่อ่านง่าย)
 const FABRIC_ORDER=['lace','floral','print','embroidered','sequin','glitter','ruffle','pleated','bow','cutout','sheer','satin','chiffon','tulle','velvet','knit','feather','solid'];
@@ -620,7 +623,7 @@ function toggleFabricPick(k,btn){ const i=fFabric.indexOf(k); if(i<0)fFabric.pus
 function clearFabric(){ fFabric=[]; document.querySelectorAll('#fabricChips button').forEach(b=>{ b.style.background='#fff'; b.style.color='#1a1a1a'; b.style.borderColor='#E0DED9'; }); renderFilters(); renderGrid(); }
 function setFabric(k){ toggleFabricPick(k); }  // เผื่อโค้ดเก่าเรียก
 function setNewOnly(){ fNewOnly=!fNewOnly; renderQuickFilters(); renderGrid(); }
-function cyclePrice(){ const o=[null,'lo','mid','hi']; fPrice=o[(o.indexOf(fPrice)+1)%o.length]; renderQuickFilters(); renderGrid(); }
+function setPrice(v){ fPrice = v || null; renderQuickFilters(); renderGrid(); }
 
 // Shop by Brand — ชิปแบรนด์ในสต็อก (hot ก่อน) + ปุ่มเปิดหน้ารวมแบรนด์
 function renderBrandChips() {
@@ -741,7 +744,7 @@ function applyCardPicks(){
   document.querySelectorAll('#cmsugg .ccol').forEach(b=>b.classList.toggle('on', _cardPicks.some(p=>p.hex===b.dataset.hex)));
   renderFilters(); renderGrid();
 }
-function setBrand(b) { fBrand = b; renderBrandChips(); renderGrid(); }
+function setBrand(b) { fBrand = b; renderFilters(); renderGrid(); }
 function toggleTone() { fToneOnly =!fToneOnly; renderCatnav(); renderFilters(); renderGrid(); }
 
 // top text category nav (Pomelo-style)
@@ -2525,7 +2528,7 @@ function openMenu() {
     </div>
 
     ${sec(en ? 'My rentals' : 'การเช่าของฉัน', [
-      signedIn && item(I.orders, en ? 'My orders' : 'ออเดอร์ของฉัน', 'openOrders()'),
+      item(I.orders, en ? 'My orders' : 'ออเดอร์ของฉัน', 'openOrders()'),
       cartN && item(I.cart, en ? 'Cart' : 'ตะกร้า', 'openCart()', String(cartN)),
       signedIn && gWish.size && item(I.wish, en ? 'Saved looks' : 'ชุดที่หมายตา', 'if(!fWishOnly)toggleWishOnly();scrollToEdit()', String(gWish.size)),
       signedIn && item(I.wallet, en ? 'Wallet & invite friends' : 'กระเป๋าและชวนเพื่อน', 'openWallet()', c.credit_balance ? '฿' + Math.round(c.credit_balance) : ''),
@@ -2535,6 +2538,8 @@ function openMenu() {
       item(I.stylist, en ? 'What to wear? card game' : 'งานนี้ใส่อะไรดี', "location.href='quiz.html'"),
       item(I.findwish, en ? 'Wish for a piece, tell us' : 'อยากได้ชุดไหน บอกเราได้', "location.href='wish.html'"),
       signedIn && item(I.family, en ? 'Family & groups' : 'ครอบครัวและกลุ่ม', 'openFamily()'),
+      item(I.foryou, en ? 'All brands' : 'แบรนด์ทั้งหมด', 'openBrandDir()'),
+      signedIn && item(I.wish, en ? 'What you love' : 'สไตล์ที่คุณชอบ', 'openTaste()'),
       item(I.member, en ? 'Membership' : 'สมาชิกรายเดือน', 'openMembership()'),
       gHasLooks && item(I.foryou, en ? 'Community looks' : 'ลุคจากลูกค้าคนอื่น', "location.href='looks.html'"),
       signedIn && rented && item(I.gift, en ? 'Shoot & earn credit' : 'ถ่ายชุด ได้เครดิต', "location.href='creator.html'"),
