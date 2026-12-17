@@ -109,6 +109,7 @@
   /* add form */
   .form{margin-top:14px;border-top:1px dashed var(--line);padding-top:16px;display:none}
   .form.show{display:block}
+  [hidden]{display:none!important}
   .frow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
   .fld{flex:1;min-width:130px}
   .fld label{display:block;font-size:11px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:5px}
@@ -196,7 +197,7 @@
   <div class="in">
     <div class="hk">together</div>
     <h1>บ้านเดียวกัน<br>ตีมเดียวกัน</h1>
-    <p>ผูกคนที่รักไว้ในกลุ่มเดียว ให้สไตลิสต์จัดชุดเข้าตีม เช่าพร้อมกันในออเดอร์เดียวค่ะ</p>
+    <p>ผูกคนที่รักไว้ในกลุ่มเดียว เลือกชุดเข้าตีม เช่าพร้อมกันได้เลยค่ะ</p>
   </div>
 </section>
 
@@ -215,8 +216,8 @@
         <div class="seccap" id="grpCap"></div>
       </div>
       <div style="display:flex;gap:7px">
-        <button class="btn ghost" id="inviteBtn" style="font-size:12px;padding:8px 12px">ชวนเพื่อน</button>
-        <button class="btn ghost" id="addBtn" style="font-size:12px;padding:8px 12px">+ เพิ่มสมาชิก</button>
+        <button class="btn ghost" id="inviteBtn" style="font-size:12px;padding:8px 12px">ชวนทาง LINE</button>
+        <button class="btn ghost" id="addBtn" style="font-size:12px;padding:8px 12px">+ คนไม่มี LINE</button>
       </div>
     </div>
 
@@ -224,13 +225,13 @@
 
     <!-- ชวนเพื่อน -->
     <div class="form" id="invForm">
-      <div style="font-weight:600;margin-bottom:4px">ชวนเพื่อนเข้ากลุ่ม</div>
-      <div class="seccap" style="margin-bottom:12px">วิธีง่ายสุด: แชร์ลิงก์ทาง LINE ให้เพื่อนแตะเข้าร่วมได้เลย</div>
+      <div style="font-weight:600;margin-bottom:4px">ชวนเข้ากลุ่ม</div>
+      <div class="seccap" style="margin-bottom:12px">ส่งลิงก์ให้ญาติหรือเพื่อน แตะแล้วเข้ากลุ่มได้เลย</div>
       <div class="invlink" id="invLink">
         <span class="lk" id="invLinkUrl">lloop.app/join/…</span>
         <button class="btn sage" id="copyLink" style="padding:8px 14px;font-size:12px">แชร์ทาง LINE</button>
       </div>
-      <div class="ordiv"><span>หรือ ชวนด้วยรหัสเพื่อน</span></div>
+      <div class="ordiv"><span>หรือใช้รหัสของอีกฝ่าย</span></div>
       <div class="codehow">เพื่อนเปิดหน้าแรก LLOOP แตะรูปคนมุมขวาบน จะเห็น <b>รหัสของฉัน</b> 6 ตัว
         ให้เพื่อนบอกรหัสนั้นมา แล้วพิมพ์ลงช่องนี้ค่ะ (เพื่อนต้องเคยเข้า LLOOP ด้วย LINE มาก่อน)</div>
       <div class="frow">
@@ -245,30 +246,32 @@
 
     <!-- add managed profile form -->
     <div class="form" id="form">
+      <div style="font-weight:600;margin-bottom:4px">เพิ่มคนในบ้านที่ไม่มี LINE</div>
+      <div class="seccap" id="stockNote" style="margin-bottom:12px">ตอนนี้มีชุดผู้หญิงไซส์ผู้ใหญ่ค่ะ</div>
       <div class="quick" id="relQuick"></div>
       <div class="frow">
-        <div class="fld"><label>ชื่อเล่น</label><input id="f_name" placeholder="เช่น น้องเป่าเปา"></div>
+        <div class="fld"><label>ชื่อเล่น</label><input id="f_name" placeholder="เช่น คุณยาย"></div>
         <div class="fld"><label>ช่วงวัย</label><select id="f_age" onchange="onAgeChange()">
-          <option value="kid">เด็ก</option><option value="teen">วัยรุ่น</option>
-          <option value="adult" selected>ผู้ใหญ่</option><option value="senior">ผู้ใหญ่ขึ้นวัย</option>
+          <option value="kid" id="f_age_kid" hidden disabled>เด็ก</option><option value="teen">วัยรุ่น</option>
+          <option value="adult" selected>ผู้ใหญ่</option><option value="senior">ผู้สูงวัย</option>
           <option value="pet" id="f_age_pet" hidden>สัตว์เลี้ยง</option>
         </select></div>
         <div class="fld" id="fld_gender"><label>เพศ</label><select id="f_gender">
-          <option value="female" selected>หญิง</option><option value="male">ชาย</option><option value="">ไม่ระบุ</option>
+          <option value="female" selected>หญิง</option><option value="male" id="f_gender_male" hidden disabled>ชาย</option>
         </select></div>
         <div class="fld" id="fld_species" hidden><label>น้องเป็น</label><select id="f_species">
           <option value="dog" selected>น้องหมา</option><option value="cat">น้องแมว</option><option value="other">อื่น ๆ</option>
         </select></div>
       </div>
       <div class="frow" id="row_human">
-        <div class="fld"><label>วันเกิด <span style="color:var(--muted);font-weight:400">(เด็กโตไว ระบบจะได้เทียบไซส์ตามอายุ)</span></label><input id="f_bday" type="date"></div>
-        <div class="fld"><label>น้ำหนัก (กก.)</label><input id="f_weight" type="number" step="0.1" placeholder="20"></div>
+        <div class="fld"><label>วันเกิด <span style="color:var(--muted);font-weight:400">(ไม่บังคับ)</span></label><input id="f_bday" type="date"></div>
+        <div class="fld"><label>น้ำหนัก (กก.)</label><input id="f_weight" type="number" step="0.1" placeholder="50"></div>
       </div>
       <div class="frow" id="row_human2">
         <div class="fld"><label>อก (นิ้ว)</label><input id="f_bust" type="number" placeholder="32"></div>
         <div class="fld"><label>เอว (นิ้ว)</label><input id="f_waist" type="number" placeholder="26"></div>
         <div class="fld"><label>สะโพก (นิ้ว)</label><input id="f_hip" type="number" placeholder="35"></div>
-        <div class="fld"><label>สูง (ซม.)</label><input id="f_height" type="number" placeholder="120"></div>
+        <div class="fld"><label>สูง (ซม.)</label><input id="f_height" type="number" placeholder="158"></div>
       </div>
       <!-- ขนาดตัวของน้อง: วัดคนละแบบกับคน (ไซส์ชุดสัตว์เลี้ยงใช้ รอบอก · รอบคอ · ความยาวหลัง) -->
       <div class="frow" id="row_pet_id" hidden>
@@ -294,35 +297,12 @@
     </div>
   </div>
 
-  <!-- theme styling -->
-  <div class="sec" id="themeSec">
-    <div class="sechead">
-      <div><div class="sectitle">จัดชุดเข้าตีมทั้งกลุ่ม</div>
-      <div class="seccap">สไตลิสต์เลือก “ตัวที่เข้าตีม + พอดีตัวที่สุด ที่ว่างจริงในวันนั้น” ให้ทุกคน</div></div>
-    </div>
-    <div class="toolbar">
-      <div class="fld" style="max-width:200px"><label>งาน / โอกาส</label>
-        <select id="t_occ">
-          <option value="wedding_guest">ไปงานแต่ง</option>
-          <option value="family_portrait">ถ่ายรูปครอบครัว</option>
-          <option value="songkran">สงกรานต์</option>
-          <option value="dinner">ดินเนอร์</option>
-        </select></div>
-      <div class="fld" style="max-width:160px"><label>วันใช้งาน</label><input id="t_date" type="date"></div>
-      <button class="btn" id="suggestBtn">จัดชุดให้เลย</button>
-    </div>
-
-    <!-- theme-color source selector -->
-    <div class="srcbar">
-      <div class="srclabel">โทนสีของตีม</div>
-      <div class="srcrow" id="srcRow"></div>
-      <div id="srcExtra"></div>
-    </div>
-
-    <div id="themeResult"></div>
+  <!-- เลือกชุด: หน้าเดียวจบที่ group-checkout -->
+  <div class="sec" id="goSec" hidden>
+    <a class="btn sage" id="goDress" style="display:block;text-align:center;text-decoration:none;padding:15px">เลือกชุดให้ทุกคน</a>
   </div>
 
-  <div class="demo">หน้าตัวอย่าง · ข้อมูลเป็นตัวอย่างเพื่อดูดีไซน์</div>
+  <div class="demo">ตัวอย่าง เข้าผ่าน LINE เพื่อใช้จริงค่ะ</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -331,75 +311,27 @@
 <script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
-<script src="api.js?v=71"></script>
+<script src="api.js?v=74"></script>
 <script>
 // ===== MOCK DATA (แทน Supabase ระหว่างพรีวิว) =====
-const PALETTE = { autumn:'#B07D4F', winter:'#3B4A6B', spring:'#E6A57E', summer:'#9AA7B0' };
-// พาเลตตัวแทนแต่ละฤดู (ใช้โชว์จุดสีบนชิป + จับคู่ระยะสีในโหมดสถานที่)
-const SEASON_PALETTE = {
-  autumn:['#B07D4F','#A85B43','#C98A7A','#7A5C3E'],
-  winter:['#3B4A6B','#2E3A52','#5A6B86','#8E9AB0'],
-  spring:['#E6A57E','#E4C07E','#F0D9A8','#C98A7A'],
-  summer:['#9AA7B0','#7E97A8','#A8C0C4','#D8E0DF'],
-};
-// โหมดสถานที่ (mock): จับคีย์เวิร์ดสถานที่ → พาเลตสี (ของจริงเรียก AI stylist)
-const VENUE_PALETTES = [
-  { keys:['ทะเล','ริมทะเล','ชายหาด','หาด','beach','sea'], palette:['#7E97A8','#A8C0C4','#E4D5B7','#D8E0DF'] }, // ฟ้าทะเล + ทราย
-  { keys:['วัด','งานวัด','ทำบุญ','temple'], palette:['#C9A86A','#B07D4F','#A85B43','#E4C07E'] },                 // ทองอุ่น
-  { keys:['หรู','โรงแรม','โรงแรมหรู','luxury','hotel','gala'], palette:['#2E3A52','#1F3B33','#3B4A6B','#5A6B86'] }, // เนวี/มรกตเข้ม
-];
-const NEUTRAL_PALETTE = ['#15233F','#9FB7AC','#B8A179','#E4D5B7']; // fallback กลาง ๆ
-// เฉดสีให้เลือกเอง (ชื่อ+hex ตรงกับหน้าอื่น) — multi-select ในโหมด "เลือกโทนเอง"
-const SHADES = [
-  ['แดงเชอร์รี่','#B23A48'],['โอลด์โรส','#C98A7A'],['เทอราคอตต้า','#C96F4A'],['คาราเมล','#9C6B45'],
-  ['มัสตาร์ด','#C9A227'],['ครีมเบจ','#E4D5B7'],['แชมเปญทอง','#C9A86A'],['เซจ','#9FB7AC'],
-  ['มรกต','#2E6F5E'],['มะกอก','#7A7A3C'],['ฟ้าอ่อน','#A9C7D8'],['น้ำเงินเนวี','#2B3A55'],
-  ['ลาเวนเดอร์','#9A8AB0'],['เทาหิน','#8C8B86'],['ดำ','#1F1F1F'],['ขาวงาช้าง','#F2EFE6']
-];
-// แหล่งที่มาของโทน: auto = ระบบเลือก, season = เลือกฤดูเอง, venue = ตามสถานที่
-// season โหมดเลือกได้ทั้ง ฤดู (season) หรือ เฉดสีเอง (shades[]) — เป็นทางเลือกแทนกัน
-let THEMESRC = { mode:'auto', season:null, shades:[], venue:'', place:null };
-
-// ===== lazy-load Google Maps Places (autocomplete สถานที่จริง) =====
-let _gmapsP;
-function loadGooglePlaces(){
-  if(window.google && google.maps && google.maps.places) return Promise.resolve(true);
-  if(_gmapsP) return _gmapsP;
-  const key = window.CONFIG && window.CONFIG.GOOGLE_MAPS_KEY;
-  if(!key) return Promise.resolve(false);
-  _gmapsP = new Promise(res=>{ const s=document.createElement('script');
-    s.src='https://maps.googleapis.com/maps/api/js?key='+key+'&libraries=places&language=th';
-    s.async=true; s.onload=()=>res(true); s.onerror=()=>res(false); document.head.appendChild(s); });
-  return _gmapsP;
-}
-// โควต้า AI วิเคราะห์สถานที่ — ใช้ก้อนเดียวกับ AI สไตลิสต์หน้าแรก (stylist_consume ต่อลูกค้า)
-let AIQ = null;
-async function refreshAIQ(preset){
-  const h=document.querySelector('#aiqHint'); if(!h) return;
-  if(!LIVE){ h.textContent='โหมดเดโม · ของจริงนับรวมกับโควต้า AI หน้าแรก'; return; }
-  if(preset!=null){ AIQ=preset; }
-  else { try{ AIQ = await window.API.stylistQuota(); }catch(_e){ AIQ=null; } }
-  h.textContent = (AIQ!=null) ? `AI วิเคราะห์สถานที่ · เหลือ ${AIQ} ครั้ง (โควต้าเดียวกับ AI สไตลิสต์หน้าแรก)` : '';
-}
 const AVA = ['#6FB3A6','#C9A86A','#B0857A','#7E8FB0','#A88BB0','#8AA37B'];
-const AGE_TH = { kid:'เด็ก', teen:'วัยรุ่น', adult:'ผู้ใหญ่', senior:'ผู้ใหญ่ขึ้นวัย', pet:'สัตว์เลี้ยง' };
+const AGE_TH = { kid:'เด็ก', teen:'วัยรุ่น', adult:'ผู้ใหญ่', senior:'ผู้สูงวัย', pet:'สัตว์เลี้ยง' };
 const GEN_TH = { female:'หญิง', male:'ชาย', '':'' };
 const SPECIES_TH = { dog:'น้องหมา', cat:'น้องแมว', other:'สัตว์เลี้ยง' };
 const REL_QUICK = ['คุณแม่','คุณพ่อ','ลูกสาว','ลูกชาย','คุณยาย','คุณย่า','คุณตา','คุณปู่','ป้า','น้า','หลาน','เพื่อน'];
 const REL_QUICK_PET = ['น้องหมา','น้องแมว','ลูกตัวน้อย'];
+// ยังไม่มีชุดให้ = ยังไม่ชวนเพิ่ม · เปิดเองเมื่อมีชุดพร้อมเช่า (group_stock)
+let REL_HIDE = ['คุณพ่อ','ลูกสาว','ลูกชาย','คุณตา','คุณปู่'];
+async function applyStock(){
+  const s = await window.API.groupStock(); if(!s) return;
+  if(s.kid){ const o=$('#f_age_kid'); o.hidden=o.disabled=false; }
+  if(s.male){ const o=$('#f_gender_male'); o.hidden=o.disabled=false; }
+  REL_HIDE = [...(s.male?[]:['คุณพ่อ','คุณตา','คุณปู่']), ...(s.kid||s.male?[]:['ลูกชาย']), ...(s.kid?[]:['ลูกสาว'])];
+  const have=['ชุดผู้หญิงไซส์ผู้ใหญ่']; if(s.male) have.push('ชุดผู้ชาย'); if(s.kid) have.push('ชุดเด็ก');
+  $('#stockNote').textContent='ตอนนี้มี'+have.join(' ')+'ค่ะ';
+}
 // เปิดรับสมาชิกสัตว์เลี้ยงเมื่อเจ้าของเปิดสวิตช์ pet_outfits_enabled (dark launch)
 let PET_ON = false;
-
-// ชุดตัวอย่าง (สต็อก) — มี age_band/gender/สี/ฤดูสี
-const STOCK = [
-  {code:'D21',name:'ชุดเดรสลินินโอลด์โรส',age:'adult',gen:'female',hex:'#C98A7A',cn:'โอลด์โรส',season:'autumn',fit:92},
-  {code:'D08',name:'เดรสผ้าไหมสีน้ำตาลทอง',age:'adult',gen:'female',hex:'#B07D4F',cn:'น้ำตาลทอง',season:'autumn',fit:88},
-  {code:'D33',name:'เดรสคอวีสีอิฐ',age:'adult',gen:'female',hex:'#A85B43',cn:'สีอิฐ',season:'autumn',fit:81},
-  {code:'K12',name:'เดรสเด็กระบายสีพีช',age:'kid',gen:'female',hex:'#E6A57E',cn:'พีช',season:'autumn',fit:90},
-  {code:'K05',name:'ชุดกระโปรงเด็กสีครีม',age:'kid',gen:'female',hex:'#E4D5B7',cn:'ครีม',season:'autumn',fit:84},
-  {code:'B07',name:'เสื้อเชิ้ตเด็กชายสีน้ำตาล',age:'kid',gen:'male',hex:'#9C6B45',cn:'น้ำตาล',season:'autumn',fit:86},
-  {code:'M03',name:'สูทผู้ชายโทนเอิร์ธ',age:'adult',gen:'male',hex:'#7A5C3E',cn:'เอิร์ธโทน',season:'autumn',fit:79},
-];
 
 // กลุ่มตัวอย่าง — รวมเคส "คุณยาย" และเคส "ยังไม่มีสมาชิก"
 let ME = { id:'me', name:'พลอย' };
@@ -455,7 +387,7 @@ function mapGroup(g){
     my_role: g.my_role, my_status: g.my_status,
     invited_by_name: g.invited_by_name||null, invited_by_picture: g.invited_by_picture||null,
     members: (g.members||[]).map(m=>({
-      id: m.customer_id, name: m.name||'สมาชิก', rel: m.relation||null, species: m.pet_species||null,
+      id: m.customer_id, name: m.name||'สมาชิก', picture: m.picture||null, rel: m.relation||null, species: m.pet_species||null,
       breed: m.pet_breed||null, color: m.pet_color||null, bday: m.birthday||null, weight: m.pet_weight_kg||m.weight_kg||null,
       role: m.role||'member', age: m.age_band||'adult', gen: m.gender||'',
       managed: !!m.managed, season: m.color_season||null,
@@ -509,8 +441,9 @@ function renderSwitch(){
 }
 
 async function createGroupFlow(){
-  const name = (prompt('ตั้งชื่อกลุ่มใหม่','กลุ่มใหม่')||'').trim();
-  if(name===null) return;
+  const typed = prompt('ตั้งชื่อกลุ่ม','ครอบครัวของเรา');
+  if(typed===null) return;                 // กดยกเลิก = ไม่สร้าง
+  const name = typed.trim();
   if(LIVE){
     try{
       const res = unwrap(await window.API.createGroup(ME, name||'กลุ่มใหม่', 'family'));
@@ -547,7 +480,7 @@ function memberCard(m){
   return `<div class="mcard" style="${m.pend?'opacity:.72':''}">
     ${m.role==='owner'?'<span class="badge">หัวหน้ากลุ่ม</span>':''}
     ${avaHtml(m.picture, m.id, m.name)}
-    <div><div class="mname">${m.name}</div><div class="mrel">${m.rel|| (m.role==='owner'?'ตัวคุณเอง':'สมาชิก')}</div></div>
+    <div><div class="mname">${escHtml(m.name)}</div><div class="mrel">${m.id===ME.id?'ตัวคุณเอง':escHtml(m.rel||'สมาชิก')}</div></div>
     <div class="tags">${tags.join('')}</div>
     ${m.id===ME.id?`<button class="picpriv" onclick="togglePicHide()">${MY_HIDE?'· แสดงรูปฉัน':'· ซ่อนรูปฉันจากกลุ่ม'}</button>`:''}
   </div>`;
@@ -572,7 +505,7 @@ function renderMembers(){
     $('#memberBody').innerHTML=`<div class="empty">
       <div class="ei"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M17 8v6M14 11h6"/></svg></div>
       <h4>ยังไม่มีกลุ่มของคุณ</h4>
-      <p>เริ่มจากสร้างกลุ่มครอบครัวหรือแก๊งเพื่อน แล้วเพิ่มสมาชิก · เราจะช่วยจัดชุดเข้าตีมให้</p>
+      <p>เริ่มจากสร้างกลุ่มครอบครัวหรือแก๊งเพื่อน แล้วเพิ่มสมาชิก · เราจะช่วยเลือกชุดเข้าตีมให้</p>
       <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap">
         <button class="btn sage" onclick="createGroupFlow()">+ สร้างกลุ่มใหม่</button>
       </div></div>`;
@@ -580,7 +513,7 @@ function renderMembers(){
   }
   $('#grpName').textContent=g.name;
   const oth=others(g);
-  $('#grpCap').textContent=`${g.members.length} คน · ${oth.length} สมาชิกที่ผูกไว้`;
+  $('#grpCap').textContent=`${g.members.length} คน`;
   const body=$('#memberBody');
 
   if(oth.length===0){
@@ -588,10 +521,10 @@ function renderMembers(){
     body.innerHTML=`<div class="empty">
       <div class="ei"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M17 8v6M14 11h6"/></svg></div>
       <h4>ยังไม่มีสมาชิกในกลุ่มนี้</h4>
-      <p>เริ่มจากเพิ่มคนในครอบครัว · คุณลูก คุณยาย หรือชวนเพื่อนที่มีแอคเคานต์ LLOOP อยู่แล้ว แล้วเราจะช่วยจัดชุดเข้าตีมให้</p>
+      <p>เริ่มจากเพิ่มคนในครอบครัว · คุณลูก คุณยาย หรือชวนเพื่อนที่มีแอคเคานต์ LLOOP อยู่แล้ว แล้วเราจะช่วยเลือกชุดเข้าตีมให้</p>
       <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap">
-        <button class="btn sage" onclick="openForm()">+ เพิ่มสมาชิก ${PET_ON?'(เด็ก/ผู้สูงวัย/สัตว์เลี้ยง)':'(เด็ก/ผู้สูงวัย)'}</button>
-        <button class="btn ghost" onclick="openInvite()">ชวนเพื่อนด้วยลิงก์/รหัส</button>
+        <button class="btn sage" onclick="openForm()">+ เพิ่มคนที่ไม่มี LINE</button>
+        <button class="btn ghost" onclick="openInvite()">ชวนทาง LINE</button>
       </div></div>`;
   } else {
     body.innerHTML=`<div class="mgrid">${g.members.map(memberCard).join('')}
@@ -602,7 +535,7 @@ function renderMembers(){
 function isPetForm(){ return $('#f_age') && $('#f_age').value === 'pet'; }
 function renderRelQuick(){
   const list = isPetForm() ? REL_QUICK_PET : REL_QUICK;
-  $('#relQuick').innerHTML=list.map(r=>`<button class="${r===selRel?'on':''}" onclick="pickRel('${r}')">${r}</button>`).join('');
+  $('#relQuick').innerHTML=list.filter(r=>!REL_HIDE.includes(r)).map(r=>`<button class="${r===selRel?'on':''}" onclick="pickRel('${r}')">${r}</button>`).join('');
 }
 // เลือก "สัตว์เลี้ยง" → สลับไปช่องวัดตัวของน้อง (รอบอก/รอบคอ/ยาวหลัง/น้ำหนัก)
 const BREEDS = {
@@ -618,7 +551,7 @@ window.onAgeChange = function(){
   if (pet) fillBreeds();
   $('#fld_gender').hidden = pet; $('#fld_species').hidden = !pet;
   $('#petnote').hidden = !pet;
-  $('#f_name').placeholder = pet ? 'เช่น น้องมอคค่า' : 'เช่น น้องเป่าเปา';
+  $('#f_name').placeholder = pet ? 'เช่น น้องมอคค่า' : 'เช่น คุณยาย';
   $('#f_species').onchange = fillBreeds;
   selRel = null; renderRelQuick();
 };
@@ -647,7 +580,8 @@ function bindForm(){
     };
     if(LIVE){
       try{
-        unwrap(await window.API.addManagedProfile(ME, g.id, profile));
+        const ar=unwrap(await window.API.addManagedProfile(ME, g.id, profile));
+        if(ar && ar.error) throw { message:friendlyErr(ar.error) };
         await reloadGroups();
         $('#form').classList.remove('show'); $('#f_name').value=''; selRel=null;
         render();
@@ -664,226 +598,6 @@ function bindForm(){
     }
   };
 }
-
-// ===== theme styling (เลียนแบบ group_theme_suggest) =====
-// เลือก best-match สำหรับสมาชิก โดยให้เกียรติโหมดโทนสี:
-//  - season mode → on_theme = สีฤดูตรงกับ season ที่เลือก
-//  - venue/palette mode → on_theme = สีใกล้พาเลต, เรียงตามระยะสีที่ใกล้ที่สุด
-function suggestFor(m, occ, mode){
-  const cand = STOCK
-    .filter(s => (s.age===m.age || s.age==='all') && (!m.gen || s.gen===m.gen || s.gen==='unisex'));
-  if(mode && mode.palette && mode.palette.length){
-    // จับคู่ด้วยระยะสี (RGB euclidean) · ยิ่งใกล้พาเลต ยิ่ง on-theme
-    return cand
-      .map(s => { const d=nearestDist(s.hex, mode.palette); return {...s, dist:d, on:d<=70}; })
-      .sort((a,b)=> (a.dist-b.dist) || (b.fit-a.fit))
-      .slice(0,3);
-  }
-  const season = (mode && mode.season) || groupSeason();
-  return cand
-    .map(s => ({...s, on: s.season===season}))
-    .sort((a,b)=> (b.on-a.on) || (b.fit-a.fit))
-    .slice(0,3);
-}
-function groupSeason(){
-  const g=curGroup(); if(!g) return 'autumn';
-  const c={}; (g.members||[]).forEach(m=>{ if(m.season) c[m.season]=(c[m.season]||0)+1; });
-  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'autumn';
-}
-
-// ===== hex distance (RGB euclidean) สำหรับจับคู่สีกับพาเลต =====
-function hexToRgb(h){
-  const s=String(h||'').replace('#','');
-  if(s.length!==6) return null;
-  return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
-}
-function rgbDist(a,b){ if(!a||!b) return 1e9; return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2); }
-function nearestDist(hex, palette){
-  const c=hexToRgb(hex); if(!c) return 1e9;
-  return (palette||[]).reduce((min,p)=>Math.min(min, rgbDist(c, hexToRgb(p))), 1e9);
-}
-
-const SEASON_TH = {autumn:'ออทัม',winter:'วินเทอร์',spring:'สปริง',summer:'ซัมเมอร์'};
-
-// ===== โหมดโทนสี → opts สำหรับ groupThemeSuggest + mock =====
-// คืน { mode:'auto'|'season'|'venue', season?, palette?, label, swatches[] }
-function resolveThemeMode(){
-  if(THEMESRC.mode==='season'){
-    // เฉดสีที่เลือกเองมาก่อน (ถ้ามี) → ใช้เป็น palette; ไม่งั้นใช้ฤดู
-    if(THEMESRC.shades && THEMESRC.shades.length){
-      const sh=THEMESRC.shades.slice();
-      return { mode:'season', palette:sh, label:'เฉดที่เลือก', swatches:sh };
-    }
-    if(THEMESRC.season){
-      const sw=SEASON_PALETTE[THEMESRC.season]||[PALETTE[THEMESRC.season]];
-      return { mode:'season', season:THEMESRC.season, label:'โทนที่เลือก · '+(SEASON_TH[THEMESRC.season]||THEMESRC.season), swatches:sw };
-    }
-  }
-  if(THEMESRC.mode==='venue' && THEMESRC.venue.trim()){
-    const palette=venuePaletteMock(THEMESRC.venue);
-    return { mode:'venue', palette, label:'พาเลตจากสถานที่: '+THEMESRC.venue.trim(), swatches:palette };
-  }
-  return { mode:'auto', label:null, swatches:null };
-}
-// mock: คีย์เวิร์ดสถานที่ → พาเลต (ของจริงเรียก API.stylist)
-function venuePaletteMock(venue){
-  const q=(venue||'').toLowerCase();
-  const hit=VENUE_PALETTES.find(v=>v.keys.some(k=>q.includes(k.toLowerCase())));
-  return (hit && hit.palette) || NEUTRAL_PALETTE.slice();
-}
-
-// คำนวณ picks (mock) → รูปกลางที่ใช้ render (mode มาจาก resolveThemeMode)
-function mockThemeMembers(g, occ, mode){
-  return g.members.map(m=>{
-    const picks=suggestFor(m,occ,mode).map(p=>({ code:p.code, name:p.name, color_name:p.cn, color_hex:p.hex, on_theme:p.on, fit:p.fit }));
-    return { name:m.name, rel:m.rel, role:m.role, age_band:m.age, id:m.id, picks, needs_sourcing:picks.length===0 };
-  });
-}
-
-// วาดผล theme จากรูปกลาง {season, members:[{name,rel,role,age_band,id,picks:[{code,name,color_name,color_hex,on_theme,fit}],needs_sourcing}]}
-function paintTheme(g, season, members, modeInfo){
-  const box=$('#themeResult');
-  let html='';
-  // chip โทนที่เลือก + จุดสีจากพาเลต/ฤดู (เมื่อผู้ใช้กำหนดเอง)
-  if(modeInfo && modeInfo.label){
-    const dots=(modeInfo.swatches||[]).map(h=>`<span class="pdot" style="background:${h}"></span>`).join('');
-    html+=`<div class="palette">${dots}${escHtml(modeInfo.label)}</div> `;
-  }
-  html+=`<div class="palette"><span class="pdot" style="background:${PALETTE[season]||'#B07D4F'}"></span>พาเลตตีมร่วม · โทน${SEASON_TH[season]||season}</div>`;
-  members.forEach(m=>{
-    const ageTh = AGE_TH[m.age_band]||m.age_band||'';
-    html+=`<div class="look"><div class="lhead">
-      ${avaHtml(m.picture, m.id||m.name, m.name)}
-      <div><div class="lname">${escHtml(m.name)}</div><div class="lrel">${escHtml(m.rel||(m.role==='owner'?'ตัวคุณเอง':'สมาชิก'))}${ageTh?(' · '+ageTh):''}</div></div></div>`;
-    const picks = m.picks||[];
-    if(m.needs_sourcing || picks.length===0){
-      html+=`<div class="sourcing"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
-        ยังไม่มีชุด${ageTh}ที่ว่างในวันนี้ · ทีมจะช่วย <b>จัดหาเพิ่ม (sourcing)</b> ให้เข้าตีมเดียวกัน</div>`;
-    } else {
-      html+=`<div class="picks">${picks.map(p=>`<div class="pick">
-        <div class="swatch" style="background:${p.color_hex||'#E7E2DA'}">
-          ${p.on_theme?'<span class="ontheme">เข้าตีม</span>':'<span></span>'}
-          ${(p.fit!=null)?`<span class="fitpill">พอดี ${p.fit}%</span>`:'<span></span>'}</div>
-        <div class="pmeta"><div class="pn">${escHtml(p.name||'')}</div><div class="pc">${escHtml(p.color_name||'')}${p.code?(' · '+escHtml(p.code)):''}</div></div>
-      </div>`).join('')}</div>`;
-    }
-    html+=`</div>`;
-  });
-  const checkoutHref = LIVE && g && g.id ? `group-checkout.html?group=${encodeURIComponent(g.id)}` : null;
-  html+=`<div style="margin-top:14px">`;
-  if(checkoutHref){
-    html+=`<a class="btn" style="display:inline-block;text-decoration:none" href="${checkoutHref}">เช่าทั้งกลุ่มเข้าตีม →</a>`;
-  } else {
-    html+=`<button class="btn" onclick="alert('ตัวอย่าง: จองทั้งกลุ่มในออเดอร์เดียว ส่งพร้อมกัน บิลรวมที่ผู้จ่าย')">เช่าทั้งกลุ่มเข้าตีม →</button>`;
-  }
-  html+=`</div>`;
-  box.innerHTML=html;
-}
-
-async function renderTheme(show){
-  const box=$('#themeResult'); if(!show){box.innerHTML='';return;}
-  const g=curGroup(), occ=$('#t_occ').value;
-  if(!g || others(g).length===0){
-    box.innerHTML=`<div class="empty" style="padding:24px"><h4>ยังจัดตีมไม่ได้</h4><p>ต้องมีสมาชิกอย่างน้อย 1 คนก่อน ถึงจะให้สไตลิสต์จัดชุดเข้าตีมให้ทั้งกลุ่มได้</p></div>`;
-    return;
-  }
-  const modeInfo=resolveThemeMode();
-  if(LIVE){
-    box.innerHTML=`<div class="empty" style="padding:24px"><p>กำลังให้สไตลิสต์จัดชุด…</p></div>`;
-    const fromStr=$('#t_date').value||new Date().toISOString().slice(0,10);
-    try{
-      // สร้าง opts ตามโหมด: season → ส่ง season, venue → เรียก AI stylist เอาพาเลต
-      const opts={}; let photoTip='';
-      if(modeInfo.mode==='season'){
-        // เฉดสีเลือกเอง → ส่ง palette (backend จับสีใกล้สุด); ไม่งั้นส่ง season
-        if(THEMESRC.shades && THEMESRC.shades.length){ opts.palette=THEMESRC.shades.slice(); }
-        else if(THEMESRC.season){ opts.season=THEMESRC.season; }
-      }
-      else if(modeInfo.mode==='venue'){
-        const st=await window.API.stylist({ venue: THEMESRC.venue.trim(), place: THEMESRC.place||null, occasion: occ }, 'th');
-        if(st && st.error==='no_quota'){
-          refreshAIQ(0);
-          box.innerHTML=`<div class="phototip" style="background:#FBF3E9;border-color:var(--gold);color:#8a6d2f"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>โควต้า AI วิเคราะห์สถานที่หมดแล้ว (รวมกับ AI สไตลิสต์หน้าแรก) · เลือก “เลือกโทนเอง / เฉดสี” แทนได้เลยนะคะ</span></div>`;
-          return;
-        }
-        if(st && typeof st.remaining==='number'){ refreshAIQ(st.remaining); }
-        const cols=(st && st.recommended_colors)||[];
-        const palette=cols.map(c=>c.hex).filter(Boolean);
-        if(palette.length){ opts.palette=palette; modeInfo.swatches=palette; }
-        photoTip=(st && (st.photo_tip || st.aesthetics))||'';
-      }
-      const data=unwrap(await window.API.groupThemeSuggest(g.id, ME, occ, fromStr, fromStr, opts));
-      if(!data){ box.innerHTML=`<div class="empty" style="padding:24px"><p>ยังจัดชุดให้ไม่ได้ตอนนี้ ลองใหม่อีกครั้งนะคะ</p></div>`; return; }
-      paintTheme(g, data.season||modeInfo.season||groupSeason(), data.members||[], modeInfo);
-      if(photoTip){ box.insertAdjacentHTML('afterbegin',
-        `<div class="phototip"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M9 6l1.5-2h3L15 6"/></svg><span>ถ่ายรูปสวยที่นี่ · ${escHtml(photoTip)}</span></div>`); }
-    }catch(e){
-      box.innerHTML=`<div class="empty" style="padding:24px"><h4>จัดชุดไม่สำเร็จ</h4><p>${escHtml(e.message||'ลองใหม่อีกครั้ง')}</p></div>`;
-    }
-  } else {
-    // mock: ฤดูพื้นหลังของพาเลตร่วม = ฤดูที่เลือก (season) หรือ groupSeason (auto/venue/เฉดสีเอง)
-    const baseSeason=(modeInfo.mode==='season' && modeInfo.season)?modeInfo.season:groupSeason();
-    paintTheme(g, baseSeason, mockThemeMembers(g, occ, modeInfo), modeInfo);
-    if(modeInfo.mode==='venue' && THEMESRC.venue.trim()){
-      box.insertAdjacentHTML('afterbegin',
-        `<div class="phototip"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M9 6l1.5-2h3L15 6"/></svg><span>ถ่ายรูปสวยที่นี่ · โทนสีกลมกลืนกับ${escHtml(THEMESRC.venue.trim())} ขึ้นกล้องสวยทั้งกลุ่ม</span></div>`); }
-  }
-}
-
-// ===== theme-color source selector UI =====
-const SRC_MODES=[
-  { id:'auto', label:'ให้ระบบเลือกให้' },
-  { id:'season', label:'เลือกโทนเอง' },
-  { id:'venue', label:'ตามสถานที่' },
-];
-function renderThemeSrc(){
-  const row=$('#srcRow'); if(!row) return;
-  row.innerHTML=SRC_MODES.map(s=>`<button class="srcpill${THEMESRC.mode===s.id?' on':''}" onclick="setThemeMode('${s.id}')">${s.label}</button>`).join('');
-  const extra=$('#srcExtra');
-  if(THEMESRC.mode==='season'){
-    const seasonRow=`<div class="seasonrow">${SEASONS.map(s=>{
-      const dot=SEASON_PALETTE[s]?SEASON_PALETTE[s][0]:(PALETTE[s]||'#B07D4F');
-      return `<button class="seasonchip${THEMESRC.season===s?' on':''}" onclick="setThemeSeason('${s}')"><span class="sd" style="background:${dot}"></span>${SEASON_TH[s]||s}</button>`;
-    }).join('')}</div>`;
-    const sel=new Set(THEMESRC.shades||[]);
-    const ck='<span class="ck"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></span>';
-    const shadeGrid=`<div class="shadehead">เฉดสีของตีม · เลือกได้หลายสี</div>
-      <div class="shadegrid">${SHADES.map(([nm,hex])=>
-        `<span class="shadesw${sel.has(hex)?' on':''}" style="background:${hex}" title="${nm}" onclick="toggleThemeShade('${hex}')">${ck}</span>`
-      ).join('')}</div>`;
-    extra.innerHTML=seasonRow+shadeGrid;
-  } else if(THEMESRC.mode==='venue'){
-    extra.innerHTML=`<div class="venuebox"><input id="t_venue" placeholder="เช่น ริมทะเล, งานวัด, โรงแรมหรู" value="${escHtml(THEMESRC.venue)}"><div class="venuehint">พิมพ์แล้วเลือกสถานที่จริงจาก Google</div><div class="venuehint" id="aiqHint"></div></div>`;
-    refreshAIQ();
-    const inp=$('#t_venue');
-    if(inp){
-      inp.oninput=e=>{ THEMESRC.venue=e.target.value; if(THEMESRC.place && THEMESRC.place.name!==e.target.value) THEMESRC.place=null; };
-      // ต่อ Google Places Autocomplete (ถ้าโหลดได้) · ไม่ได้ก็ใช้ free-text + mock เดิม
-      loadGooglePlaces().then(ok=>{
-        if(!ok || !inp || inp._acDone) return;
-        try{
-          const ac=new google.maps.places.Autocomplete(inp, { fields:['name','types','price_level','geometry'], types:['establishment'] });
-          ac.addListener('place_changed', ()=>{ const p=ac.getPlace();
-            THEMESRC.place = { name:p.name, types:p.types||[], price_level:p.price_level,
-              lat:p.geometry&&p.geometry.location&&p.geometry.location.lat(), lng:p.geometry&&p.geometry.location&&p.geometry.location.lng() };
-            THEMESRC.venue = p.name || inp.value; });
-          inp._acDone=true;
-        }catch(_e){}
-      });
-    }
-  } else {
-    extra.innerHTML='';
-  }
-}
-window.setThemeMode=id=>{ THEMESRC.mode=id; if(id!=='season'){ THEMESRC.season=null; THEMESRC.shades=[]; } renderThemeSrc(); };
-window.setThemeSeason=s=>{ THEMESRC.season=s; THEMESRC.shades=[]; renderThemeSrc(); };
-// เลือกเฉดสีเอง (toggle, หลายสี) → เคลียร์ฤดูที่เลือกไว้
-window.toggleThemeShade=hex=>{
-  const arr=THEMESRC.shades||(THEMESRC.shades=[]);
-  const i=arr.indexOf(hex);
-  if(i>=0) arr.splice(i,1); else { arr.push(hex); THEMESRC.season=null; }
-  renderThemeSrc();
-};
 
 // ===== คำเชิญรอตอบรับ =====
 function renderInvites(){
@@ -905,7 +619,8 @@ window.respondInvite=async (gid,ok)=>{
   const iv=INVITES.find(x=>x.group_id===gid);
   if(LIVE){
     try{
-      unwrap(await window.API.groupRespond(gid, ME, ok));
+      const rr=unwrap(await window.API.groupRespond(gid, ME, ok));
+      if(rr && rr.error){ toast(friendlyErr(rr.error)); return; }
       await reloadGroups();
       if(ok) active=gid;
       render();
@@ -967,9 +682,9 @@ function bindInvite(){
             type:'bubble',
             body:{ type:'box', layout:'vertical', spacing:'sm', contents:[
               { type:'text', text:'LLOOP', weight:'bold', size:'lg', color:'#1A1A1A' },
-              { type:'text', text:'ชวนเข้ากลุ่ม · จัดชุดเข้าตีม', size:'xs', color:'#8C8B86' },
+              { type:'text', text:'ชวนเข้ากลุ่ม · เลือกชุดเข้าตีม', size:'xs', color:'#8C8B86' },
               { type:'text', text:gname, weight:'bold', size:'xl', wrap:true, color:'#1A1A1A', margin:'md' },
-              { type:'text', text:'มาจัดชุดเข้าตีมเดียวกัน แล้วเช่าพร้อมกันในออเดอร์เดียว', size:'sm', color:'#8C8B86', wrap:true }
+              { type:'text', text:'มาเลือกชุดเข้าตีมเดียวกัน แล้วเช่าพร้อมกันในออเดอร์เดียว', size:'sm', color:'#8C8B86', wrap:true }
             ]},
             footer:{ type:'box', layout:'vertical', contents:[
               { type:'button', style:'primary', color:'#6FB3A6',
@@ -1016,11 +731,17 @@ function friendlyErr(code){
     not_owner:'เฉพาะหัวหน้ากลุ่มเท่านั้น', already_member:'เพื่อนอยู่ในกลุ่มนี้แล้วค่ะ',
     too_many_pending:'กลุ่มนี้มีคำเชิญค้างเยอะแล้ว รอเพื่อนตอบรับก่อนนะคะ',
     rate_limited:'ชวนถี่ไปหน่อย พักสักครู่แล้วลองใหม่ค่ะ',
-    self:'ชวนตัวเองไม่ได้นะคะ', expired:'ลิงก์หมดอายุแล้ว' };
+    self:'ชวนตัวเองไม่ได้นะคะ', rent_paused:'ยังเข้ากลุ่มไม่ได้ตอนนี้ ทักเราใน LINE ได้เลยค่ะ', link_expired:'ลิงก์หมดอายุแล้ว ขอลิงก์ใหม่นะคะ', bad_token:'ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่นะคะ', expired:'ลิงก์หมดอายุแล้ว' };
   return m[code]||code;
 }
 
-function render(){ renderInvites(); renderSwitch(); renderMembers(); renderThemeSrc(); renderTheme(false); }
+function render(){ renderInvites(); renderSwitch(); renderMembers(); renderGo(); }
+// ปุ่มเลือกชุด: ขึ้นเมื่อมีคนในกลุ่มตอบรับแล้วอย่างน้อย 2 คน
+function renderGo(){
+  const g=curGroup(), ok=!!g && g.members.filter(m=>!m.pend).length>1;
+  $('#goSec').hidden=!ok;
+  if(ok) $('#goDress').href='group-checkout.html?group='+encodeURIComponent(g.id);
+}
 
 // อ่าน ?join=<token> จาก URL หรือ liff.state → ถ้ามีและ LIVE ให้เข้ากลุ่มแล้วล้าง URL
 function readJoinToken(){
@@ -1051,9 +772,6 @@ function cleanJoinFromUrl(){
 })();
 
 document.addEventListener('DOMContentLoaded',async ()=>{
-  $('#t_date').value=new Date(Date.now()+7*864e5).toISOString().slice(0,10);
-  $('#t_date').min=window.API.shipDates('').near;   // เร็วกว่านี้พัสดุส่งไม่ทัน
-  $('#suggestBtn').onclick=()=>renderTheme(true);
   bindForm(); bindInvite();
 
   // สวิตช์ "ชุดสัตว์เลี้ยง" (เจ้าของเปิดที่หน้าตั้งค่า) · ปิดอยู่ = ไม่เห็นตัวเลือกนี้เลย
@@ -1081,10 +799,13 @@ document.addEventListener('DOMContentLoaded',async ()=>{
       try{
         const r=unwrap(await window.API.joinGroup(token, ME));
         cleanJoinFromUrl();
+        if(r && r.error) throw { message:r.error };
         if(r && r.group_id) active=r.group_id;
         if(r && r.group_name) setTimeout(()=>alert('เข้าร่วม “'+r.group_name+'” แล้ว'),60);
       }catch(e){ cleanJoinFromUrl(); toast('เข้าร่วมกลุ่มไม่สำเร็จ: '+friendlyErr(e.message||e)); }
     }
+    $('.demo').hidden=true;
+    applyStock();
     try{ await reloadGroups(); }
     catch(e){ console.warn('reloadGroups failed:', e); LIVE=false; }
   }

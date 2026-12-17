@@ -82,6 +82,12 @@
   .ontheme{font-size:9px;background:rgba(255,255,255,.85);color:#5a4a1f;padding:2px 6px;border-radius:10px;letter-spacing:.5px}
   .fitpill{font-size:9px;background:rgba(0,0,0,.55);color:#fff;padding:2px 6px;border-radius:10px}
   .pmeta{padding:8px 9px}
+  .pph{position:relative;aspect-ratio:3/4;overflow:hidden}
+  .pph img{width:100%;height:100%;object-fit:cover;display:block}
+  .pph .ontheme{position:absolute;right:6px;bottom:6px;font-size:11px}
+  .pmeta .pr{font-size:13px;font-weight:600;margin-top:2px}
+  .ptaken{font-size:11px;color:var(--muted)}
+  .pick.taken{opacity:.45;cursor:default}
   .pmeta .pn{font-size:12.5px;font-weight:500;line-height:1.3}
   .pmeta .pc{font-size:11px;color:var(--muted)}
   .sourcing{background:#FBF3E9;border:1px dashed var(--gold);border-radius:10px;padding:13px;font-size:12.5px;color:#8a6d2f;display:flex;gap:9px;align-items:center;text-align:left;line-height:1.5}
@@ -212,7 +218,7 @@
   <div class="hero">
     <div class="eyebrow">group booking</div>
     <h1 class="htitle">จองชุดทั้งกลุ่ม</h1>
-    <p class="hsub">เลือกชุดเข้าตีมแล้วจองพร้อมกันในออเดอร์เดียว บิลรวมที่หัวหน้ากลุ่มค่ะ</p>
+    <p class="hsub">เลือกชุดให้ทุกคน แล้วจองพร้อมกันได้เลยค่ะ</p>
   </div>
 
   <!-- step indicator -->
@@ -247,7 +253,7 @@
       <div class="tslabel">โทนสีของตีม</div>
       <div class="tsmodes">
         <button class="tsmode" id="tsm-auto" onclick="setThemeSrc('auto')"><b>ให้ระบบเลือกให้</b><span>คัดจาก personal color ของกลุ่ม</span></button>
-        <button class="tsmode" id="tsm-season" onclick="setThemeSrc('season')"><b>เลือกโทนเอง</b><span>เลือกฤดูที่ใช่ของกลุ่ม</span></button>
+        <button class="tsmode" id="tsm-season" onclick="setThemeSrc('season')"><b>เลือกโทนเอง</b><span>เลือกสีที่ชอบได้หลายสี</span></button>
         <button class="tsmode" id="tsm-venue" onclick="setThemeSrc('venue')"><b>ตามสถานที่</b><span>AI แนะนำสีจากบรรยากาศงาน</span></button>
       </div>
       <div class="tsdetail" id="tsDetail"></div>
@@ -266,7 +272,7 @@
   <!-- STEP 3 / result -->
   <div class="sec hide" id="resultSec"><div id="resultBody"></div></div>
 
-  <div class="demo">หน้าตัวอย่างการจองกลุ่ม</div>
+  <div class="demo"></div>
 </div>
 
 <!-- sticky summary -->
@@ -283,7 +289,7 @@
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=73"></script>
+<script src="api.js?v=74"></script>
 <script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
@@ -292,9 +298,10 @@
 // ============================================================
 const $ = s => document.querySelector(s);
 const AVA = ['#6FB3A6','#C9A86A','#B0857A','#7E8FB0','#A88BB0','#8AA37B'];
-const AGE_TH = { kid:'เด็ก', teen:'วัยรุ่น', adult:'ผู้ใหญ่', senior:'ผู้ใหญ่ขึ้นวัย' };
+const AGE_TH = { kid:'เด็ก', teen:'วัยรุ่น', adult:'ผู้ใหญ่', senior:'ผู้สูงวัย' };
 const SEASON_TH = { autumn:'ออทัม', winter:'วินเทอร์', spring:'สปริง', summer:'ซัมเมอร์' };
 const SEASON_HEX = { autumn:'#B07D4F', winter:'#3B4A6B', spring:'#E6A57E', summer:'#9AA7B0' };
+const SEASON_SHADES = { autumn:['#B07D4F','#A85B43','#C98A7A','#7A5C3E'], winter:['#3B4A6B','#2E3A52','#5A6B86','#8E9AB0'], spring:['#E6A57E','#E4C07E','#F0D9A8','#C98A7A'], summer:['#9AA7B0','#7E97A8','#A8C0C4','#D8E0DF'] };
 const SEASON_ORDER = ['autumn','winter','spring','summer'];
 // เฉดสีของตีม (เลือกได้หลายสี) — ต้องตรงกับ family.html ทุกประการ
 const SHADES = [
@@ -351,8 +358,7 @@ let PAYMODE = 'host';      // 'host' = หัวหน้าจ่ายรว�
 // แหล่งที่มาของโทนสีตีม: auto = ระบบเลือก · season = เลือกฤดูเอง · venue = ตามสถานที่ (AI แนะนำสี)
 let THEMESRC = { mode:'auto', season:null, shades:[], venue:'', place:null };
 
-// ขั้นบันไดส่วนลดแพคเกจครอบครัว (ตรงกับดีฟอลต์ใน group_discount_pct ฝั่ง DB)
-const DISC_TIERS = [{min:2,pct:5},{min:3,pct:10},{min:4,pct:15}];
+let DISC_TIERS = [];          // ค่าจริงมาจาก group_stock ตอนเข้าหน้า · อ่านไม่ได้ = ไม่โชว์ตัวเลขก่อนจอง
 function discPct(n){ let p=0; DISC_TIERS.forEach(t=>{ if(n>=t.min && t.pct>p) p=t.pct; }); return p; }
 // กล่องส่งแยกที่ถูกใช้อยู่ (เรียงเลข)
 function usedBoxes(){ return [...new Set(Object.entries(SHIP).filter(([w,s])=>SEL[w]&&s&&s.separate).map(([w,s])=>s.box||1))].sort((a,b)=>a-b); }
@@ -366,7 +372,7 @@ const MOCK_GROUP = {
   group_id:'g1', name:'ครอบครัวของฉัน', kind:'family', my_role:'owner', my_status:'active',
   members:[
     {customer_id:'me', name:'พลอย',        relation:null,      role:'owner',  status:'active', age_band:'adult',  gender:'female', managed:false, season:'autumn'},
-    {customer_id:'c1', name:'น้องเป่าเปา',  relation:'ลูกสาว',  role:'member', status:'active', age_band:'kid',    gender:'female', managed:true,  season:'autumn'},
+    {customer_id:'c1', name:'น้องพิม',     relation:'น้องสาว', role:'member', status:'active', age_band:'adult',  gender:'female', managed:false,  season:'autumn'},
     {customer_id:'c2', name:'คุณยายสมร',    relation:'คุณยาย',  role:'member', status:'active', age_band:'senior', gender:'female', managed:true,  season:'autumn'},
   ]
 };
@@ -385,7 +391,7 @@ function mockSuggestFor(m, season, palette){
   if(palette && palette.length){
     const THRESH = 90; // ใกล้พอจะถือว่า "เข้าตีม"
     return pool
-      .map(s => ({ code:s.code, name:s.name, color_name:s.cn, color_hex:s.hex,
+      .map(s => ({ code:s.code, name:s.name, rate:s.rate, color_name:s.cn, color_hex:s.hex,
                    _d:nearestDist(s.hex, palette), fit:s.fit }))
       .map(p => ({ ...p, on_theme: p._d<=THRESH }))
       .sort((a,b)=> (a._d-b._d) || (b.fit-a.fit))
@@ -393,7 +399,7 @@ function mockSuggestFor(m, season, palette){
       .map(({_d, ...p})=>p);
   }
   return pool
-    .map(s => ({ code:s.code, name:s.name, color_name:s.cn, color_hex:s.hex, on_theme:s.season===season, fit:s.fit }))
+    .map(s => ({ code:s.code, name:s.name, rate:s.rate, color_name:s.cn, color_hex:s.hex, on_theme:s.season===season, fit:s.fit }))
     .sort((a,b)=> (b.on_theme-a.on_theme) || (b.fit-a.fit))
     .slice(0,3);
 }
@@ -403,11 +409,11 @@ function mockTheme(opts){
   const season = o.season || 'autumn';
   const palette = (o.palette && o.palette.length) ? o.palette : null;
   const occ = $('#t_occ').value;
-  return { season, mode:o.mode||'auto', palette: palette || (SEASON_HEX[season]?[SEASON_HEX[season]]:null),
+  return { season, mode:o.mode||'auto', palette,
     venue:o.venue||'', occasion:occ,
     members: MOCK_GROUP.members.map(m=>{
       const picks = mockSuggestFor(m, season, palette);
-      return { customer_id:m.customer_id, name:m.name, relation:m.relation, age_band:m.age_band, gender:m.gender,
+      return { customer_id:m.customer_id, name:m.name, relation:m.relation, age_band:m.age_band, gender:m.gender, pays_by:m.managed?'me':null,
                picks, needs_sourcing: picks.length===0 };
     })};
 }
@@ -497,6 +503,7 @@ async function boot(){
     $('.demo').innerHTML = 'โหมดตัวอย่าง · เข้าผ่าน LINE เพื่อจองจริง';
   }
 
+  if(LIVE){ const st = await window.API.groupStock(); DISC_TIERS = (st && st.tiers) || []; } else DISC_TIERS=[{min:2,pct:5}];
   // กลุ่มไม่มีสมาชิกอื่น
   const active = (GROUP.members||[]).filter(m => (m.status||'active')==='active');
   if(active.length<2){
@@ -597,8 +604,7 @@ function renderThemeSrc(){
 function renderHeader(){
   $('#grpName').textContent = GROUP.name || 'กลุ่มของฉัน';
   const active = (GROUP.members||[]).filter(m=>(m.status||'active')==='active');
-  const role = GROUP.my_role==='owner' ? 'คุณเป็นหัวหน้ากลุ่ม (เป็นผู้ชำระ)' : 'หัวหน้ากลุ่มจะเป็นผู้ชำระ';
-  $('#grpCap').textContent = `${active.length} คน · ${role}`;
+  $('#grpCap').textContent = `${active.length} คน`;
 }
 
 function setStep(n){
@@ -640,7 +646,7 @@ async function onSuggest(){
     let venuePhotoTip = '';
     if(mode==='season' && (THEMESRC.shades?.length || THEMESRC.season)){
       // เฉดที่เลือกเองมาก่อน (nearest-hex) ; ถ้าไม่มีค่อยใช้ฤดู
-      opts = THEMESRC.shades?.length ? { palette: THEMESRC.shades.slice() } : { season: THEMESRC.season };
+      opts = THEMESRC.shades?.length ? { palette: THEMESRC.shades.slice() } : { season: THEMESRC.season, palette: SEASON_SHADES[THEMESRC.season] };
     } else if(mode==='venue'){
       // ดึงพาเลตสีจากสถานที่ก่อน (LIVE: AI stylist · MOCK: แมปคีย์เวิร์ดในไฟล์นี้)
       let palette = [];
@@ -723,10 +729,10 @@ function renderAssign(){
   }
 
   let html = `<div class="paymode">
-      <button class="pm ${PAYMODE==='host'?'on':''}" onclick="setPayMode('host')"><b>หัวหน้ากลุ่มจ่ายรวม</b><span>บิลเดียว ส่งรวม/แยกได้</span></button>
-      <button class="pm ${PAYMODE==='split'?'on':''}" onclick="setPayMode('split')"><b>ต่างคนต่างจ่าย</b><span>เพื่อนจ่ายเอง · ส่งที่ตัวเอง</span></button>
+      <button class="pm ${PAYMODE==='host'?'on':''}" onclick="setPayMode('host')"><b>ฉันจ่ายทั้งหมด</b><span>บิลเดียว ส่งรวมหรือแยกบ้านได้</span></button>
+      <button class="pm ${PAYMODE==='split'?'on':''}" onclick="setPayMode('split')"><b>ต่างคนต่างจ่าย</b><span>แยกบิล ส่งบ้านใครบ้านมัน</span></button>
     </div>
-    ${themeChip(season)}
+    ${THEME.palette&&THEME.palette.length?themeChip(season):''}
     ${(THEME&&THEME.photo_tip)?`<div class="phototip"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="M9 6l1.5-2h3L15 6"/></svg><span>ถ่ายรูปสวยที่นี่ · ${esc(THEME.photo_tip)}</span></div>`:''}`;
   mems.forEach(m=>{
     const id = m.customer_id;
@@ -740,22 +746,22 @@ function renderAssign(){
     const picks = m.picks || [];
     if(m.needs_sourcing || picks.length===0){
       html += `<div class="sourcing"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>
-        ยังไม่มีชุด${AGE_TH[m.age_band]||''}ที่ว่างในวันนี้ · ทีมจะช่วย <b>จัดหาเพิ่ม</b>ให้เข้าตีมเดียวกัน (ไม่รวมในออเดอร์นี้)</div>`;
+        <span>${whyText(m)}</span></div>`;
     } else {
       html += `<div class="picks">${picks.map(p=>`
         <div class="pick" data-w="${esc(id)}" data-code="${esc(p.code)}" onclick="pickOne('${esc(id)}','${esc(p.code)}')">
-          <div class="swatch" style="background:${esc(p.color_hex||'#E7E2DA')}">
-            ${p.on_theme?'<span class="ontheme">เข้าตีม</span>':'<span></span>'}
-            ${p.fit!=null?`<span class="fitpill">พอดี ${p.fit}%</span>`:'<span></span>'}
+          <div class="pph" style="background-color:${esc(p.color_hex||'#E7E2DA')}">
+            ${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+            <span class="ontheme" ${p.on_theme?'':'hidden'}>เข้าตีม</span>
           </div>
-          <div class="pmeta"><div class="pn">${esc(p.name)}</div><div class="pc">${esc(p.color_name||'')}${p.color_name?' · ':''}${esc(p.code)}</div></div>
+          <div class="pmeta"><div class="pn">${esc(p.name)}</div>${p.rate?`<div class="pr">${baht(p.rate)}</div>`:''}<div class="pc">${p.fit>=85?'พอดีตัว':esc(p.color_name||'')}</div><div class="ptaken"></div></div>
         </div>`).join('')}</div>`;
       // วิธีส่งของชุดนี้ (โผล่เมื่อเลือกชุดแล้ว)
       const sp = SHIP[id] || {};
       if(PAYMODE==='split'){
         html += `<div class="shipctl" id="ship-${esc(id)}">
           <div class="selfnote"><svg viewBox="0 0 24 24"><path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
-            ส่งไปที่อยู่ของ <b>${esc(m.name)}</b> · ${esc(m.name)} จ่ายเอง</div>
+            ${payNote(m)}</div>
         </div>`;
       } else {
         html += `<div class="shipctl" id="ship-${esc(id)}">
@@ -763,7 +769,7 @@ function renderAssign(){
             <div class="shipopt ${sp.separate?'':'on'}" id="shopt0-${esc(id)}" onclick="setShip('${esc(id)}',false)">
               <span class="dot"></span><span><b>ส่งรวมกล่องหลัก</b><span>ไปพร้อมชุดอื่น ประหยัดค่าส่ง</span></span></div>
             <div class="shipopt ${sp.separate?'on':''}" id="shopt1-${esc(id)}" onclick="setShip('${esc(id)}',true)">
-              <span class="dot"></span><span><b>ส่งแยก</b><span>เลือกกล่อง/ที่อยู่ปลายทางได้</span></span></div>
+              <span class="dot"></span><span><b>ส่งแยก</b><span>ส่งไปอีกบ้าน</span></span></div>
           </div>
           <div class="boxsel" id="boxsel-${esc(id)}"></div>
         </div>`;
@@ -777,7 +783,35 @@ function renderAssign(){
   refreshSummary();
 }
 
+const memOf = id => ((THEME&&THEME.members)||[]).find(x=>String(x.customer_id)===String(id)) || {};
+const pickOf = (w,code) => (memOf(w).picks||[]).find(p=>p.code===code) || {};
+const takenBy = code => Object.keys(SEL).find(w=>SEL[w]===code);
+function whyText(m){
+  if(m.why==='stock') return 'ตอนนี้มีเฉพาะชุดผู้หญิงไซส์ผู้ใหญ่ค่ะ';
+  if(m.why==='fit') return 'วันนี้ยังไม่มีชุดที่พอดีตัว ลองเปลี่ยนวันหรืองานดูนะคะ';
+  return 'ชุดถูกจองหมดในวันนี้ ลองเปลี่ยนวันดูนะคะ';
+}
+// แยกบิล: คนที่ไม่มี LINE → บิลและที่อยู่เป็นของผู้ดูแล
+function payNote(m){
+  if(!m.pays_by) return `ส่งไปที่อยู่ของ <b>${esc(m.name)}</b> · ${esc(m.name)} จ่ายเอง`;
+  const g = memOf(m.pays_by).name || 'ผู้ดูแล';
+  return `<b>${esc(g)}</b> จ่ายและรับชุดแทน`;
+}
+// ชุดที่คนอื่นเลือกแล้วจางลง + พอมีคนเลือก ชุดโทนใกล้กันของคนอื่นขึ้นป้ายเข้าตีม
+function markPicks(){
+  const chosen = Object.keys(SEL).map(w=>({ w, hex: pickOf(w,SEL[w]).color_hex })).filter(x=>x.hex);
+  const fixed = !!(THEME.palette && THEME.palette.length);
+  document.querySelectorAll('#assignBody .pick').forEach(el=>{
+    const w=el.dataset.w, code=el.dataset.code, by=takenBy(code), p=pickOf(w,code);
+    const other = by && String(by)!==String(w);
+    el.classList.toggle('taken', !!other);
+    el.querySelector('.ptaken').textContent = other ? `${memOf(by).name||'อีกคน'} เลือกแล้ว` : '';
+    if(!fixed) el.querySelector('.ontheme').hidden = other || String(SEL[w])===code || !chosen.some(x=>String(x.w)!==String(w) && colorDist(x.hex,p.color_hex)<=70);
+  });
+}
+
 window.pickOne = function(wearer, code){
+  if(SEL[wearer]!==code && takenBy(code)) return;   // ชุดหนึ่งมีตัวเดียว
   if(SEL[wearer]===code) delete SEL[wearer];   // แตะซ้ำ = ยกเลิก
   else SEL[wearer] = code;
   // อัปเดต UI ของ look นี้
@@ -794,6 +828,7 @@ window.pickOne = function(wearer, code){
     if(sc) sc.classList.toggle('show', !!SEL[wearer]);
     if(!SEL[wearer]) delete SHIP[wearer];      // ยกเลิกชุด = รีเซ็ตวิธีส่ง
   }
+  markPicks();
   renderShipping();
   refreshSummary();
 };
@@ -819,7 +854,8 @@ window.addBox = function(wearer){
 };
 window.destInput = function(n){
   const r=document.getElementById('drcpt-'+n), a=document.getElementById('daddr-'+n);
-  DEST[n] = { recipient:(r&&r.value)||'', address:(a&&a.value)||'' };
+  const t=document.getElementById('dtel-'+n);
+  DEST[n] = { recipient:(r&&r.value)||'', phone:(t&&t.value)||'', address:(a&&a.value)||'' };
 };
 // สลับโหมดจ่าย: host (จ่ายรวม) / split (ต่างคนต่างจ่าย)
 window.setPayMode = function(mode){
@@ -855,6 +891,7 @@ function renderShipping(){
         const d = DEST[n]||{}; const who = boxMembers(n).map(nameOf).join(', ');
         return `<div class="destcard"><div class="dn">กล่องที่ ${n} <span class="dwho">${esc(who)}</span></div>
           <input id="drcpt-${n}" placeholder="ชื่อผู้รับ" value="${esc(d.recipient||'')}" oninput="destInput(${n})">
+          <input id="dtel-${n}" type="tel" placeholder="เบอร์ผู้รับ" value="${esc(d.phone||'')}" oninput="destInput(${n})">
           <textarea id="daddr-${n}" rows="2" placeholder="ที่อยู่จัดส่ง" oninput="destInput(${n})">${esc(d.address||'')}</textarea>
         </div>`;
       }).join('')}</div>`;
@@ -864,7 +901,8 @@ function renderShipping(){
 function refreshSummary(){
   const n = Object.keys(SEL).length;
   const p = discPct(n);
-  $('#scount').innerHTML = `เลือกแล้ว <b>${n}</b> ชุด${p>0?` · <span style="color:var(--sage)">ลดแพคเกจ ${p}%</span>`:''} · ${PAYMODE==='split'?'ต่างคนต่างจ่าย':'ออเดอร์เดียว'}`;
+  const sum = Object.keys(SEL).reduce((s,w)=>s+(Number(pickOf(w,SEL[w]).rate)||0),0);
+  $('#scount').innerHTML = `<b>${n}</b> ชุด${sum?` · ค่าเช่า ${baht(sum - Math.floor(sum*p/100))}`:''}${p>0&&sum?`<br><span style="color:var(--sage)">ลดไป ${baht(Math.floor(sum*p/100))}</span>`:''}`;
   $('#bookBtn').disabled = n===0;
   $('#summary').classList.toggle('show', true);
 }
@@ -879,10 +917,12 @@ async function onBook(){
     return { code, wearer, parcel: (sp && sp.separate) ? ('box_'+(sp.box||1)) : 'main' };
   });
   const shipments = usedBoxes().map(n => ({
-    parcel:'box_'+n, recipient:(DEST[n]&&DEST[n].recipient)||'', address:(DEST[n]&&DEST[n].address)||'', remote:false
+    parcel:'box_'+n, recipient:(DEST[n]&&DEST[n].recipient)||'', phone:(DEST[n]&&DEST[n].phone)||'', address:(DEST[n]&&DEST[n].address)||'', remote:false
   }));
   if(!assignments.length) return;
-  if(!(await window.contractGate(CUSTOMER))) return;   // หัวหน้ากลุ่มรับสัญญาเช่าก่อนจอง
+  const miss = PAYMODE==='host' && shipments.find(s=>!s.recipient.trim()||!s.phone.trim()||!s.address.trim());
+  if(miss){ alert('ใส่ชื่อ เบอร์ และที่อยู่ของกล่องส่งแยกให้ครบก่อนนะคะ'); const el=document.getElementById('drcpt-'+miss.parcel.slice(4)); if(el) el.focus(); return; }
+  if(!(await window.contractGate(CUSTOMER))) return;   // คนกดจองรับสัญญาเช่าก่อนจอง
   const btn = $('#bookBtn'); btn.disabled=true; btn.textContent='กำลังจอง…';
   const from = $('#t_date').value, to = $('#t_date').value;
 
@@ -893,14 +933,14 @@ async function onBook(){
       const sAssign = Object.entries(SEL).map(([wearer,code])=>({ code, wearer }));
       const sOpts = { theme: THEME && THEME.season, occasion: $('#t_occ').value };
       if(LIVE){
-        const r = await window.API.bookGroupSplit(GROUP_ID, sAssign, from, to, sOpts);
+        const r = await window.API.bookGroup(GROUP_ID, 'each', sAssign, from, to, sOpts);
         res = (r && r.error) ? { error:(r.error.message||String(r.error)) } : ((r && r.data) || null);
       } else { res = mockSplit(sAssign, from, to); }
     } else {
       const opts = { theme: THEME && THEME.season, occasion: $('#t_occ').value,
                      payer: GROUP.my_role==='owner'?(CUSTOMER&&CUSTOMER.id):null, shipments };
       if(LIVE){
-        const r = await window.API.bookGroupCart(GROUP_ID, assignments, from, to, opts);
+        const r = await window.API.bookGroup(GROUP_ID, 'one', assignments, from, to, opts);
         res = (r && r.error) ? { error:(r.error.message||String(r.error)) } : ((r && r.data) || null);
       } else { res = mockBook(assignments, from, to, shipments); }
     }
@@ -923,7 +963,7 @@ async function renderResult(res, from, to){
   if(res.error==='kyc_required'){
     box.innerHTML = `<div class="kycbox">
       <h4>ยืนยันตัวตนก่อนจองนะคะ</h4>
-      <p>การจองทั้งกลุ่มจะบิลรวมที่หัวหน้ากลุ่ม (ผู้จ่าย) · ระบบขอให้ผู้จ่ายยืนยันตัวตน (บัตรประชาชน + โซเชียลสาธารณะ) ครั้งเดียวเพื่อความปลอดภัยก่อนค่ะ</p>
+      <p>คนที่กดจองเป็นคนจ่าย จึงขอบัตรและรูปคู่บัตรของคุณครั้งเดียว ญาติที่มาใส่ไม่ต้องส่งค่ะ</p>
       <a class="btn" href="index.html?go=verify">ไปยืนยันตัวตน</a></div>`;
     sec.scrollIntoView({behavior:'smooth',block:'start'}); return;
   }
@@ -931,6 +971,11 @@ async function renderResult(res, from, to){
     box.innerHTML = `<div class="kycbox"><h4>ยังจองไม่ได้ตอนนี้</h4>
       <p>เปิดออเดอร์ของคุณดูก่อนนะคะ ถ้าไม่มีอะไรค้าง ทักเราใน LINE ได้เลย</p>
       <a class="btn" href="index.html?go=orders">ดูออเดอร์ของฉัน</a></div>`;
+    sec.scrollIntoView({behavior:'smooth',block:'start'}); return;
+  }
+  if(res.error==='need_address'){
+    box.innerHTML = `<div class="empty" style="padding:24px"><h4>ขอที่อยู่อีกนิดค่ะ</h4><p>ใส่ชื่อ เบอร์ และที่อยู่ของกล่องส่งแยกให้ครบนะคะ</p>
+      <button class="btn ghost" onclick="backToAssign()">กลับไปใส่ที่อยู่</button></div>`;
     sec.scrollIntoView({behavior:'smooth',block:'start'}); return;
   }
   if(res.error==='no_payer'){
@@ -968,11 +1013,11 @@ async function renderResult(res, from, to){
     }).join('');
     box.innerHTML = `
       <div class="sechead"><div><div class="sectitle">จองตีมสำเร็จ · ต่างคนต่างจ่าย</div>
-        <div class="seccap">เพื่อนแต่ละคนจ่ายส่วนของตัวเอง + ส่งไปที่อยู่ตัวเอง · บิลส่งเข้า LINE ของแต่ละคนแล้ว${res.discount_pct>0?` · ทั้งกลุ่มได้ส่วนลดแพคเกจ ${res.discount_pct}%`:''}</div></div></div>
+        <div class="seccap">แยกบิลตามคนจ่าย · บิลส่งเข้า LINE ของแต่ละคนแล้ว${res.discount_pct>0?` · ทั้งกลุ่มได้ส่วนลดแพคเกจ ${res.discount_pct}%`:''}</div></div></div>
       <div style="margin-top:12px">${rows}</div>
       <div class="totbox"><div class="trow hl"><span>ยอดรวมทั้งกลุ่ม</span><span>${baht(res.grand_total)}</span></div></div>
       <div class="holdnote"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        เรากันชุดให้ทุกคน 30 นาที · เพื่อนแต่ละคนเปิด LINE ของตัวเองเพื่อโอนและแนบสลิปยืนยันส่วนของตนค่ะ</div>
+        เรากันชุดให้ทุกคน 30 นาที · แต่ละคนเปิด LINE ของตัวเองเพื่อโอนและแนบสลิปยืนยันส่วนของตนค่ะ</div>
       <div style="margin-top:14px;display:flex;gap:9px;flex-wrap:wrap">
         <a class="btn" href="event.html?event=${esc(res.event_group||'')}">ดูสถานะการจ่าย</a>
         <a class="btn ghost" href="family.html">กลับหน้ากลุ่ม</a></div>`;
@@ -986,7 +1031,7 @@ async function renderResult(res, from, to){
     const sw = MOCK_STOCK.find(s=>s.code===it.code);
     const hex = (sw&&sw.hex) || '#E7E2DA';
     return `<div class="orow">
-      <div class="osw" style="background:${hex}"></div>
+      <div class="osw" style="background:${hex}">${it.photo?`<img src="${esc(it.photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:''}</div>
       <div class="ot"><div class="on">${esc(it.name||it.code)}</div>
         <div class="ow">${esc(nameOf(it.wearer))} ใส่ · ${esc(it.code)}${(it.parcel&&it.parcel!=='main')?' · <span style="color:var(--sage)">ส่งแยก</span>':''}</div></div>
       <div class="op"><b>${baht(it.rate)}</b>${it.deposit>0?`<div class="od">มัดจำ ${baht(it.deposit)}</div>`:''}</div>
@@ -1021,8 +1066,8 @@ async function renderResult(res, from, to){
   const parcels = res.parcels || [];
   const multiBox = parcels.length > 1;
   const capTxt = multiBox
-    ? `แบ่งส่ง ${parcels.length} กล่อง (${parcels.filter(p=>p.separate).length} กล่องส่งแยก) · บิลรวมที่หัวหน้ากลุ่ม`
-    : 'ชุดทั้งหมดส่งพร้อมกันในกล่องเดียว บิลรวมที่หัวหน้ากลุ่ม';
+    ? `แบ่งส่ง ${parcels.length} กล่อง (${parcels.filter(p=>p.separate).length} กล่องส่งแยก)`
+    : 'ชุดทั้งหมดส่งพร้อมกันในกล่องเดียว';
   const shipRows = multiBox
     ? parcels.map(p=>{
         const label = p.separate ? `ส่งแยก${p.recipient?(' → '+esc(p.recipient)):''}` : 'กล่องหลัก';
@@ -1037,7 +1082,7 @@ async function renderResult(res, from, to){
     ${unavailHtml}
     <div class="totbox">
       <div class="trow"><span class="muted">ค่าเช่ารวม</span><span>${baht(res.rate_sum)}</span></div>
-      ${res.discount>0?`<div class="trow"><span class="muted">ส่วนลดแพคเกจครอบครัว (-${res.discount_pct}%)</span><span style="color:var(--ok)">−${baht(res.discount)}</span></div>`:''}
+      ${res.discount>0?`<div class="trow"><span class="muted">ส่วนลดมากันหลายคน</span><span style="color:var(--ok)">−${baht(res.discount)}</span></div>`:''}
       ${res.deposit_sum>0?`<div class="trow"><span class="muted">มัดจำรวม (คืนหลังตรวจชุด)</span><span>${baht(res.deposit_sum)}</span></div>`:''}
       ${shipRows}
       <div class="trow hl"><span>รวมโอน</span><span>${baht(res.total)}</span></div>
