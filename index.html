@@ -150,6 +150,9 @@
   .loginbtn:hover{opacity:.88}
   .loginbtn .lico{width:13px;height:13px;display:inline-block}
   .loginbtn[hidden]{display:none}
+  /* จอแคบ (360–385): แถบบนเคยกว้างเกินจอ หน้าเว็บเลยเลื่อนซ้ายขวาได้ */
+  @media(max-width:400px){.hbar{gap:8px}.hright{gap:12px}.logo{font-size:23px}.loginbtn{padding:7px 10px}}
+  @media(max-width:345px){.loginbtn{font-size:0;gap:0;padding:9px 10px}}
   .onbhead{display:flex;align-items:center;gap:12px;margin:2px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
   .pavatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:0 0 48px;border:1px solid var(--line)}
   .pavatar-x{display:flex;align-items:center;justify-content:center;background:var(--soft2);color:var(--ink);
@@ -357,7 +360,7 @@
   .pprice{font-size:13px;font-weight:500;margin-top:3px}
   .pcolors{display:flex;gap:5px;margin-top:7px}
   .pcolors i{width:13px;height:13px;border-radius:50%;border:1px solid var(--line)}
-  .pfit{font-size:11px;color:var(--ok);margin-top:5px}
+  .pfit{font-size:12.5px;font-weight:600;color:var(--ok);margin-top:4px}
   .fitnote{font-size:11px;margin-top:6px;padding:3px 8px;border-radius:6px;line-height:1.3;display:inline-block}
   .fitnote.true{background:#E9F0EC;color:var(--ok)}
   .fitnote.small{background:#FBEEE6;color:#9A5B2E}
@@ -455,11 +458,11 @@
   .dspinback{position:absolute;left:12px;top:12px;min-height:40px;padding:8px 14px;border:none;border-radius:20px;background:#fff;color:#1a1a1a;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
   .dgcount{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:3px 11px;border-radius:20px;letter-spacing:.3px;pointer-events:none}
   .dsizes{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 2px}
-  .dsizes button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 17px;font-weight:600;cursor:pointer;font-size:14px;color:#2b2b2b}
+  .dsizes button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;min-width:62px;font-weight:600;cursor:pointer;font-size:15px;color:#2b2b2b}
   .dsizes button.on{border-color:#2B5070;background:#EEF2F6;color:#2B5070}
   .dsizes button:disabled{color:#9A9893;background:var(--soft);cursor:not-allowed}
-  .dsizes small{display:block;font-size:11.5px;font-weight:500;line-height:1.3;color:var(--muted)}
-  .dsizes small.ok{color:var(--ok)}.dsizes small.warn{color:#7A5C12}.dsizes small.bad{color:#B4232A}
+  .dsizes small{display:block;font-size:12px;font-weight:500;line-height:1.3;color:var(--muted)}
+  .dsizes small.ok{color:var(--ok)}
   .dsizechart img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
   .dscnote{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}.dscnote b{color:#2B5070}
   .psizes{font-size:11px;color:var(--muted);letter-spacing:.5px;margin-top:3px}
@@ -474,11 +477,19 @@
   .prnow>span{font-size:13.5px;color:var(--muted)}
   .prval{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
   .prval i{font-style:normal;font-weight:600;font-size:13px;color:var(--ok);background:var(--sage-bg);padding:3px 11px;border-radius:20px}
-  .fitline{margin-top:10px;font-size:14.5px;font-weight:600;line-height:1.5}
-  .fitline.ok{color:var(--ok)}.fitline.warn{color:#7A5C12}.fitline.bad{color:#B4232A}.fitline.info{color:var(--ink)}
-  .fittip{font-size:13px;color:var(--muted);line-height:1.6;margin-top:2px}
-  .fitapprox{font-size:12.5px;color:#7A5C12;margin-top:8px}
-  .fitbtn{margin-top:10px;background:none;border:1px solid var(--line);border-radius:8px;padding:9px 16px;font-size:13.5px;cursor:pointer;color:var(--ink)}
+  /* การ์ดไซส์: คำตอบ 1 บรรทัด → อก เอว สะโพก → ความยาว ชายชุด ส้น */
+  .fitcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+  .fchead{padding:11px 16px;font-size:16px;font-weight:600;line-height:1.5;text-align:center;background:var(--soft)}
+  .fchead.ok{background:var(--sage-bg);color:var(--ok)}
+  .fcrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:14px 8px;text-align:center}
+  .fcrow+.fcrow{border-top:1px solid var(--line)}
+  .fcrow span{display:block;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .fcrow b{display:block;font-size:20px;font-weight:600;line-height:1.5;white-space:nowrap}
+  .fcrow.len b{font-size:17px}
+  .fcrow i{display:block;font-style:normal;font-size:13px;line-height:1.5;color:#55534E;white-space:nowrap}
+  .fcrow i.ok{color:var(--ok);font-weight:600}
+  .fitapprox{font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center}
+  .fitbtn{display:block;width:calc(100% - 32px);margin:0 16px 14px;background:#fff;border:1px solid #BDBAB3;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink)}
   .fitbox{display:flex;align-items:center;gap:12px;background:var(--sage-bg);padding:12px 14px;margin-bottom:16px}
   .fitbox .pct{width:42px;height:42px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
   .sec{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin:16px 0 8px}
@@ -531,10 +542,6 @@
   .cmfoot{display:flex;gap:10px;margin-top:18px}
   .cmclear{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px;cursor:pointer;color:var(--muted)}
   .cmdone{flex:2;border:none;background:#1a1a1a;color:#fff;border-radius:12px;padding:11px;cursor:pointer;font-weight:600}
-  .measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .mcell{background:var(--soft);padding:8px 11px;font-size:14px;font-weight:500}.mcell span{display:block;font-size:12px;color:var(--muted);font-weight:400}
-  .mcell em{display:block;font-style:normal;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:3px;line-height:1.45}
-  .mcell em b{font-weight:600}.mcell em .fit{color:var(--ok)}.mcell em .loose{color:#7A5C12}.mcell em .tight{color:#B4232A}
   .fabric{display:flex;flex-wrap:wrap;gap:6px}.ftag{font-size:12px;background:var(--soft);color:var(--muted);padding:4px 11px}.ftag.main{background:#EEF2F6;color:#2B5070}
   .colors{display:flex;gap:12px}.swatch{text-align:center}.swatch i{display:block;width:32px;height:32px;border-radius:50%;border:1px solid var(--line)}.swatch span{font-size:10px;color:var(--muted)}
   .cta{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:14px 18px max(14px,calc(14px + env(safe-area-inset-bottom))) 18px;display:flex;gap:10px;align-items:center}
@@ -1460,7 +1467,7 @@
 <script src="config.js?v=48"></script>
 <script src="analytics.js?v=45"></script>
 <script src="pixel.js?v=45"></script>
-<script src="i18n.js?v=61"></script>
+<script src="i18n.js?v=62"></script>
 <script src="data.js?v=46"></script>
 <script src="brands.js?v=6"></script>
 <script src="liffAuth.js?v=57"></script>
@@ -1588,7 +1595,7 @@
     s.async = true; document.head.appendChild(s);
   })();
 </script>
-<script src="app.js?v=115"></script>
+<script src="app.js?v=116"></script>
 <script src="help-widget.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ function sizeIsApprox(g){ const v = g && g.sourceMeta && g.sourceMeta.provisiona
   const ks = Object.keys(now).filter(k => v[k] != null); return ks.length > 0 && ks.every(k => Number(now[k]) === Number(v[k])); }
 const staffPrice = (p) => STAFF_PCT > 0 ? Math.round(Number(p || 0) * (1 - STAFF_PCT / 100)) : Number(p || 0);
 const staffTag = () => STAFF_PCT > 0 ? `<span style="display:inline-block;font-size:11px;font-weight:600;color:#0F6E56;background:#E4F0EC;border:1px solid #cfe6da;border-radius:20px;padding:1px 8px;margin-left:6px">${lang==='th'?'พนักงาน':'Staff'} −${STAFF_PCT}%</span>` : '';
-let fOccasion = null, fColors = [], fBrand ='', fMood = null, fToneOnly = false, fForYou = false, fWishOnly = false;
+let fOccasion = null, fColors = [], fBrand ='', fMood = null, fToneOnly = false, fForYou = false, fWishOnly = false, fFitOnly = false;
 let fFabric = [];  // filter ลาย/เนื้อผ้า (lace/floral/satin…) จาก g.tags
 const FABRIC_LABELS = { lace:['ลูกไม้','Lace'], floral:['ลายดอก','Floral'], print:['ลายพิมพ์','Print'], solid:['สีพื้น','Solid'], embroidered:['ปัก','Embroidered'], sequin:['เลื่อม','Sequin'], glitter:['กลิตเตอร์','Glitter'], ruffle:['ระบาย','Ruffle'], pleated:['อัดพลีท','Pleated'], satin:['ซาติน','Satin'], chiffon:['ชีฟอง','Chiffon'], tulle:['ตาข่าย','Tulle'], velvet:['กำมะหยี่','Velvet'], knit:['ไหมพรม','Knit'], sheer:['ซีทรู','Sheer'], cutout:['เว้าโชว์','Cutout'], bow:['โบว์','Bow'], feather:['ขนนก','Feather'] };
 function fabricLabel(k){ const m=FABRIC_LABELS[k]; return m ? (lang==='th'?m[0]:m[1]) : k; }
@@ -305,11 +305,13 @@ function fitSlack(g) {
   if ((g.fitN||0) >= 3 && g.fitAvg != null) slack = Math.max(-1, Math.min(2.5, slack + g.fitAvg * 0.5 * (Math.min(g.fitN,8)/8)));
   return slack;
 }
+// สะโพก: แบรนด์ที่บอกเป็นช่วง เก็บเลขบนไว้ใน source_meta.hip_max
+const hipOf = g => g.hip == null ? null : [g.hip, Math.max(g.hip, Number((g.sourceMeta || {}).hip_max) || 0)];
 // เทียบทีละส่วนเฉพาะที่มีตัวเลขทั้งสองฝั่ง → [{k,st,body,lo,hi,over,room}]
 function fitParts(c, g) {
   if (!c || !g) return [];
   const slack = fitSlack(g);
-  return [['bust', c.bust_in, g.bust], ['waist', c.waist_in, g.waist], ['hip', c.hip_in, g.hip != null ? [g.hip, g.hip] : null]]
+  return [['bust', c.bust_in, g.bust], ['waist', c.waist_in, g.waist], ['hip', c.hip_in, hipOf(g)]]
     .filter(([, b, r]) => Number(b) > 0 && r && Number(r[0]) > 0)
     .map(([k, b, r]) => {
       const body = Number(b), lo = Number(r[0]), hi = Number(r[1] || r[0]);
@@ -332,6 +334,8 @@ function fitInfo(c, g) {
         : x.k === 'bust'  ? x.room * (x.st === 'loose' ? 5 : 2)
         : Math.max(0, x.room - 2) * 3;
     });
+    const L = fitLength(c, g);
+    if (L && L.from) score -= 12;   // ชุดนี้ลงตัวกับคนที่สูงกว่า
     return { score: Math.max(0, Math.min(100, Math.round(score))), from: full ? 'measured' : 'partial', parts };
   }
   // ชุดมีแต่ป้ายไซส์ เทียบกับไซส์ของลูกค้า (ยังดีกว่าให้คะแนนกลางเท่ากันหมด)
@@ -350,71 +354,68 @@ function fitInfo(c, g) {
   return { score: Math.max(0, Math.min(100, Math.round(sc))), from: 'size', parts };
 }
 function fitConfidence(c, g) { const r = fitInfo(c, g); return r ? r.score : null; }
-// ระยะเป็นข้อความ ตามหน่วยที่เลือก: "2 นิ้ว" · "1–2 นิ้ว" · "5 ซม."
-function fitGap(x) {
-  const r = v => gMUnit === 'cm' ? Math.round(v * 2.54) : Math.round(v * 2) / 2;
-  const a = x.st === 'tight' ? r(x.over) : r(x.lo - x.body), b = x.st === 'tight' ? a : r(x.hi - x.body);
-  const unit = gMUnit === 'cm' ? t('cm') : (lang === 'th' ? 'นิ้ว' : 'in');
-  return `${a === b ? b : `${a}–${b}`} ${unit}`;
+// ===== ความยาวชุดบนตัวลูกค้า + ส้นที่กำลังสวย (เจ้าของสั่ง 17 ธ.ค. 69) =====
+//   ชายชุดสูงจากพื้นตอนเท้าเปล่า = ระดับที่ชุดเริ่ม − ความยาวชุด (ซม. ทั้งหมด)
+//   ระดับที่ชุดเริ่ม: บ่าหรือสาย 84% ของส่วนสูง · เกาะอก 76% (source_meta.length_from = 'bust')
+//   เทียบกับรูปแบรนด์ที่บอกส่วนสูงนางแบบแล้ว ตรงในราว 5 ซม.
+//   ส้น: ชุดยาวถึงพื้น = ส้นที่ยกชายให้พอดีพื้น แต่ไม่เกิน 1 ใน 20 ของส่วนสูง (สูง 160 = 8 ซม.) ขากับตัวจะได้สัดส่วน
+//        ยกแล้วยังยาวกว่านั้น = ชุดตั้งใจให้กรอมพื้น · กรอมเกิน 5 ซม. จะเดินลำบาก จึงบอกส่วนสูงที่ชุดนี้ลงตัวแทน
+const LEN_TOP = { body: 0.84, bust: 0.76 }, HEEL_PART = 1 / 20, SWEEP_MAX = 5;
+// [ชายสูงจากพื้นเกินกี่ส่วนของส่วนสูง, ถึงตรงไหน, ส้นต่ำสุด, ส้นสูงสุด (นิ้ว)] · ชายตัดกลางน่องทำให้ขาดูสั้น จึงแนะนำส้น
+const HEMS = [[0.31, 'above', 0, 3], [0.25, 'knee', 0, 3], [0.16, 'calf', 2, 3], [0.09, 'low', 1, 3], [0.02, 'ankle', 0, 2]];
+const tallOf = c => { const n = Number((c || {}).height_cm); return n >= 120 && n <= 210 ? n : 0; };   // พิมพ์ผิดหน่วย (1.6) = ยังไม่กรอก
+// → { at, heel:[ต่ำ,สูง] นิ้ว } หรือ { at, from } เมื่อชุดลงตัวกับคนสูง from ซม. ขึ้นไป · คำนวณไม่ได้ = null
+function fitLength(c, g) {
+  const tall = tallOf(c), len = Number((g || {}).length);
+  if (!tall || !(len > 0) || !['dress', 'jumpsuit'].includes(g.category)) return null;
+  const top = LEN_TOP[(g.sourceMeta || {}).length_from === 'bust' ? 'bust' : 'body'], hem = tall * top - len;
+  const z = /\bmini\b/i.test(g.name || '') ? HEMS[0] : HEMS.find(x => hem / tall > x[0]);
+  if (z) return { at: z[1], heel: [z[2], z[3]] };
+  const most = tall * HEEL_PART, sweep = -hem - most, top3 = Math.round(most / 2.54 * 2) / 2;
+  if (sweep > SWEEP_MAX) return { at: 'sweep', from: Math.ceil((len - SWEEP_MAX) / (top + HEEL_PART)) };
+  if (sweep > 0) return { at: 'sweep', heel: [top3, top3] };
+  const need = Math.max(0, 1 - hem) / 2.54, lo = need < 0.4 ? 0 : Math.max(1, Math.floor(need));   // เผื่อให้ชายพ้นพื้น 1 ซม.
+  return { at: 'floor', heel: lo ? [Math.min(lo, top3), Math.min(lo + 1, top3)] : [0, 2] };
 }
-// คำตอบสั้น ๆ ว่าใส่แล้วเป็นยังไง → { tone:'ok'|'warn'|'bad'|'info', text, tip } · เทียบไม่ได้ = null
+const HEM_TH = { above: 'เหนือเข่า', knee: 'เข่า', calf: 'กลางน่อง', low: 'ใต้น่อง', ankle: 'ข้อเท้า', floor: 'ถึงพื้น', sweep: 'กรอมพื้น' };
+const HEM_EN = { above: 'Above knee', knee: 'Knee', calf: 'Mid-calf', low: 'Low calf', ankle: 'Ankle', floor: 'Floor', sweep: 'Sweeping' };
+const inUnit = () => gMUnit === 'cm' ? t('cm') : (lang === 'th' ? 'นิ้ว' : 'in');
+// "1–2 นิ้ว" · "แบน–2 นิ้ว" (ส้นแบนก็สวย) · "3 นิ้ว"
+function heelText([lo, hi]) {
+  const n = v => gMUnit === 'cm' ? Math.round(v * 2.54) : v;
+  return `${lo === hi ? '' : `${lo ? n(lo) : lang === 'th' ? 'แบน' : 'flat'}–`}${n(hi)} ${inUnit()}`;
+}
+// นิ้ว → ตัวเลขตามหน่วยที่เลือก · ช่วง [lo,hi] → "25–26"
+const bodyNum = x => gMUnit === 'cm' ? Math.round(x * 2.54) : Math.round(x * 10) / 10;
+const bodySpan = r => { const x = bodyNum(r[0]), y = bodyNum(r[1] == null ? r[0] : r[1]); return x === y ? `${x}` : `${x}–${y}`; };
+// ===== คำตอบบรรทัดเดียวบนการ์ดไซส์ (เจ้าของสั่ง 17 ธ.ค. 69: ไม่ใช้คำเชิงลบ) =====
+//   ok  = พอดีตัวคุณ · tip = ใส่สวยเมื่อมีตัวช่วย · for = ชุดนี้ลงตัวกับคนอีกขนาด บอกขนาดนั้นตรง ๆ ไม่บอกว่าพอดี
 function fitVerdict(c, g) {
   const th = lang === 'th', parts = fitParts(c, g);
   if (!parts.length) return null;
-  const by = {}; parts.forEach(x => { by[x.k] = x; });
-  const nm = k => th ? t(k) : t(k).toLowerCase();
-  const tight = parts.filter(x => x.st === 'tight'), loose = parts.filter(x => x.st === 'loose');
-  const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(th ? ' ' : ', ') + (th ? ' และ' : ' and ') + a[a.length - 1];
-  const list = a => join(a.map(x => th ? `${nm(x.k)} ${fitGap(x)}` : `${fitGap(x)} at the ${nm(x.k)}`));
-  const w = by.waist, b = by.bust, h = by.hip;
-  if (tight.length) {
-    return { tone: 'bad',
-      text: (th ? `อาจคับที่${list(tight)}` : `May be tight by ${list(tight)}`)
-        + (loose.length ? (th ? ` แต่หลวมที่${list(loose)}` : `, loose by ${list(loose)}`) : ''),
-      tip: th ? 'แนะนำตัวที่ใหญ่กว่านี้ค่ะ' : 'We suggest a larger piece' };
-  }
-  if (!w) {   // ยังไม่รู้เอว จะบอกว่าพอดีตัวไม่ได้ เพราะเอวคือจุดตัดสิน
-    const ok = parts.filter(x => x.st === 'fit').map(x => nm(x.k));
-    const txt = [ok.length ? (th ? `${ok.join('กับ')}พอดี` : `Fits at the ${ok.join(' and ')}`) : '',
-      loose.length ? (th ? `หลวมที่${list(loose)}` : `loose by ${list(loose)}`) : ''].filter(Boolean).join(' · ');
-    const need = !(Number((c || {}).waist_in) > 0);
-    return { tone: 'info', text: txt, needWaist: need,
-      tip: need ? (th ? 'ใส่รอบเอวเพิ่ม เราจะเช็กได้ครบค่ะ' : 'Add your waist so we can check the full fit')
-                : (th ? 'ชุดนี้ยังไม่มีตัวเลขเอว' : 'No waist number for this piece yet') };
-  }
-  if (w.st === 'loose') {
-    const all = list([w, ...loose.filter(x => x !== w)]);
-    if (w.room > FIT_BELT_MAX) return { tone: 'warn', big: true,
-      text: th ? `ตัวใหญ่เกินไป หลวมที่${all}` : `Too big, loose by ${all}`,
-      tip: th ? 'แนะนำตัวที่เล็กกว่านี้ค่ะ' : 'We suggest a smaller piece' };
-    return { tone: 'warn',
-      text: th ? `ใส่ได้ แต่หลวมที่${all}` : `Wearable, but loose by ${all}`,
-      tip: th ? 'ชุดจะสวยที่สุดเมื่อเอวพอดีตัว หลวมเล็กน้อยคาดเข็มขัดช่วยได้ค่ะ' : 'Dresses look best when the waist fits. A belt helps if it is slightly loose' };
-  }
-  if (!loose.length) return { tone: 'ok', text: th ? 'ไซส์นี้พอดีตัวคุณ' : 'This size fits you', tip: '' };
-  const fits = b && b.st === 'fit' ? (th ? `${nm('bust')}กับ${nm('waist')}พอดี` : 'Bust and waist fit') : (th ? `${nm('waist')}พอดี` : 'Waist fits');
-  const bits = [fits], padOk = !b || b.st !== 'loose' || b.room <= FIT_PAD_MAX;
-  if (b && b.st === 'loose') bits.push(th ? `${nm('bust')}หลวม ${fitGap(b)}${padOk ? ' เสริมฟองน้ำได้' : ''}` : `bust loose by ${fitGap(b)}${padOk ? ', padding fills it' : ''}`);
-  if (h && h.st === 'loose') bits.push(th ? `${nm('hip')}หลวม ${fitGap(h)}` : `hip loose by ${fitGap(h)}`);
-  return { tone: padOk ? 'ok' : 'warn', text: bits.join(' · '),
-    tip: padOk ? '' : (th ? 'ฟองน้ำเสริมช่วยได้ราว 1–2 นิ้วค่ะ' : 'Padding fills about 1–2 in') };
+  const w = parts.find(x => x.k === 'waist'), b = parts.find(x => x.k === 'bust');
+  const far = x => x.st === 'tight' ? x.over + 10 : x.st === 'loose' && x.room > (x.k === 'waist' ? FIT_BELT_MAX : x.k === 'bust' ? FIT_PAD_MAX : 99) ? x.room : 0;
+  const off = parts.filter(far).sort((x, y) => (y.k === 'waist') - (x.k === 'waist') || far(y) - far(x))[0];   // เอวคือจุดตัดสิน จึงบอกเอวก่อน
+  if (off) { const s = `${bodySpan([off.lo, off.hi])} ${inUnit()}`;
+    return { tone: 'for', text: th ? `เหมาะกับ${t(off.k)} ${s}` : `Made for a ${s} ${t(off.k).toLowerCase()}` }; }
+  const L = fitLength(c, g);
+  if (L && L.from) return { tone: 'for', tall: true, text: th ? `สวยกับส่วนสูง ${L.from} ซม. ขึ้นไป` : `Best from ${L.from} cm tall` };
+  if (!w) return null;   // ยังไม่รู้เอว บอกว่าพอดีตัวไม่ได้
+  const belt = w.st === 'loose', pad = !!b && b.st === 'loose';
+  if (!belt && !pad) return { tone: 'ok', text: th ? 'พอดีตัวคุณ' : 'Fits you' };
+  return { tone: 'tip', text: th ? `${[belt && 'คาดเข็มขัด', pad && 'เสริมฟองน้ำ'].filter(Boolean).join(' ')} กำลังสวย`
+    : `Lovely with ${[belt && 'a belt', pad && 'bust pads'].filter(Boolean).join(' and ')}` };
 }
-// คำสั้นสำหรับการ์ด (text = บอกจุดที่ไม่พอดีตรง ๆ) และปุ่มไซส์ (short)
-function fitWord(c, g) {
-  const v = fitVerdict(c, g), th = lang === 'th';
-  if (!v || v.tone === 'info') return null;
-  if (v.tone === 'ok') return { tone: 'ok', text: th ? 'พอดีตัวคุณ' : 'Fits you', short: th ? 'พอดี' : 'fits' };
-  const bad = v.tone === 'bad', list = fitParts(c, g).filter(x => x.st === (bad ? 'tight' : 'loose'));
-  const x = bad ? list.reduce((a, b) => b.over > a.over ? b : a) : list.find(y => y.k === 'waist') || list[0];   // คับ = จุดที่คับสุด · หลวม = เอวก่อน
-  return bad ? { tone: 'bad', text: th ? `อาจคับที่${t(x.k)}` : `Tight at ${t(x.k).toLowerCase()}`, short: th ? 'คับ' : 'tight' }
-    : { tone: 'warn', text: th ? `${t(x.k)}หลวม ${fitGap(x)}` : `${t(x.k)} loose ${fitGap(x)}`, short: th ? 'หลวม' : 'loose' };
-}
+const fitsMe = g => { const v = fitVerdict(CUSTOMER, g); return !!v && v.tone !== 'for'; };
+// ป้ายบนการ์ด: ติดเฉพาะตัวที่พอดี ตัวอื่นไม่ติดป้าย
+function fitWord(c, g) { const v = fitVerdict(c, g); return v && v.tone === 'ok' ? v.text : ''; }
 // โน้ตฟิตจากลูกค้าจริง (โชว์เมื่อมีรีวิวพอ) — คืน {text,cls} หรือ null
 function fitNote(g) {
   if (!g || (g.fitN||0) < 3 || !g.fitLabel) return null;
-  if (g.fitLabel === 'small') return { text:'ลูกค้าบอกตัวนี้ใส่ค่อนข้างเล็ก เผื่อไซส์', cls:'small' };
-  if (g.fitLabel === 'large') return { text:'ลูกค้าบอกตัวนี้ใส่ค่อนข้างหลวม', cls:'large' };
-  return { text:'ลูกค้าส่วนใหญ่บอกว่าใส่พอดี', cls:'true' };
+  const th = lang === 'th';
+  if (g.fitLabel === 'small') return { text: th ? 'ลูกค้าแนะนำให้เลือกใหญ่ขึ้นหนึ่งไซส์' : 'Renters suggest one size up', cls:'small' };
+  if (g.fitLabel === 'large') return { text: th ? 'ลูกค้าบอกว่าใส่สบาย' : 'Renters say it is roomy', cls:'large' };
+  return { text: th ? 'ลูกค้าส่วนใหญ่บอกว่าใส่พอดี' : 'Renters say true to size', cls:'true' };
 }
 
 // ความคุ้ม — ประหยัดกี่บาท เทียบราคาซื้อ (คิดจากค่าเช่า 3 วัน) · เจ้าของสั่งใช้จำนวนเงินแทน % 16 ธ.ค. 69
@@ -769,8 +770,8 @@ function renderCatnav() {
   const el = document.getElementById('catnav'); if (!el) return;
   _catnavItems = [
     { key:'for_you', label: (lang ==='th'?'แนะนำสำหรับคุณ':'For You'), on: fForYou, run: toggleForYou },
-    { key:'all',     label: t('all'), on:!fForYou &&!fOccasion &&!fToneOnly &&!fWishOnly,
-      run: () => { setForYouOff(); fOccasion = null; setToneOff(); setWishOff(); renderCatnav(); renderChips(); renderDiscover(); renderGrid(); } },
+    { key:'all',     label: t('all'), on:!anyCatFilter(),
+      run: clearCatFilter },
     { key:'my_tone', label: t('myTone'), on: fToneOnly, run: toggleTone },
     { key:'wishlist',label: (lang ==='th'?'ที่หมายตา':'Saved'), on: fWishOnly, run: toggleWishOnly },
 ];
@@ -796,6 +797,11 @@ function setToneOff() { fToneOnly = false; }
 function toggleForYou() { fForYou =!fForYou; renderCatnav(); renderGrid(); }
 function setForYouOff() { fForYou = false; }
 function setWishOff() { fWishOnly = false; }
+// จากการ์ดไซส์: ปิดหน้าชุด แล้วเปิดเฉพาะชุดที่พอดีกับสัดส่วนที่กรอกไว้
+function showMyFit() {
+  closeDetail(); setForYouOff(); fOccasion = null; setToneOff(); setWishOff(); fFitOnly = true;
+  renderCatnav(); renderChips(); renderDiscover(); renderGrid(); scrollToEdit();
+}
 function toggleWishOnly() {
   if (!CUSTOMER.id) { toast(lang ==='th'?'เข้าผ่าน LINE เพื่อดูข้อมูลส่วนตัว':'Sign in via LINE to see your saved looks'); return false; }
   fWishOnly =!fWishOnly; renderCatnav(); renderGrid();
@@ -866,13 +872,14 @@ function galleryPhotos(g){ const p = Array.isArray(g.photos)? g.photos : []; con
 // ชื่อแท็บ/ตัวกรองที่กำลังใช้อยู่ — ใช้เขียนป้าย "ตอนนี้กำลังดู"
 function activeFilterLabel() {
   const th = lang === 'th';
+  if (fFitOnly)  return th ? 'พอดีกับคุณ' : 'Fits you';
   if (fForYou)   return th ? 'แนะนำสำหรับคุณ' : 'For You';
   if (fToneOnly) return t('myTone');
   if (fWishOnly) return th ? 'ที่หมายตา' : 'Saved';
   if (fOccasion) return occName(fOccasion);
   return t('all');
 }
-function anyCatFilter() { return !!(fForYou || fToneOnly || fWishOnly || fOccasion); }
+function anyCatFilter() { return !!(fForYou || fToneOnly || fWishOnly || fOccasion || fFitOnly); }
 // ป้ายใต้หัวข้อ: บอกว่าตอนนี้กรองด้วยอะไร เหลือกี่ชุด และปุ่มกลับไปดูทั้งหมด
 function renderEditNow(n) {
   const el = document.getElementById('editNow'); if (!el) return;
@@ -884,7 +891,7 @@ function renderEditNow(n) {
 }
 // ล้างตัวกรองแท็บ แล้วอยู่ที่เดิม (ไม่ต้องเลื่อน เพราะกดจากตรงนี้อยู่แล้ว)
 function clearCatFilter() {
-  setForYouOff(); fOccasion = null; setToneOff(); setWishOff();
+  setForYouOff(); fOccasion = null; setToneOff(); setWishOff(); fFitOnly = false;
   renderCatnav(); renderChips(); renderDiscover(); renderGrid();
 }
 function renderGrid() {
@@ -897,9 +904,11 @@ function renderGrid() {
     (!fToneOnly || g.season === CUSTOMER.my_color_season) &&
     (!fWishOnly || gWish.has(g.id)) &&
     (!fNewOnly || g.isNew) &&
+    (!fFitOnly || fitsMe(g)) &&
     priceOk(g) &&
     matchQuery(g));
   if (fWishOnly && !list.length) { renderEditNow(0); $('#grid').innerHTML =`<div class="empty">${lang ==='th'?'ยังไม่มีชุดที่หมายตา แตะรูปหัวใจที่ชุดที่ชอบเพื่อเก็บไว้':'No saved looks yet · tap the heart on a piece you love'}</div>`; return; }
+  if (fFitOnly) list = [...list].sort((x, y) => (fitConfidence(CUSTOMER, y) || 0) - (fitConfidence(CUSTOMER, x) || 0));
   if (fForYou) {
     // ดันชุดที่ "คนเหมือนคุณเช่า" (collaborative จาก behavior data) ขึ้นบนสุด แล้วตามด้วย personalScore
     const recIdx = g => { const i = gPersonalRecs.indexOf(g.code); return i < 0 ? 999 : i; };
@@ -953,7 +962,6 @@ function gridCardHtml(g) {
         <div class="hoverbar">
           <div class="try">${lang ==='th'?'ลองดูเลย':'View'} ›</div>
           <div class="sizes">
-            ${fit?`<span>${fit.text}</span>`:''}
             <span>${occName(g.occasion_tags[0])}</span>
             <span>${priceText(g)}</span>
           </div>
@@ -964,6 +972,7 @@ function gridCardHtml(g) {
         <div class="pname">${g.name}</div>
         <div class="pprice">${priceText(g)}${hasPrice(g) ? ` <span style="color:var(--muted);font-weight:400">/ ${t('perTime')}</span>` : ''}</div>
         ${sizeLbl}
+        ${fit?`<div class="pfit">${fit}</div>`:''}
         <div class="pcolors">${dots}</div>
         ${fn?`<div class="fitnote ${fn.cls}">${fn.text}</div>`:''}
       </div>
@@ -1324,38 +1333,42 @@ function sizeSection(g){
   const hasM = !!(g.bust || g.waist || g.hip || g.length);
   const named = opts.filter(o => o.size);
   if (!named.length && !hasM) return '';
-  // แนะนำ = พอดีที่สุดในตัวที่ว่าง · ถ้าตัวที่ดีที่สุดยังคับหรือใหญ่เกินไป ไม่แนะนำให้
+  // แนะนำ = พอดีที่สุดในตัวที่ว่าง · ตัวที่ดีที่สุดยังไม่ลงตัวกับลูกค้า = ไม่ติดป้าย
   const best = named.length > 1 && fitInfo(CUSTOMER, cur.v) ? bestPiece(named.map(o => o.v)) : null;
-  const bv = best && fitVerdict(CUSTOMER, best), bestOk = best && !(bv && (bv.tone === 'bad' || bv.big));
+  const bv = best && fitVerdict(CUSTOMER, best), bestOk = best && !(bv && bv.tone === 'for');
   const pills = named.map(o => {
-    const on = o === cur, free = pieceFree(o.v), w = named.length > 1 ? fitWord(CUSTOMER, o.v) : null;
-    const tag = !free ? `<small>${th ? 'ไม่ว่าง' : 'booked'}</small>`
-      : (bestOk && o.v === best) ? `<small class="ok">${th ? 'แนะนำ' : 'best'}</small>`
-      : w ? `<small class="${w.tone}">${w.short}</small>` : '';
-    return `<button class="${on ? 'on' : ''}" ${on ? '' : (free ? `onclick="pickSize('${o.v.id}','${o.size}')"` : 'disabled')}>${sizeText(o.size)}${tag}</button>`;
+    const free = pieceFree(o.v);
+    const tag = !free ? `<small>${th ? 'ไม่ว่าง' : 'booked'}</small>` : bestOk && o.v === best ? `<small class="ok">${th ? 'แนะนำ' : 'best'}</small>` : '';
+    return `<button class="${o === cur ? 'on' : ''}" ${o === cur ? '' : (free ? `onclick="pickSize('${o.v.id}','${o.size}')"` : 'disabled')}>${sizeText(o.size)}${tag}</button>`;
   }).join('');
-  return `<div id="sizeSec">${pills ? `<div class="sec">${named.length > 1 ? (th ? 'เลือกไซส์' : 'Select size') : (th ? 'ไซส์ที่มี' : 'Size')}</div><div class="dsizes">${pills}</div>` : ''}${hasM ? sizeBody(cur) : ''}</div>`;
+  const unit = hasM ? `<span class="munit">${['in','cm'].map(x => `<button data-u="${x}" class="${gMUnit === x ? 'on' : ''}" onclick="setMUnit('${x}')">${x === 'in' ? (th ? 'นิ้ว' : 'in') : (th ? 'ซม.' : 'cm')}</button>`).join('')}</span>` : '';
+  const head = !pills ? (th ? 'ขนาดตัวชุด' : 'Measurements') : named.length > 1 ? (th ? 'เลือกไซส์' : 'Select size') : (th ? 'ไซส์ที่มี' : 'Size');
+  return `<div id="sizeSec"><div class="sec secrow">${head}${unit}</div>${pills ? `<div class="dsizes">${pills}</div>` : ''}${hasM ? sizeBody(cur) : ''}</div>`;
 }
+// การ์ดไซส์: คำตอบ 1 บรรทัด → อก เอว สะโพก → ความยาว ชายชุด ส้น · ปุ่มไม่เกิน 1 ปุ่ม
 function sizeBody(o){
-  const g = o.v, th = lang === 'th', cm = gMUnit === 'cm', c = CUSTOMER || {};
-  const num = v => cm ? Math.round(v * 2.54) : Math.round(v * 10) / 10, uni = cm ? ' ' + t('cm') : '"';
-  const by = {}; fitParts(c, g).forEach(x => { by[x.k] = x; });
-  const word = { fit: th ? 'พอดี' : 'fits', loose: th ? 'หลวม' : 'loose', tight: th ? 'คับ' : 'tight' };
-  const cell = (k, r) => {
-    if (!r || r[0] == null) return '';
-    const a = num(r[0]), b = num(r[1] == null ? r[0] : r[1]), x = by[k];
-    const you = x ? `<em>${th ? 'ตัวคุณ' : 'You'} ${num(x.body)}${uni} · <b class="${x.st}">${word[x.st]}${x.st === 'fit' ? '' : ` ${fitGap(x)}`}</b></em>` : '';
-    return `<div class="mcell"><span>${t(k)}</span>${a === b ? a : `${a}–${b}`}${uni}${you}</div>`;
-  };
-  // ความยาวเก็บเป็น "ซม." เสมอ · คนละหน่วยกับอก/เอว/สะโพก (นิ้ว)
-  const len = g.length == null ? '' : `<div class="mcell"><span>${t('length')}</span>${cm ? `${Math.round(g.length)} ${t('cm')}` : `${Math.round(g.length / 2.54 * 2) / 2}"`}</div>`;
-  let out = `<div class="sec secrow" style="margin-top:6px">${th ? 'ขนาดตัวชุด' : 'Measurements'}<span class="munit">${['in','cm'].map(x => `<button data-u="${x}" class="${gMUnit === x ? 'on' : ''}" onclick="setMUnit('${x}')">${x === 'in' ? (th ? 'นิ้ว' : 'in') : (th ? 'ซม.' : 'cm')}</button>`).join('')}</span></div>
-    <div class="measure">${cell('bust', g.bust)}${cell('waist', g.waist)}${cell('hip', g.hip != null ? [g.hip, g.hip] : null)}${len}</div>`;
-  if (sizeIsApprox(g)) out += `<div class="fitapprox">${th ? 'ขนาดโดยประมาณ ทีมกำลังวัดชุดจริง' : 'Approximate. We are measuring the actual piece.'}</div>`;
-  const v = fitVerdict(c, g), prof = txt => `<button class="fitbtn" onclick="closeDetail();openProfile()">${txt}</button>`;
-  if (v) out += `<div class="fitline ${v.tone}">${v.tone === 'ok' ? '✓ ' : ''}${v.text}</div>${v.tip ? `<div class="fittip">${v.tip}</div>` : ''}${v.needWaist ? prof(th ? 'ใส่รอบเอว' : 'Add my waist') : ''}`;
-  else if (g.bust || g.waist || g.hip) out += prof(th ? 'ใส่สัดส่วนเพื่อเช็คไซส์ที่พอดี' : 'Add your measurements to check fit');
-  return out;
+  const g = o.v, th = lang === 'th', c = CUSTOMER || {}, parts = fitParts(c, g), me = parts.length > 0;
+  const v = fitVerdict(c, g), tall = tallOf(c), L = fitLength(tall ? c : { height_cm: 160 }, g);   // ยังไม่รู้ส่วนสูง = ยกตัวอย่างที่ 160
+  const cell = (label, big, note = '', cls = '') => `<div><span>${label}</span><b>${big}</b>${note ? `<i class="${cls}">${note}</i>` : ''}</div>`;
+  const row = (cells, cls = '') => cells.length ? `<div class="fcrow${cls}">${cells.join('')}</div>` : '';
+  const body = [['bust', g.bust], ['waist', g.waist], ['hip', hipOf(g)]].filter(([, r]) => r && r[0] != null).map(([k, r]) => {
+    const x = parts.find(y => y.k === k), ok = x && x.st === 'fit';
+    return cell(t(k), bodySpan(r), x ? (ok ? (th ? 'พอดี' : 'fits') : `${th ? 'ตัวคุณ' : 'you'} ${bodyNum(x.body)}`) : '', ok ? 'ok' : '');
+  });
+  // ความยาวชุดกับส่วนสูงเป็น ซม. คู่กันเสมอ ไม่ตามปุ่มหน่วย จะได้เทียบกันได้ทันที
+  const cm = th ? 'ซม.' : 'cm', len = [];
+  if (g.length > 0) {
+    len.push(cell(th ? 'ชุดยาว' : 'Length', `${Math.round(g.length)} ${cm}`, !L ? '' : th ? `${tall ? 'คุณ' : 'ถ้า'}สูง ${tall || 160} ซม.` : tall ? `you ${tall} cm` : 'if 160 cm tall'));
+    if (L) len.push(cell(th ? 'ชายชุด' : 'Hem', (th ? HEM_TH : HEM_EN)[L.at]));
+    if (L && L.heel) len.push(cell(th ? 'ส้นที่สวย' : 'Heels', heelText(L.heel)));
+    else if (L && !(v && v.tall)) len.push(cell(th ? 'ส่วนสูงที่ลงตัว' : 'Best height', `${L.from} ${cm}`, th ? 'ขึ้นไป' : 'and up'));   // หัวการ์ดบอกส่วนสูงแล้ว ไม่พูดซ้ำ
+  }
+  const ask = v && v.tone === 'for' ? (GARMENTS.some(fitsMe) ? ['showMyFit()', th ? 'ดูชุดที่พอดีกับคุณ' : 'See pieces that fit you'] : null)
+    : !me ? (body.length ? ['closeDetail();openProfile()', th ? 'เช็กไซส์ของฉัน' : 'Check my size'] : null)
+    : !(Number(c.waist_in) > 0) && g.waist ? ['closeDetail();openProfile()', th ? 'ใส่รอบเอวของฉัน' : 'Add my waist']
+    : !tall && L ? ['closeDetail();openProfile()', th ? 'ใส่ส่วนสูงของฉัน' : 'Add my height'] : null;
+  return `<div class="fitcard">${v ? `<div class="fchead ${v.tone}">${v.text}</div>` : ''}${row(body)}${row(len, ' len')}${ask ? `<button class="fitbtn" onclick="${ask[0]}">${ask[1]}</button>` : ''}</div>`
+    + (sizeIsApprox(g) ? `<div class="fitapprox">${th ? 'ขนาดโดยประมาณ' : 'Approximate'}</div>` : '');
 }
 function drawSizeSec(){ const g = GARMENTS.find(x => x.id === window._curDetailId), box = document.getElementById('sizeSec'); if (g && box) box.outerHTML = sizeSection(g); }
 // ไซส์อื่นเป็นชุดอีกตัว → เปิดตัวนั้นโดยไม่เด้งกลับขึ้นบนสุด
@@ -1432,8 +1445,8 @@ async function loadFit(code) {
   if (tot >= 2) {
     const top = (fit.true>=fit.large && fit.true>=fit.small) ? 'true' : (fit.large>=fit.small ? 'large' : 'small');
     verdict = top==='true' ? (th?'ส่วนใหญ่บอกใส่พอดีตัว':'most say true to size')
-            : top==='large' ? (th?'หลายคนบอกเผื่อ/ใหญ่นิด แนะนำลดไซส์':'runs large · size down')
-            : (th?'หลายคนบอกฟิต/เล็กนิด แนะนำเผื่อไซส์':'runs small · size up');
+            : top==='large' ? (th?'หลายคนบอกว่าใส่สบาย เลือกเล็กลงหนึ่งไซส์ได้':'Roomy, you can go one size down')
+            : (th?'หลายคนเลือกใหญ่ขึ้นหนึ่งไซส์':'Many go one size up');
   }
   el.innerHTML = `<div style="background:#E4F0EC;border:1px solid #cfe6df;border-radius:12px;padding:12px 13px;margin-top:10px">
     <div style="font-size:13px;font-weight:600;color:#04342C;margin-bottom:8px">${th?'ฟิตจริงจากคนใน loop':'Fit from real renters'} <span style="color:#0F6E56;font-weight:500">· ${f.n} ${th?'ลุค':'looks'}</span></div>
