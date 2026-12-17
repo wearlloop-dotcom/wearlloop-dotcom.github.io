@@ -4110,9 +4110,9 @@ async function maybeShowTerms() {
   let terms; try { terms = await window.API.getTerms?.(); } catch (e) { return; }
   if (!terms ||!terms.version) return;
   if (CUSTOMER.terms_accepted_version === terms.version) return; // ยอมรับเวอร์ชันล่าสุดแล้ว (จาก server)
-  // guest: ยังไม่ login → save server ไม่ได้ → จำใน localStorage กันเด้งซ้ำ + กันบังปุ่ม login
+  // สมาชิก = ต้องมีหลักฐานในบัญชี ไม่นับที่จำไว้ในเครื่อง (17 ธ.ค. 69 รับสัญญาตั้งแต่สมัคร)
   let _lsTerms = null; try { _lsTerms = localStorage.getItem('lloop_terms_v'); } catch (e) {}
-  if (_lsTerms === terms.version) return;
+  if (!CUSTOMER.id && _lsTerms === terms.version) return;
   _termsVersion = terms.version;
   $('#termsBody').textContent = terms.body;
   $('#termsOverlay').classList.add('open');
@@ -4130,12 +4130,16 @@ async function ensureContract() {
   return false;
 }
 async function acceptTermsClick() {
+  const btn = $('#termsOverlay button'); if (btn) btn.disabled = true;
+  let saved = null; try { saved = await window.API.acceptTerms(CUSTOMER, _termsVersion); } catch (e) { console.warn(e); }
+  if (btn) btn.disabled = false;
+  if (CUSTOMER.id && (!saved || saved.ok !== true)) {   // เก็บหลักฐานไม่สำเร็จ = ยังไม่นับว่ารับ
+    toast(lang === 'th' ? 'บันทึกไม่สำเร็จ กดอีกครั้งนะคะ' : 'Could not save, please try again'); return;
+  }
   $('#termsOverlay').classList.remove('open');
   document.body.style.overflow ='';
-  CUSTOMER.terms_accepted_version = _termsVersion;
-  try { localStorage.setItem('lloop_terms_v', _termsVersion); } catch (e) {}  // จำฝั่ง client กันเด้งซ้ำ (โดยเฉพาะ guest)
-  let saved = null; try { saved = await window.API.acceptTerms(CUSTOMER, _termsVersion); } catch (e) { console.warn(e); }
-  if (!saved || saved.ok !== true) CUSTOMER.terms_accepted_version = null;   // เก็บไม่สำเร็จ = ถามใหม่ตอนจอง
+  if (CUSTOMER.id) CUSTOMER.terms_accepted_version = _termsVersion;
+  try { localStorage.setItem('lloop_terms_v', _termsVersion); } catch (e) {}
   maybeOnboard();
 }
 // เบราว์เซอร์ในแอป IG/Facebook — คุกกี้/สตอเรจไม่เสถียร ล็อกอิน LINE มักจบไม่สำเร็จ (เด้งวนกลับหน้า login)
@@ -4234,7 +4238,7 @@ async function ensureTermsAccepted() {
   let terms; try { terms = await window.API.getTerms?.(); } catch (_e) { return true; } // ดึงไม่ได้ → ไม่บล็อกการใช้งาน
   if (!terms || !terms.version) return true;
   let ls = null; try { ls = localStorage.getItem('lloop_terms_v'); } catch (_e) {}
-  if (CUSTOMER.terms_accepted_version === terms.version || ls === terms.version) return true;
+  if (CUSTOMER.terms_accepted_version === terms.version || (!CUSTOMER.id && ls === terms.version)) return true;
   _termsVersion = terms.version;
   const tb = $('#termsBody'); if (tb) tb.textContent = terms.body;
   $('#termsOverlay').classList.add('open');
