@@ -2689,6 +2689,9 @@ function openProfile(onboard) {
         <div class="field"><label>${lang === 'th' ? 'อำเภอ/เขต' : 'District'}</label><input id="pAmphoe" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
         <div class="field"><label>${lang === 'th' ? 'จังหวัด' : 'Province'}</label><input id="pProvince" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
       </div>
+      <div class="field"><label for="pSocial">${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}</label><input id="pSocial" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" placeholder="${lang === 'th' ? 'ชื่อบัญชีหรือลิงก์' : 'Account name or link'}" value="${esc(c.social_url || '')}">
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;margin-top:8px"><input type="checkbox" id="pSocialOk" style="width:18px;height:18px;flex:none;margin-top:2px" ${socialOkFor(c.social_url) ? 'checked' : ''}><span>${lang === 'th' ? 'ให้ LLOOP ทักส่วนตัวเรื่องการเช่าและยอดค้างได้ เราไม่โพสต์และไม่บอกคนอื่น' : 'LLOOP may message me privately about rentals and unpaid amounts. Never posted or shared.'}</span></label>
+      </div>
       ${onboard ? '' : `<div class="field"><label>${t('pNotes')}</label><input id="pNotes" value="${c.notes ||''}"></div>
         </div>
       </details>
@@ -4053,8 +4056,15 @@ function composeAddress() {
   return loc ? [detail, loc].filter(Boolean).join('\n') : detail;
 }
 function closeProfile() { $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
+// ติ๊กยินยอมไว้แล้วกับบัญชีเดิม → ไม่ต้องติ๊กซ้ำในเครื่องนี้
+function socialOkFor(v) { try { return !!v && localStorage.getItem('lloop_social_ok') === v; } catch (e) { return false; } }
 async function saveProfile() {
   if (!requireCustomer('profile')) return;
+  const TH = lang === 'th';
+  const social = $('#pSocial') ? $('#pSocial').value.trim() : '';
+  const socialOk = !!($('#pSocialOk') && $('#pSocialOk').checked);
+  if ($('#pSocial') && !social) { toast(TH ? 'ใส่ Instagram หรือ Facebook ก่อนนะคะ' : 'Please add your Instagram or Facebook'); $('#pSocial').focus(); return; }
+  if (social && !socialOk) { toast(TH ? 'ติ๊กยินยอมให้ทักส่วนตัวก่อนนะคะ' : 'Please tick the contact consent'); $('#pSocialOk').focus(); return; }
   // null-safe ทุกช่อง — ฟอร์มสั้น (onboard) ไม่ได้ render ทุกฟิลด์
   if ($('#pName')) CUSTOMER.name = $('#pName').value;
   if ($('#pHeight')) CUSTOMER.height_cm = +$('#pHeight').value || null;
@@ -4078,6 +4088,11 @@ async function saveProfile() {
   renderFilters(); renderGrid();
   toast(t('saved'));
   try { await window.API.saveProfile?.(CUSTOMER); } catch (e) { console.warn(e); }
+  if (social) {
+    let ok = false; try { ok = (await window.API.saveSocial?.(social, socialOk))?.ok === true; } catch (e) { console.warn(e); }
+    if (ok) { CUSTOMER.social_url = social; try { localStorage.setItem('lloop_social_ok', social); } catch (e) { /**/ } }
+    else toast(TH ? 'บันทึก Instagram หรือ Facebook ไม่สำเร็จ ลองอีกครั้งนะคะ' : 'Could not save your social account, please try again');
+  }
 }
 
 function toast(msg) {
