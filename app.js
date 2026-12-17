@@ -1815,27 +1815,27 @@ async function copyText(btn, text) {
   catch (e) { btn.textContent = th ? 'กดค้างที่เลข' : 'Hold the number'; }
 }
 // หน้าโอนเงิน (ขึ้นหลังจองเท่านั้น) · q = { rate, deposit, shipping, credit, net } · mess = ส่งเมสเซนเจอร์ · hold = เพิ่งจอง ยังกันชุดไว้ให้
-async function showPayConfirm({ title, date, q, mess, backups, note, hold }) {
+async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }) {   // ext = จ่ายส่วนต่างต่อเวลา
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
   pay = pay || {};
   closePayConfirm();
   const due = q.net > 0, has = pay.pay_promptpay_id || pay.pay_promptpay_qr || pay.pay_account_no;
   const parts = [
-    `${TH ? 'ค่าเช่า' : 'Rental'} ${baht(q.rate)}`,
+    `${ext ? (TH ? 'ค่าเช่าเพิ่ม' : 'Extra rental') : TH ? 'ค่าเช่า' : 'Rental'} ${baht(q.rate)}`,
     q.deposit ? `${TH ? 'มัดจำ' : 'Deposit'} ${baht(q.deposit)}` : '',
-    mess ? '' : q.shipping ? `${TH ? 'ค่าส่ง' : 'Delivery'} ${baht(q.shipping)}` : (TH ? 'ส่งฟรี' : 'Free delivery'),
+    mess || ext ? '' : q.shipping ? `${TH ? 'ค่าส่ง' : 'Delivery'} ${baht(q.shipping)}` : (TH ? 'ส่งฟรี' : 'Free delivery'),
     q.credit ? `${TH ? 'ใช้เครดิต' : 'Credit'} −${baht(q.credit)}` : '',
   ].filter(Boolean).join(' · ');
-  const chat = window.API.lineChat((TH ? `จอง ${title} วันที่ ${fmtDate(date)}` : `Booked ${title} for ${fmtDate(date)}`)
+  const chat = window.API.lineChat((ext ? (TH ? `ต่อเวลา ${title} ถึง ${fmtDate(date)}` : `Extend ${title} to ${fmtDate(date)}`) : TH ? `จอง ${title} วันที่ ${fmtDate(date)}` : `Booked ${title} for ${fmtDate(date)}`)
     + (mess ? (TH ? ' ขอส่งเมสเซนเจอร์ค่ะ' : ', messenger please') : '') + (due ? (TH ? ' ส่งสลิปค่ะ' : ', slip attached') : ''));
   const ov = document.createElement('div');
   ov.id = 'payConfirmOverlay'; ov.className = 'payov';
   ov.onclick = (e) => { if (e.target === ov) closePayConfirm(); };
   ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
     <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
-    <div class="ps-ok">${due ? (TH ? 'จองแล้วค่ะ เหลือโอนเงิน' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
-    <div class="ps-sub">${esc(title)} · ${TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
+    <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due ? (TH ? 'จองแล้วค่ะ เหลือโอนเงิน' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
+    <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
     ${note ? `<div class="ps-note">${note}</div>` : ''}
     ${due ? `<div class="ps-amt">${baht(q.net)}</div><div class="ps-sub">${parts}</div>
       ${hold ? `<div class="ps-sub">${TH ? 'กันชุดไว้ให้ 30 นาที โอนแล้วส่งสลิปได้เลยค่ะ' : 'We hold the dress for 30 minutes while you pay'}</div>` : ''}
@@ -1846,7 +1846,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold }) {
       ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}` : ''}
     ${mess ? `<div class="ps-note">${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
     ${due || mess ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${due ? (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
-    ${due ? `<div class="ps-sub">${TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
+    ${due ? `<div class="ps-sub">${ext ? (TH ? 'แนบรูปสลิปในแชตนั้นได้เลยค่ะ' : 'Attach the slip there') : TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
     <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button>
   </div>`;
   document.body.appendChild(ov);
@@ -3645,7 +3645,7 @@ function orderCard(r, spareList) {
     ?`<button class="obtn ghost" onclick="openReview('${r.rental_id}','${(r.name||'').replace(/'/g,"")}')">${lang ==='th'?'รีวิว':'Review'}</button>`:'';
   // ยืดหยุ่นกว่าคู่แข่ง: ลูกค้ายกเลิก/เลื่อน/ต่อเวลาเองได้ (ผ่าน me-rpc gateway) — เฉพาะชุดหลัก
   const canCancelResched = !isSpare && (r.status ==='reserved'|| r.status ==='hold');
-  const canExtend = !isSpare && (r.status ==='reserved'|| r.status ==='out');
+  const canExtend = !isSpare && (r.status ==='reserved'|| r.status ==='out') && todayStr() < String(r.due_at||'').slice(0,10);   // สัญญา 13.2: ก่อนวันครบกำหนด
   const reschedB = canCancelResched ?`<button class="obtn ghost" onclick="orderReschedule('${r.rental_id}')">${lang ==='th'?'เลื่อนวัน':'Reschedule'}</button>`:'';
   const extendB = canExtend ?`<button class="obtn ghost" onclick="orderExtend('${r.rental_id}')">${lang ==='th'?'ต่อเวลา':'Extend'}</button>`:'';
   const cancelB = canCancelResched ?`<button class="obtn ghost" onclick="orderCancel('${r.rental_id}')">${lang ==='th'?'ยกเลิก':'Cancel'}</button>`:'';
@@ -3806,6 +3806,7 @@ async function pickExtendDate(ds) {
     if (q && q.error) {
       toast(q.error ==='unavailable'
         ? (lang ==='th'?'ชุดมีคิวจองต่อ ต่อถึงวันนี้ไม่ได้ค่ะ':'Not available · booked after this')
+        : q.error ==='too_late' ? (lang ==='th'?'ต่อเวลาได้ก่อนวันครบกำหนดค่ะ':'Extend before the return date')
         : q.error ==='must_be_later' ? (lang ==='th'?'ต้องเป็นวันหลังวันคืนเดิมค่ะ':'Must be after current return')
         : (lang ==='th'?'ต่อเวลาวันนี้ไม่ได้ค่ะ':'Cannot extend to this date'));
       _extend.pick = null; _renderExtend(); return;
@@ -3820,7 +3821,12 @@ async function confirmExtend() {
   const btn = $('#extGo'); if (btn) { btn.disabled = true; btn.textContent = lang ==='th'?'กำลังต่อเวลา…':'Extending…'; }
   const res = await window.API.extendRental(rentalId, pick);
   if (!res || !res.ok) { toast(lang ==='th'?'ต่อเวลาไม่สำเร็จค่ะ':'Extend failed'); closeExtend(); return; }
+  const ext = { title: _extend.name || '', date: pick };
   closeExtend();
+  if (res.pending) {   // มีส่วนต่าง = วันคืนใหม่มีผลเมื่อชำระแล้ว
+    showPayConfirm({ ...ext, ext: true, q: { rate: res.extra_charge, deposit: 0, shipping: 0, credit: 0, net: res.extra_charge } });
+    return;
+  }
   toast(lang ==='th'?'ต่อเวลาเรียบร้อยค่ะ':'Extended'); openOrders();
 }
 // ===== เลื่อนวัน — เลือกจากปฏิทินว่าง/ไม่ว่าง (แทนการพิมพ์วันเอง) =====
