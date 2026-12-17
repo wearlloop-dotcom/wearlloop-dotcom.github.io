@@ -369,8 +369,9 @@ window.API = (function () {
     return data;
   }
   async function acceptTerms(customer, version) {
-    if (CONFIG.USE_MOCK ||!customer.id) return;
-    await window.meRpc('accept_terms', { p_customer: customer.id, p_version: version });
+    if (CONFIG.USE_MOCK ||!customer.id) return { ok: true };
+    const { data, error } = await window.meRpc('accept_terms', { p_customer: customer.id, p_version: version });
+    return { ok: !error && data === 'ok' };
   }
   // ===== ส่งทันไหม: เกณฑ์เดียวใช้ทุกหน้า (เจ้าของสั่ง 16 ธ.ค. 69) =====
   //   ร้านส่งของ จ.–ศ. ก่อนเวลาตัดรอบในระบบ (13:00) · พัสดุเผื่อ 2 วัน ต่างจังหวัดเผื่อ 3 วัน

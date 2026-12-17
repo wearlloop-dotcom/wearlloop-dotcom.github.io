@@ -1787,7 +1787,7 @@ async function renderQuote(id, date) {
     ${mess ? '' : `<div class="qhint">${q.shipping > 0 ? (TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more') : (TH ? 'ส่งฟรี เพราะเช่า 3 วันขึ้นไป' : 'Free because you rent 3 days or more')}</div>`}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
-    ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำคืนเข้ากระเป๋า LLOOP หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · returned to your LLOOP wallet after we inspect the dress`}</div>` : ''}
+    ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
     <div class="qdates qspan">${TH ? 'วันรับชุด (นับเป็นวันแรก)' : 'Day 1 (you receive it)'}: <b>${fmtDate(q.use_date)}</b> · ${TH ? `เช่า ${q.days} วัน` : `${q.days} days`}</div>
     <div class="qdates">${TH ? 'กำหนดคืน' : 'Return by'} <b>${fmtDate(q.return_date)}${q.return_by ? (TH ? ` ก่อน ${q.return_by} น.` : ` by ${q.return_by}`) : ''}</b> ${TH ? `(วันที่ ${q.days} ของการเช่า)` : `(day ${q.days})`}</div>
     ${kyc}
@@ -2026,6 +2026,7 @@ async function reserve(id, useCredit) {
   const mess = dateMode(date) === 'mess';
   // ด่าน KYC · เต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์
   if (!(await kycGate(g.tier))) return;
+  if (!(await ensureContract())) return;
   window.track?.('begin_checkout', g.code || g.id, { price: g.price, date });
   const toDate = durEnd(date);
   // กันจองชน · เช็กว่างตลอดช่วงเช่า (ไม่ใช่แค่วันแรก) ให้ตรงกับที่ server จองจริง
@@ -2462,6 +2463,7 @@ async function bookCartNow() {
   // ด่าน KYC · เต็มเฉพาะถ้ามีชุดพรีเมียม/ดีไซเนอร์ในตะกร้า
   const cartPremium = gCart.some(it => isPremiumTier(it.tier || (GARMENTS.find(g => g.code === it.code) || {}).tier));
   if (!(await kycGate(cartPremium ? 'Premium' : ''))) return;
+  if (!(await ensureContract())) return;
   const btn = $('#cartSheet .ksubmit'); if (btn) { btn.disabled = true; btn.textContent = TH ? 'กำลังจอง…' : 'Booking…'; }
   const codes = gCart.map(x => x.code);
   const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date));
@@ -4114,12 +4116,24 @@ async function maybeShowTerms() {
   $('#termsOverlay').classList.add('open');
   document.body.style.overflow ='hidden';
 }
+// ก่อนจอง: ต้องกดยอมรับสัญญาฉบับล่าสุดในบัญชีนี้ (ใช้เป็นหลักฐาน จึงไม่นับที่จำไว้ในเครื่อง)
+async function ensureContract() {
+  let terms; try { terms = await window.API.getTerms?.(); } catch (e) { return true; }   // ดึงสัญญาไม่ได้ = ไม่กันการจอง
+  if (!terms || !terms.version || CUSTOMER.terms_accepted_version === terms.version) return true;
+  _termsVersion = terms.version;
+  $('#termsBody').textContent = terms.body;
+  $('#termsOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  toast(lang === 'th' ? 'อ่านและยอมรับสัญญา แล้วกดจองอีกครั้งนะคะ' : 'Please accept the agreement, then book again');
+  return false;
+}
 async function acceptTermsClick() {
   $('#termsOverlay').classList.remove('open');
   document.body.style.overflow ='';
   CUSTOMER.terms_accepted_version = _termsVersion;
   try { localStorage.setItem('lloop_terms_v', _termsVersion); } catch (e) {}  // จำฝั่ง client กันเด้งซ้ำ (โดยเฉพาะ guest)
-  try { await window.API.acceptTerms(CUSTOMER, _termsVersion); } catch (e) { console.warn(e); }
+  let saved = null; try { saved = await window.API.acceptTerms(CUSTOMER, _termsVersion); } catch (e) { console.warn(e); }
+  if (!saved || saved.ok !== true) CUSTOMER.terms_accepted_version = null;   // เก็บไม่สำเร็จ = ถามใหม่ตอนจอง
   maybeOnboard();
 }
 // เบราว์เซอร์ในแอป IG/Facebook — คุกกี้/สตอเรจไม่เสถียร ล็อกอิน LINE มักจบไม่สำเร็จ (เด้งวนกลับหน้า login)
