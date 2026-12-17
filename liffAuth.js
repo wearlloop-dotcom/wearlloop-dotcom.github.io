@@ -2,6 +2,7 @@
 window.LiffAuth = (function () {
   async function login({ allowRedirect = true } = {}) {
     try {
+      await window.liffReady;   // หน้าที่ใส่ SDK แบบเดิมไม่มีตัวนี้ = ผ่านทันที
       if (!window.liff || !CONFIG.LIFF_ID) return null;
       await liff.init({ liffId: CONFIG.LIFF_ID });
       if (liff.isLoggedIn()) {
@@ -24,6 +25,7 @@ window.LiffAuth = (function () {
   // ผู้ใช้กดปุ่ม "เข้าสู่ระบบด้วย LINE" เอง → redirect ไป LINE login (ตั้งใจ ไม่ใช่ auto-loop)
   async function signIn() {
     try {
+      await window.liffReady;   // หน้าที่ใส่ SDK แบบเดิมไม่มีตัวนี้ = ผ่านทันที
       if (!window.liff || !CONFIG.LIFF_ID) { alert('ยังไม่ได้ตั้งค่า LINE Login'); return; }
       await liff.init({ liffId: CONFIG.LIFF_ID });
       try { sessionStorage.removeItem('liffLoginTried'); } catch (_e) {}

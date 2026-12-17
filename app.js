@@ -796,6 +796,7 @@ function toggleWishOnly() {
 // กดหัวใจที่การ์ดสินค้า — บันทึก/ยกเลิก wishlist
 async function toggleWish(garmentId, event) {
   event.stopPropagation();
+  if (!CUSTOMER.id && waitLogin()) return;
   if (!CUSTOMER.id) { toast(lang ==='th'?'เข้าผ่าน LINE เพื่อบันทึกที่หมายตา':'Sign in via LINE to save looks'); return; }
   const btn = event.currentTarget;
   const wasOn = gWish.has(garmentId);
@@ -4165,6 +4166,7 @@ function _isLoggedIn() {
 // Login only on an intentional private action. Never replay a purchase automatically.
 function requireCustomer(go, garmentId) {
   if (_isLoggedIn()) return true;
+  if (waitLogin()) return false;
   const garment = GARMENTS.find(g => g.id === garmentId);
   const date = (go === 'cart' ? $('#cartDate') : $('#useDate'))?.value || gUseDate || '';
   try {
@@ -4366,6 +4368,44 @@ function setupScrollTracking() {
   window.addEventListener('pagehide', sendDwell);
 }
 
+// ยังไม่รู้ว่าลูกค้าเข้าระบบ LINE อยู่ไหม (ชุดขึ้นแล้วแต่ LINE ยังไม่ตอบ)
+let gBooting = false, gPainted = false;
+function waitLogin() {
+  if (!gBooting) return false;
+  toast(lang === 'th' ? 'กำลังเข้าสู่ระบบ รอสักครู่นะคะ' : 'Signing you in, one moment');
+  return true;
+}
+// โชว์ชุดทันทีที่ได้แคตตาล็อก · ข้อมูลส่วนตัวตามมาทีหลัง
+function paintCatalog(list) {
+  if (gPainted || !list || !list.length) return;
+  gPainted = true;
+  OCCASIONS = window.MOCK.OCCASIONS; VENUES = window.MOCK.VENUES; GARMENTS = list;
+  prepCatalog();
+  const sb = document.querySelector('.stylist'); if (sb) sb.hidden = true;
+  setupGridLazyLoad();
+  const si = $('#searchInput'); if (si) si.placeholder = lang === 'th' ? 'ค้นหาชุด แบรนด์ หรือโอกาส…' : 'Search dresses, brands, occasions…';
+  syncStickyOffset();
+  loadCart(); renderCartBtn();
+  renderCatnav(); renderFilters(); renderDatebar(); renderGrid(); renderNight();
+  if (window.renderSpotlight) window.renderSpotlight(GARMENTS.filter(hasPrice));
+}
+function prepCatalog() {
+  normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
+  // "มาใหม่": ถ้าเกือบทั้งคลังเพิ่งลงพร้อมกัน (เปิดตัว/bulk import) → ยังไม่ถือว่ามีของใหม่
+  const nc = GARMENTS.filter(g => g.isNew).length; if (GARMENTS.length && nc > GARMENTS.length*0.5) GARMENTS.forEach(g => g.isNew = false);
+}
+// วาดหน้าใหม่ด้วยข้อมูลส่วนตัว โดยที่สิ่งที่ลูกค้ากำลังดูอยู่ไม่ขยับและไม่หดกลับ
+function keepPlace(draw) {
+  const grid = $('#grid'), root = document.documentElement, shown = gGridShown;
+  const inGrid = grid.getBoundingClientRect().top < window.innerHeight;
+  const at = Math.max(0, [...grid.children].findIndex(c => c.getBoundingClientRect().bottom > 120));   // การ์ดแรกที่เห็นบนจอ
+  const y = () => (grid.children[at] || grid).getBoundingClientRect().top, top = y();
+  root.style.overflowAnchor = 'none';
+  draw();
+  while (gGridShown < shown && gGridShown < gGridList.length) renderGridPage();
+  if (inGrid) window.scrollBy({ top: y() - top, behavior: 'instant' });
+  requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ''; }));
+}
 async function boot() {
   $('#langTH')?.classList.toggle('on', lang ==='th');
   $('#langEN')?.classList.toggle('on', lang ==='en');
@@ -4375,27 +4415,30 @@ async function boot() {
   applyStatic();
   setupHeroVideo();
   let s;
-  try { s = await window.API.init(); }
+  gBooting = !CONFIG.USE_MOCK;
+  // LINE เงียบนาน → เลิกรอ ให้ลูกค้ากดเข้าสู่ระบบเองได้
+  const giveUp = setTimeout(() => { gBooting = false; const b = $('#loginBtn'); if (b && !_isLoggedIn()) b.hidden = false; }, 12000);
+  window.API.loadDispatch(); // ไม่รอ — โหลดไม่ได้ = ใช้เวลาตัดรอบ 13:00
+  try { s = await window.API.init(paintCatalog); }
   catch (e) {
     console.warn('init failed', e);
     s = CONFIG.USE_MOCK ? window.MOCK : { OCCASIONS: window.MOCK.OCCASIONS, CUSTOMER: {}, EVENT: null, GARMENTS: [], lineUid: null };
     if (!CONFIG.USE_MOCK) toast(lang === 'th' ? 'โหลดชุดไม่สำเร็จ กรุณาลองใหม่' : 'Could not load the collection · please try again');
   }
   OCCASIONS = s.OCCASIONS; CUSTOMER = s.CUSTOMER; EVENT = s.EVENT; GARMENTS = s.GARMENTS;
-  window.API.loadDispatch(); // ไม่รอ — โหลดไม่ได้ = ใช้เวลาตัดรอบ 13:00
   renderClipStrip(); // ไม่รอ — โหลดไม่ได้ = ซ่อนไว้
   applyErpHero(); // ไม่รอ — ไม่มี hero จาก ERP = คลิปเดิมใน config.js
-  normalizeGarmentColors();   // เติมเฉดสีให้ชุดที่ยังไม่ได้แท็กสี → แถบกรองสีเลือกได้จริง
-  // "มาใหม่": ถ้าเกือบทั้งคลังเพิ่งลงพร้อมกัน (เปิดตัว/bulk import) → ยังไม่ถือว่ามีของใหม่ (กัน badge/ฟิลเตอร์ NEW ขึ้นทั้งคลัง)
-  { const nc = GARMENTS.filter(g => g.isNew).length; if (GARMENTS.length && nc > GARMENTS.length*0.5) GARMENTS.forEach(g => g.isNew = false); }
+  if (!gPainted) prepCatalog();
   STAFF_PCT = Number(s.staff_pct) || 0;   // พนักงาน → โชว์ราคาลด + ป้าย
   VENUES = window.MOCK.VENUES;
   // มีโปรไฟล์ (ไซส์/โทนสี/สไตล์จากพาร์ทเนอร์) เปิด"แนะนำสำหรับคุณ"เป็นค่าเริ่มต้น
-  fForYou =!!(CUSTOMER.bust_in!= null || CUSTOMER.my_color_season || (CUSTOMER.style_profile && Object.keys(CUSTOMER.style_profile).length));
+  const busy = gPainted && (anyCatFilter() || $('#grid').getBoundingClientRect().top < window.innerHeight / 2);   // กำลังเลือกดูอยู่ ไม่สลับลำดับชุดใต้มือ
+  if (!busy) fForYou =!!(CUSTOMER.bust_in!= null || CUSTOMER.my_color_season || (CUSTOMER.style_profile && Object.keys(CUSTOMER.style_profile).length));
   // สถานะล็อกอิน: มี lineUid = ล็อกอินผ่าน LINE แล้ว → โชว์เครดิตจริง; ไม่มี = guest → โชว์ปุ่มเข้าสู่ระบบ
   const loggedIn = !!(s.lineUid && CUSTOMER.id && !s.profileFailed);
   // Browsing is public. A missing/expired customer profile is a guest, never a demo.
   if (!loggedIn && !CONFIG.USE_MOCK) CUSTOMER = {};
+  gBooting = false; clearTimeout(giveUp);
   const loginBtn = $('#loginBtn'); const creditEl = document.querySelector('.credit');
   if (loginBtn) loginBtn.hidden = loggedIn;
   if (creditEl) creditEl.hidden =!loggedIn;
@@ -4438,7 +4481,7 @@ async function boot() {
   syncStickyOffset();
   window.addEventListener('resize', syncStickyOffset, { passive: true });
   setupScrollTracking();
-  setupGridLazyLoad();
+  if (!gPainted) setupGridLazyLoad();
   const si = $('#searchInput'); if (si) si.placeholder = lang === 'th' ? 'ค้นหาชุด แบรนด์ หรือโอกาส…' : 'Search dresses, brands, occasions…';
   if (loggedIn) { try {
     await window.flushEvents?.();
@@ -4450,11 +4493,20 @@ async function boot() {
   } catch (e) { /**/ } }
   window.API.communityFeed?.(1).then(l => { gHasLooks = !!(l && l.length); }).catch(() => {});   // ไม่รอ
   loadCart(); renderCartBtn();   // กู้ตะกร้าที่ค้างไว้ (กัน refresh แล้วของหาย)
-  renderEvent(); renderCatnav(); renderChips(); renderDiscover(); renderFilters(); renderDatebar(); renderGrid();
-  renderPersonalRail(); renderNight(); renderWishTop();
-  if (window.renderSpotlight) window.renderSpotlight(GARMENTS.filter(hasPrice));   // ยังไม่มีราคา = ยังจองไม่ได้ ไม่ดันขึ้นแถวเด่น
+  if (!gPainted || loggedIn) keepPlace(() => {   // คนที่ไม่ได้เข้าระบบ ไม่มีอะไรเปลี่ยน ไม่ต้องวาดซ้ำ
+    const sb = document.querySelector('.stylist'); if (sb) sb.hidden = !loggedIn && !CONFIG.USE_MOCK && !/go(=|%3D)stylist/i.test(location.search);
+    renderEvent(); renderCatnav(); renderFilters(); renderDatebar(); renderGrid();
+    renderPersonalRail(); renderNight();
+  });
+  else if (/go(=|%3D)stylist/i.test(location.search)) { const sb = document.querySelector('.stylist'); if (sb) sb.hidden = false; }
+  // เปิดชุดหรือเมนูค้างไว้ก่อน LINE ตอบ → เติมข้อมูลของลูกค้าให้ทันที
+  if (gPainted && loggedIn) {
+    if ($('#overlay').classList.contains('open') && $('#useDate') && $('#useDate').value) checkAvail(window._detailId);
+    if ($('#menuOverlay').classList.contains('open')) openMenu();
+  }
+  renderWishTop();
+  if (!gPainted && window.renderSpotlight) window.renderSpotlight(GARMENTS.filter(hasPrice));   // ยังไม่มีราคา = ยังจองไม่ได้ ไม่ดันขึ้นแถวเด่น
   const vd = $('#venueDate'); if (vd) { vd.min = shipDates().first; vd.value = gUseDate || ''; }
-  { const sb = document.querySelector('.stylist'); if (sb) sb.hidden = !loggedIn && !CONFIG.USE_MOCK && !/go(=|%3D)stylist/i.test(location.search); }
   refreshStylistQuota();
   if (loggedIn || CONFIG.USE_MOCK) { await maybeShowTerms(); maybeOnboard(); }
   restoreRentalChoice();
