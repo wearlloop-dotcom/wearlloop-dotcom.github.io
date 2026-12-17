@@ -2,19 +2,19 @@
 //   1) media/acc/tags.json  ไว้ค้น: หมวด แนว โลหะ ใช้ไปไหน ความทางการ สีชุดที่เข้า นิยมในเกาหลี ภาพวาด AI
 //   2) ฝังแท็กเดียวกันในไฟล์รูป (XMP) โดยไม่บีบรูปซ้ำ
 const fs = require('fs'), path = require('path'), H = require('../hair.js');
-const M = path.join(__dirname, '../media'), STONE = { c: 'เพชร', p: 'มุก', n: 'เรียบ' }, USE = { E: 'ไปงาน', T: 'ไปเที่ยว' };
+const M = path.join(__dirname, '../media'), STONE = { c: 'เพชร', p: 'มุก', n: 'เรียบ', k: 'ชิค' }, USE = { E: 'ไปงาน', T: 'ไปเที่ยว' };
 const DAY = '2026-12-17', G = Object.fromEntries(H.GROUP.map(g => [g[0], g[1]])), out = {};
-const tones = (g, id) => Object.entries(H.TONE).filter(([k, t]) => k !== 'any' && ({ bag: t[1], shoe: t[2], glasses: t[3] }[g] || '').split(' ').includes(id)).map(([k]) => k);
+const tones = (g, id) => Object.entries(H.TONE).filter(([k, t]) => k !== 'any' && ({ bag: t[1], shoe: t[2], glasses: t[3] }[g] || '').split(' ').includes(id) || (g === 'bag' && (H.MATCH[k] || []).includes(id))).map(([k]) => k);
 const put = (key, v) => { out[key] = { ...v, ai: true, made: DAY }; };
 for (const a of H.ACC) for (const s of a.m ? ['', '-s'] : ['']) {
   const id = a.key.slice(2), metal = a.m ? (s ? 'เงิน' : 'ทอง') : { g: 'ทอง', s: 'เงิน' }[a.only] || '';
-  put('acc/' + a.key + s, { th: a.th, en: a.en, group: G[a.group], style: STONE[a.stone] || '', metal, use: [...a.use].map(u => USE[u]), formal: [a.lo, a.hi], tones: tones(a.group, id), korean: !!a.kr });
+  put('acc/' + a.key + s, { th: a.th, en: a.en, group: G[a.group], style: STONE[a.stone] || '', metal, use: [...a.use].map(u => USE[u]), formal: [a.lo, a.hi], optional: !/^(ear|bag|shoe)$/.test(a.group), tones: tones(a.group, id), korean: !!a.kr });
 }
 for (const b of H.BRA) put('acc/' + b.key, { th: b.th, en: b.en, group: 'ชุดชั้นใน' });
 for (const [k, f] of Object.entries(H.FACE)) put('acc/f-' + k, { th: 'หน้า' + f[0], en: f[1] + ' face', group: 'ทรงหน้า' });
 for (const [len, list] of Object.entries(H.STYLES)) for (const s of list) put('hair/' + s.key, { th: s.th, en: s.en, group: 'ทรงผม', style: len === 'long' ? 'ผมยาว' : 'ผมสั้น', use: [...s.use].map(u => USE[u]), formal: [s.lo, s.hi], korean: !!s.kr });
 const X = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-const xmp = v => { const tags = ['LLOOP', v.group, v.style, v.metal && 'สี' + v.metal, ...(v.use || []), v.korean && 'นิยมในเกาหลี', 'ภาพวาด AI'].filter(Boolean);
+const xmp = v => { const tags = ['LLOOP', v.group, v.style, v.metal && 'สี' + v.metal, ...(v.use || []), v.optional && 'ไม่จำเป็นต้องมี', v.korean && 'นิยมในเกาหลี', 'ภาพวาด AI'].filter(Boolean);
   return Buffer.from(`<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${X(v.th)}</rdf:li></rdf:Alt></dc:title><dc:subject><rdf:Bag>${tags.map(t => `<rdf:li>${X(t)}</rdf:li>`).join('')}</rdf:Bag></dc:subject><Iptc4xmpExt:DigitalSourceType>http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia</Iptc4xmpExt:DigitalSourceType></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`); };
 function webp(f, x) {
   const b = fs.readFileSync(f), keep = []; let i = 12, w, h, flags = 0;
