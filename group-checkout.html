@@ -283,7 +283,8 @@
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=71"></script>
+<script src="api.js?v=73"></script>
+<script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
 //  group-checkout.html — จองชุดทั้งกลุ่มในออเดอร์เดียว
@@ -881,6 +882,7 @@ async function onBook(){
     parcel:'box_'+n, recipient:(DEST[n]&&DEST[n].recipient)||'', address:(DEST[n]&&DEST[n].address)||'', remote:false
   }));
   if(!assignments.length) return;
+  if(!(await window.contractGate(CUSTOMER))) return;   // หัวหน้ากลุ่มรับสัญญาเช่าก่อนจอง
   const btn = $('#bookBtn'); btn.disabled=true; btn.textContent='กำลังจอง…';
   const from = $('#t_date').value, to = $('#t_date').value;
 
@@ -922,7 +924,13 @@ async function renderResult(res, from, to){
     box.innerHTML = `<div class="kycbox">
       <h4>ยืนยันตัวตนก่อนจองนะคะ</h4>
       <p>การจองทั้งกลุ่มจะบิลรวมที่หัวหน้ากลุ่ม (ผู้จ่าย) · ระบบขอให้ผู้จ่ายยืนยันตัวตน (บัตรประชาชน + โซเชียลสาธารณะ) ครั้งเดียวเพื่อความปลอดภัยก่อนค่ะ</p>
-      <a class="btn" href="index.html">ไปยืนยันตัวตน</a></div>`;
+      <a class="btn" href="index.html?go=verify">ไปยืนยันตัวตน</a></div>`;
+    sec.scrollIntoView({behavior:'smooth',block:'start'}); return;
+  }
+  if(/rent_paused/.test(res.error||'')){
+    box.innerHTML = `<div class="kycbox"><h4>ยังจองไม่ได้ตอนนี้</h4>
+      <p>เปิดออเดอร์ของคุณดูก่อนนะคะ ถ้าไม่มีอะไรค้าง ทักเราใน LINE ได้เลย</p>
+      <a class="btn" href="index.html?go=orders">ดูออเดอร์ของฉัน</a></div>`;
     sec.scrollIntoView({behavior:'smooth',block:'start'}); return;
   }
   if(res.error==='no_payer'){
@@ -950,6 +958,8 @@ async function renderResult(res, from, to){
     const rows = ms.map(m=>{
       if(m.status==='kyc_required') return `<div class="splrow warn"><div class="st">${esc(m.name)}</div>
         <div class="sm">ต้องยืนยันตัวตนก่อนจอง · ส่งลิงก์ให้ยืนยันแล้ว</div></div>`;
+      if(m.status==='paused') return `<div class="splrow warn"><div class="st">${esc(m.name)}</div>
+        <div class="sm">ยังจองไม่ได้ตอนนี้ ให้เจ้าตัวทักเรานะคะ</div></div>`;
       if(m.status==='unavailable') return `<div class="splrow warn"><div class="st">${esc(m.name)}</div>
         <div class="sm">ชุดที่เลือกไม่ว่างในวันนี้</div></div>`;
       return `<div class="splrow"><div class="st">${esc(m.name)} <span class="ok">จองแล้ว</span></div>

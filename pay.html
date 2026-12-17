@@ -123,7 +123,8 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
 <script src="me-api.js?v=56"></script>
-<script src="api.js?v=71"></script>
+<script src="api.js?v=73"></script>
+<script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
 //  pay.html — บิลรายคนของ split-pay group rental
@@ -136,6 +137,7 @@ const baht = n => '฿' + Number(n||0).toLocaleString('th-TH');
 let LIVE = false;          // true = Supabase จริง
 let CUSTOMER = null;       // {id,...}
 let SUMMARY = null;        // ผลจาก groupOrderSummary
+let SIGNED = false;        // รับสัญญาเช่าแล้ว
 let PAY = null;            // ผลจาก payInfo
 
 // อ่าน ?order=<order_group> จาก URL หรือ liff.state (เคสเปิดผ่าน LIFF deep-link)
@@ -307,6 +309,11 @@ function payHtml(s, pay){
 
 function renderBill(){
   const s = SUMMARY;
+  if(!SIGNED){   // คนจ่ายคือผู้เช่า ต้องรับสัญญาก่อนเห็นช่องทางโอน
+    $('#root').innerHTML = billHtml(s) + '<div class="sec paybox"><button class="btn sage" id="signBtn">อ่านและรับสัญญาเช่า</button></div>';
+    const sign = async () => { if(await window.contractGate(CUSTOMER || {})){ SIGNED = true; renderBill(); } };
+    $('#signBtn').onclick = sign; sign(); return;
+  }
   $('#root').innerHTML = billHtml(s) + payHtml(s, PAY);
 
   // วาด PromptPay QR ฝังยอด (หลัง element อยู่ใน DOM)

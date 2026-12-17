@@ -686,23 +686,11 @@ window.API = (function () {
       : await client().rpc('customer_kyc', { p_customer: customer.id });
     return data || { verified: false };
   }
-  // ส่งบัตร+โซเชียลยืนยันตัวตน → {ok, status:'verified'|'pending'}
-  async function submitKyc(customer, idUrl, social) {
-    if (CONFIG.USE_MOCK || !customer || !customer.id) return { ok: true, status: 'verified' };
-    const a = { p_id_url: idUrl || '', p_social: social || '' };
-    const { data, error } = window.meRpc
-      ? await window.meRpc('submit_kyc', a)
-      : await client().rpc('submit_kyc', { p_customer: customer.id, ...a });
-    // สำเร็จ = ไม่มี error และไม่ได้คืนโค้ดล้มเหลว ('no_customer'/ว่าง)
-    // ทนทุก return contract: 'verified' | 'pending' | 'ok' (เวอร์ชันเก่า) ถือว่าสำเร็จหมด
-    const ok = !error && !!data && data !== 'no_customer';
-    return { ok, status: data === 'pending' ? 'pending' : 'verified', error };
-  }
-  // อัปโหลดบัตร ปชช ไป Storage (private-ish bucket 'uploads') → url
-  async function uploadIdCard(file) {
-    if (CONFIG.USE_MOCK || !file) return '';
-    const urls = await uploadPhotos([file]);
-    return urls[0] || '';
+  // ยอดค้างหลังคืนชุดของตัวเอง → {found, due, one, name, items, waived, deposit_used}
+  async function myBill(customer) {
+    if (CONFIG.USE_MOCK || !customer || !customer.id || !window.meRpc) return { found: false };
+    const { data } = await window.meRpc('my_bill', {});
+    return data || { found: false };
   }
   // จองหลายชุดในออเดอร์เดียว (ส่งกล่องเดียว)
   async function bookCart(customer, codes, fromStr, toStr, courier, remote) {
@@ -1219,5 +1207,5 @@ window.API = (function () {
     return data || {};
   }
 
-  return { loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, submitKyc, uploadIdCard, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings };
+  return { myBill, loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings };
 })();
