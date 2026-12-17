@@ -781,6 +781,11 @@
   .ps-ok{font-family:var(--display);font-size:19px;font-weight:600;padding:0 34px}
   .ps-sub{font-size:13.5px;color:#5F5E5A;line-height:1.65;margin-top:4px;text-wrap:balance}
   .ps-amt{font-family:var(--display);font-size:40px;font-weight:700;line-height:1.2;margin-top:14px}
+  .pb-list{margin:14px 0 4px;text-align:left}
+  .pb-row{display:flex;justify-content:space-between;gap:16px;font-size:14px;line-height:1.5;padding:6px 0}
+  .pb-row span:last-child{flex-shrink:0;font-variant-numeric:tabular-nums}
+  .billbar{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 44px);min-height:48px;margin:14px 22px;padding:0 16px;background:#fff;border:1px solid var(--ink);color:var(--ink);font:600 14px var(--body,inherit);cursor:pointer}
+  .billbar u{font-weight:400;text-underline-offset:3px}
   .ps-qr{width:max-content;max-width:100%;margin:16px auto 10px;padding:6px;border:1px solid var(--line);border-radius:14px}
   .ps-qr img{display:block;width:240px;max-width:100%;height:auto}
   .ps-bank{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px}
@@ -1474,7 +1479,7 @@
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=72"></script>
+<script src="api.js?v=73"></script>
 <script>
   /* Spotlight — ดึงชุดที่เช่าน้อยสุดมาโชว์รูปใหญ่ + สลับสไลด์อัตโนมัติ (visual layer) */
   window.renderSpotlight = function(garments){
@@ -1595,7 +1600,7 @@
     s.async = true; document.head.appendChild(s);
   })();
 </script>
-<script src="app.js?v=117"></script>
+<script src="app.js?v=118"></script>
 <script src="help-widget.js"></script>
 </body>
 </html>

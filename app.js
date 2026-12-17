@@ -1767,7 +1767,7 @@ async function renderQuote(id, date) {
   const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
       <div class="kt">${TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit'}</div>
-      <div class="ks">${TH ? 'แนบบัตรประชาชน + IG/FB สาธารณะ ครั้งเดียว' : 'Attach ID + public IG/FB, just once'}</div>
+      <div class="ks">${TH ? 'ส่งรูปบัตรประชาชนและเซลฟี่ครั้งเดียว' : 'Send your ID and a selfie, just once'}</div>
       <button class="kbtn" onclick="openKyc('${id}')">${TH ? 'ยืนยันตัวตน' : 'Verify identity'}</button>
     </div>` : '';
   // จ่ายด้วยเครดิตในกระเป๋า · ครอบค่าเช่า+ค่าส่ง (ไม่รวมมัดจำ) เมื่อยอดในกระเป๋าพอ
@@ -1815,12 +1815,19 @@ async function copyText(btn, text) {
   catch (e) { btn.textContent = th ? 'กดค้างที่เลข' : 'Hold the number'; }
 }
 // หน้าโอนเงิน (ขึ้นหลังจองเท่านั้น) · q = { rate, deposit, shipping, credit, net } · mess = ส่งเมสเซนเจอร์ · hold = เพิ่งจอง ยังกันชุดไว้ให้
+function payChannels(pay) {
+  const TH = lang === 'th', has = pay.pay_promptpay_id || pay.pay_promptpay_qr || pay.pay_account_no;
+  return `${has ? '' : `<div class="ps-note">${TH ? 'ทีมจะส่งวิธีโอนให้ในแชต LINE ของ LLOOP ค่ะ' : 'We will send payment details in the LLOOP LINE chat'}</div>`}
+      ${pay.pay_promptpay_id ? '<div class="ps-qr" id="pcfqr"></div>' : pay.pay_promptpay_qr ? `<div class="ps-qr"><img src="${pay.pay_promptpay_qr}" alt="PromptPay QR"></div>` : ''}
+      ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์ สแกนได้ทุกแอปธนาคาร<span class="ps-ph">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</span>' : 'PromptPay works with every Thai bank app<span class="ps-ph">Hold the QR to save it, then open it in your bank app</span>'}</div>` : ''}
+      ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}`;
+}
 async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }) {   // ext = จ่ายส่วนต่างต่อเวลา
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
   pay = pay || {};
   closePayConfirm();
-  const due = q.net > 0, has = pay.pay_promptpay_id || pay.pay_promptpay_qr || pay.pay_account_no;
+  const due = q.net > 0;
   const parts = [
     `${ext ? (TH ? 'ค่าเช่าเพิ่ม' : 'Extra rental') : TH ? 'ค่าเช่า' : 'Rental'} ${baht(q.rate)}`,
     q.deposit ? `${TH ? 'มัดจำ' : 'Deposit'} ${baht(q.deposit)}` : '',
@@ -1840,10 +1847,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }
     ${due ? `<div class="ps-amt">${baht(q.net)}</div><div class="ps-sub">${parts}</div>
       ${hold ? `<div class="ps-sub">${TH ? 'กันชุดไว้ให้ 30 นาที โอนแล้วส่งสลิปได้เลยค่ะ' : 'We hold the dress for 30 minutes while you pay'}</div>` : ''}
       ${q.deposit ? `<div class="ps-sub">${TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress'}</div>` : ''}
-      ${has ? '' : `<div class="ps-note">${TH ? 'ทีมจะส่งวิธีโอนให้ในแชต LINE ของ LLOOP ค่ะ' : 'We will send payment details in the LLOOP LINE chat'}</div>`}
-      ${pay.pay_promptpay_id ? '<div class="ps-qr" id="pcfqr"></div>' : pay.pay_promptpay_qr ? `<div class="ps-qr"><img src="${pay.pay_promptpay_qr}" alt="PromptPay QR"></div>` : ''}
-      ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์ สแกนได้ทุกแอปธนาคาร<span class="ps-ph">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</span>' : 'PromptPay works with every Thai bank app<span class="ps-ph">Hold the QR to save it, then open it in your bank app</span>'}</div>` : ''}
-      ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}` : ''}
+      ${payChannels(pay)}` : ''}
     ${mess ? `<div class="ps-note">${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
     ${due || mess ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${due ? (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
     ${due ? `<div class="ps-sub">${ext ? (TH ? 'แนบรูปสลิปในแชตนั้นได้เลยค่ะ' : 'Attach the slip there') : TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
@@ -1852,6 +1856,42 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   if (due && pay.pay_promptpay_id && window.promptpayBrandedQR) window.promptpayBrandedQR(ov.querySelector('#pcfqr'), pay.pay_promptpay_id, q.net, pay.pay_promptpay_type);
+}
+
+// ===== ยอดค้างหลังคืนชุด · บิลเดียว จ่ายแล้วจองต่อได้ =====
+let _myBill = null;
+async function loadMyBill() {
+  if (!CUSTOMER || !CUSTOMER.id) return (_myBill = null);
+  const b = await window.API.myBill(CUSTOMER);
+  return (_myBill = b && b.found ? b : null);
+}
+async function openBill(why) {
+  const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
+  const b = _myBill || await loadMyBill();
+  if (!b) { toast(TH ? 'ไม่มียอดค้างค่ะ' : 'Nothing to pay'); return; }
+  let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
+  pay = pay || {};
+  closePayConfirm();
+  const row = (l, v) => `<div class="pb-row"><span>${esc(l)}</span><span>${v}</span></div>`;
+  const ov = document.createElement('div');
+  ov.id = 'payConfirmOverlay'; ov.className = 'payov';
+  ov.onclick = (e) => { if (e.target === ov) closePayConfirm(); };
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
+    <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok">${TH ? 'ยอดรอโอน' : 'Amount due'}</div>
+    <div class="ps-sub">${esc(b.name || '')}</div>
+    ${why ? `<div class="ps-note">${TH ? 'โอนยอดนี้แล้วจองต่อได้เลยค่ะ' : 'Pay this and you can book right away'}</div>` : ''}
+    <div class="pb-list">${(b.items || []).map(i => row(i.label, baht(i.amount))).join('')}
+      ${Number(b.deposit_used) > 0 ? row(TH ? 'หักจากมัดจำ' : 'From your deposit', '−' + baht(b.deposit_used)) : ''}
+      ${Number(b.waived) > 0 ? row(TH ? 'ส่วนลดพิเศษ' : 'Discount', '−' + baht(b.waived)) : ''}</div>
+    <div class="ps-amt">${baht(b.one)}</div>
+    ${Number(b.due) > Number(b.one) ? `<div class="ps-sub">${TH ? `มีอีกบิล รวมทั้งหมด ${baht(b.due)} โอนทีละบิลนะคะ` : `Another bill follows, ${baht(b.due)} in total`}</div>` : ''}
+    ${payChannels(pay)}
+    <a class="ps-line" href="${window.API.lineChat(TH ? `ส่งสลิปยอดของ ${b.name || 'ชุด'} ค่ะ` : `Slip for ${b.name || 'my rental'}`)}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip'}</a>
+  </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  if (pay.pay_promptpay_id && window.promptpayBrandedQR) window.promptpayBrandedQR(ov.querySelector('#pcfqr'), pay.pay_promptpay_id, b.one, pay.pay_promptpay_type);
 }
 
 // ===== ชุดสำรอง · ลูกค้าเลือกเอง =====
@@ -2109,50 +2149,8 @@ async function bdayBook(id) {
 }
 
 // ===== ยืนยันตัวตน (KYC) =====
-function openKyc(id) {
-  if (!requireCustomer('kyc')) return;
-  const TH = lang === 'th';
-  $('#kycSheet').innerHTML = `
-    <div class="ksheet">
-      <button class="close" onclick="closeKyc()">×</button>
-      <div class="khd">${TH ? 'ยืนยันตัวตน' : 'Verify identity'}</div>
-      <div class="ksub">${TH ? 'ยืนยันตัวตนครั้งเดียว รอบหน้าไม่ต้องทำอีกค่ะ' : 'One-time verification for new customers'}</div>
-      <label class="klabel">${TH ? 'บัตรประชาชน (ถ่ายชัดเจน)' : 'ID card photo'}</label>
-      <input type="file" id="kycId" accept="image/*">
-      <label class="klabel">${TH ? 'ลิงก์ IG หรือ Facebook (สาธารณะ)' : 'IG / Facebook link (public)'}</label>
-      <input type="url" id="kycSocial" placeholder="https://instagram.com/..." class="kinput">
-      <button class="ksubmit" onclick="submitKycForm('${id || ''}')">${TH ? 'ส่งยืนยันตัวตน' : 'Submit'}</button>
-      <div class="knote">${TH ? 'หรือไม่ต้องยืนยันก็ได้ เพียงวางมัดจำเพิ่มตามที่แจ้งในสรุปยอด' : 'Or skip and keep the higher deposit shown in the summary'}</div>
-    </div>`;
-  $('#kycOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
-}
+function openKyc() { openKycRequired(false); }
 function closeKyc() { $('#kycOverlay').classList.remove('open'); document.body.style.overflow = ''; }
-async function submitKycForm(id) {
-  const TH = lang === 'th';
-  const fileEl = $('#kycId'), social = ($('#kycSocial') && $('#kycSocial').value || '').trim();
-  if (!social && !(fileEl && fileEl.files && fileEl.files.length)) {
-    toast(TH ? 'แนบบัตรหรือใส่ลิงก์โซเชียลก่อนนะคะ' : 'Attach ID or add a social link'); return;
-  }
-  const btn = $('.ksubmit'); if (btn) { btn.disabled = true; btn.textContent = TH ? 'กำลังส่ง…' : 'Sending…'; }
-  let idUrl = '';
-  try { if (fileEl && fileEl.files && fileEl.files.length) idUrl = await window.API.uploadIdCard(fileEl.files[0]); } catch (e) { /**/ }
-  const res = await window.API.submitKyc(CUSTOMER, idUrl, social);
-  if (res.ok) {
-    closeKyc();
-    if (res.status === 'pending') {
-      toast(TH ? 'ส่งยืนยันตัวตนแล้ว รอร้านอนุมัติสักครู่นะคะ' : 'Submitted — pending approval');
-    } else {
-      CUSTOMER.kyc_verified = true;
-      toast(TH ? 'ยืนยันตัวตนเรียบร้อย ขอบคุณค่ะ' : 'Verified — thank you');
-      const date = id && $('#useDate') && $('#useDate').value;
-      if (date) renderQuote(id, date);   // มัดจำลดลงทันที
-    }
-  } else {
-    if (btn) { btn.disabled = false; btn.textContent = TH ? 'ส่งยืนยันตัวตน' : 'Submit'; }
-    toast(TH ? 'ส่งไม่สำเร็จ ลองใหม่อีกครั้งนะคะ' : 'Failed — try again');
-  }
-}
-
 // ===== KYC บังคับก่อนเช่า (บัตรประชาชน + เซลฟี่ถือบัตร) =====
 // แยกจาก openKyc() เดิม (ที่ใช้ลดมัดจำ) · ตัวนี้เป็น "ด่าน" บังคับยืนยันก่อนจองจริง
 let _kycSb = null;
@@ -2162,18 +2160,14 @@ function kycSb() {
   }
   return _kycSb;
 }
-// อ่านสถานะว่าเช่าได้ไหม → true=ผ่าน, false=ต้อง KYC
+// เช่าได้ไหม → {ok, reason, id_required} · ตรวจไม่ได้ = ให้ผ่าน (ฐานข้อมูลตรวจซ้ำตอนจอง)
 async function customerCanRent() {
-  if (!CUSTOMER || !CUSTOMER.id) return true;  // ยังไม่ล็อกอิน · ปล่อยให้ flow เดิมจัดการ
+  if (!CUSTOMER || !CUSTOMER.id || !window.meRpc) return { ok: true };
   try {
-    // 2026-09-05: ย้ายมาผ่าน me-rpc (เดิมเรียกด้วย anon key ซึ่ง DB ไม่อนุญาต จึงพังเงียบมาตลอด
-    //   และถ้าเปิดให้ anon จะเดา uuid อ่านสถานะ KYC ของลูกค้าคนอื่นได้) · gateway ฉีด p_customer เอง
-    if (!window.meRpc) return true;            // เรียก gateway ไม่ได้ · อย่าบล็อก (non-breaking)
-    const { data, error } = await window.meRpc('customer_can_rent', {});
-    if (error) { console.warn('customer_can_rent', error); return true; }
-    const g = data || {};
-    return g.ok !== false;  // ok:true หรือไม่มีข้อมูล = ผ่าน
-  } catch (e) { console.warn(e); return true; }
+    const { data, error } = await window.meRpc('customer_can_rent', {});   // gateway ใส่ลูกค้าให้เอง
+    if (error) { console.warn('customer_can_rent', error); return { ok: true }; }
+    return data || { ok: true };
+  } catch (e) { console.warn(e); return { ok: true }; }
 }
 // ด่านก่อนจอง: ผ่าน→true · ไม่ผ่าน→เปิดหน้า KYC + แจ้งเตือน แล้วคืน false
 // ต้องมีที่อยู่จัดส่งก่อนจอง · ถ้ายังไม่มี เปิดฟอร์มสั้นให้กรอก แล้วค่อยกดจองอีกครั้ง
@@ -2187,21 +2181,20 @@ function requireAddress() {
 
 // ชุดพรีเมียม/ดีไซเนอร์ = มูลค่าสูง ต้องยืนยันตัวตนเต็มก่อนเช่า
 function isPremiumTier(tier) { return /premium|designer|luxe|couture|ดีไซเนอร์|พรีเมียม/i.test(String(tier || '')); }
-// ด่าน KYC · บังคับยืนยันเต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์; ชุดทั่วไปเช่าได้เลย (วางมัดจำสูงขึ้นแทน ตาม deposit_for ฝั่ง backend)
+// ด่านก่อนจอง: ยอดค้าง · ชุดเดิมยังไม่คืน · บัตรประชาชน (ทุกชุดเมื่อเปิดใช้ id_required ไม่งั้นเฉพาะพรีเมียม)
 async function kycGate(tier) {
-  if (!isPremiumTier(tier)) return true;
-  const ok = await customerCanRent();
-  if (!ok) {
-    toast(lang === 'th'
-      ? 'ชุดพรีเมียม/ดีไซเนอร์ ต้องยืนยันตัวตนด้วยบัตรประชาชนก่อนเช่าค่ะ'
-      : 'Premium / designer pieces need ID verification before renting');
-    openKycRequired();
-  }
-  return ok;
+  const TH = lang === 'th', g = await customerCanRent();
+  if (g.ok !== false) return true;
+  if (g.reason === 'unpaid') { _myBill = null; openBill(true); return false; }
+  if (g.reason === 'overdue') { toast(TH ? 'ส่งชุดเดิมคืนแล้วแจ้งเลขพัสดุก่อนนะคะ แล้วจองต่อได้เลย' : 'Please return your current piece first'); openOrders(); return false; }
+  if (g.reason === 'case') { toast(TH ? 'ทักเราใน LINE ก่อนจองนะคะ' : 'Please message us on LINE before booking'); return false; }
+  if (!isPremiumTier(tier) && !g.id_required) return true;
+  openKycRequired();
+  return false;
 }
 
 // เปิดหน้าจับภาพ KYC (บัตร + เซลฟี่ถือบัตร) · ใช้ overlay เดียวกับ KYC เดิม
-async function openKycRequired() {
+async function openKycRequired(toRent = true) {
   if (!requireCustomer('kyc')) return;
   const TH = lang === 'th';
   let consent = { body: '', version: '1' };
@@ -2219,7 +2212,7 @@ async function openKycRequired() {
   $('#kycSheet').innerHTML = `
     <div class="ksheet">
       <button class="close" onclick="closeKyc()">×</button>
-      <div class="khd">${TH ? 'ยืนยันตัวตนก่อนเช่า' : 'Verify identity to rent'}</div>
+      <div class="khd">${!toRent ? (TH ? 'ยืนยันตัวตน' : 'Verify identity') : TH ? 'ยืนยันตัวตนก่อนเช่า' : 'Verify identity to rent'}</div>
       <div class="ksub">${TH ? 'ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว รอบหน้าไม่ต้องทำอีกค่ะ' : 'One-time verification for new renters'}</div>
       <div class="kconsent" style="max-height:140px;overflow:auto;border:1px solid var(--line,#E7E5E1);border-radius:8px;padding:10px;font-size:12px;line-height:1.6;color:var(--muted,#6b6a66);white-space:pre-wrap;margin:8px 0">${body}</div>
       <label class="klabel" style="display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:8px 0">
@@ -2320,9 +2313,10 @@ async function submitKycRequired() {
       return;
     }
     closeKyc();
-    toast(TH ? 'ส่งยืนยันตัวตนแล้ว รออนุมัติไม่เกิน 1 วันค่ะ'
-            : 'Submitted — pending approval (usually within 1 day). You can rent once approved.');
-    customerCanRent();  // re-check เพื่ออัปเดต UI
+    const g = await customerCanRent(), ok = g.ok !== false || g.reason !== 'kyc_required';
+    if (ok) CUSTOMER.kyc_verified = true;
+    toast(ok ? (TH ? 'ยืนยันตัวตนแล้วค่ะ กดจองต่อได้เลย' : 'Verified. You can book now')
+             : (TH ? 'ได้รับแล้วค่ะ ทีมตรวจไม่เกิน 1 วัน แล้วจองได้เลย' : 'Received. We check within 1 day'));
   } catch (e) {
     console.warn(e);
     reEnable();
@@ -3509,12 +3503,14 @@ async function openOrders() {
       <div class="ok">${lang ==='th'?'ออเดอร์ของฉัน':'My Rentals'}</div>
       <div class="ohead">${lang ==='th'?'ลุคโปรดที่หยิบกลับมาใส่ได้เสมอ':'the looks you keep in the loop'}</div>
     </div>
+    <div id="ordersBill"></div>
     <div id="ordersBody" class="ordersbody"><div class="oloading">${lang ==='th'?'กำลังดึงออเดอร์…':'loading your rentals…'}</div></div>`;
   sh.scrollTop = 0;
   if (!CUSTOMER.id) {
     $('#ordersBody').innerHTML =`<div class="oempty">${lang ==='th'?'เข้าผ่าน LINE เพื่อดูข้อมูลส่วนตัว':'Sign in via LINE to see your rentals'}</div>`;
     return;
   }
+  loadMyBill().then(b => { const el = $('#ordersBill'); if (b && el) el.innerHTML = `<button class="billbar" onclick="openBill()"><span>${lang === 'th' ? 'ยอดรอโอน' : 'Amount due'} ฿${Number(b.due).toLocaleString('en-US')}</span><u>${lang === 'th' ? 'ดูและโอน' : 'Pay'}</u></button>`; });
   let rentals = [];
   try { rentals = await window.API.myRentals(CUSTOMER) || []; } catch (e) { console.warn(e); }
   renderOrders(rentals);
@@ -4534,7 +4530,7 @@ function routeDeepLink() {
       window.gQuizMood = qs.get('mood') || (ls && ls.get('mood')) || '';
       try { setOccasion(occ); } catch (_e) {}
     }
-    let go = qs.get('go') || (ls && ls.get('go'));
+    let go = qs.get('go') || (ls && ls.get('go')) || ((qs.get('bill') || (ls && ls.get('bill'))) ? 'bill' : '');
     if (!go) return;
     // แชร์ลิงค์สถานที่เข้า LINE → flex → ปุ่มพากลับเข้า LIFF พร้อม place id (pid) + ชื่อ (v)
     const pid = qs.get('pid') || (ls && ls.get('pid'));
@@ -4544,6 +4540,7 @@ function routeDeepLink() {
       if (go === 'menu') openMenu();
       else if (go === 'foryou') { if (!fForYou) toggleForYou(); }
       else if (go === 'orders') openOrders();
+      else if (go === 'bill') { if (requireCustomer('orders')) openBill(); }
       else if (go === 'wallet') openWallet();
       else if (go === 'invite') openWallet(true);
       else if (go === 'saved') { if (!fWishOnly) toggleWishOnly(); scrollToEdit(); }
