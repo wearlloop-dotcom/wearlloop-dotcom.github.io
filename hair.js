@@ -160,16 +160,16 @@
   // ===== เครื่องประดับ กระเป๋า รองเท้า · ขึ้นเฉพาะชิ้นที่ควรใส่กับชุดนั้นจริง ๆ =====
   // โทนชุด (ดูจากรูปจริง): โลหะ g ทอง s เงิน · ลำดับกระเป๋า รองเท้า กรอบแว่นที่เข้ากับสีชุด
   const TONE = {
-    pink:  ['g', 'ivory pearl blush baguette hobo goldbox shoulder brown straw basket', 'nudesandal rosesandal blushsling goldsandal nudepump kitten blushflat ribbonflat wedge goldflat ivorymary tanflat sneaker', 'cream tort metal'],
-    lilac: ['s', 'silver lilac ivory baguette pearl blush straw basket', 'silversandal lilacsling whitesandal blushsling nudepump kitten silverflat ribbonflat wedge ivorymary blushflat goldflat sneaker', 'cream metal black tort'],
-    blue:  ['s', 'silver blue ivory baguette pearl straw basket', 'silversandal bluesling whitesandal nudepump kitten silverflat wedge ribbonflat ivorymary sneaker', 'cream metal black tort'],
-    warm:  ['g', 'goldbox ivory brown baguette straw basket shoulder', 'goldsandal nudesandal tanblock nudepump rosesandal wedge tanflat ribbonflat goldflat sneaker', 'tort metal cream'],
-    red:   ['g', 'goldbox ivory blackclutch longblack brown straw basket', 'goldsandal coralpump nudesandal burgundypump tanblock tanflat wedge blackmary goldflat', 'tort black metal'],
-    white: ['g', 'pearl goldbox ivory baguette brown straw basket shoulder', 'goldsandal whitesandal tanblock kitten nudesandal nudepump tanflat ribbonflat longboots wedge goldflat sneaker boots', 'tort metal cream'],
-    hot:   ['s', 'silver ivory blackclutch baguette longblack straw basket', 'silversandal whitesandal blacksandal kitten sneaker silverflat goldflat ivorymary longboots wedge', 'black metal cream'],
-    dark:  ['g', 'blackclutch goldbox blackhandle longblack blackshoulder brown', 'blacksandal burgundypump goldsandal blacksling blackflat tanflat blackmary loafer goldflat', 'tort black metal'],
-    black: ['s', 'blackhandle silver blackclutch longblack pearl blackshoulder', 'blacksling blacksandal silversandal burgundypump blackflat sneaker blackmary longboots loafer silverflat', 'black metal cream tort'],
-    any:   ['g', 'ivory goldbox pearl baguette brown straw shoulder basket', 'nudesandal goldsandal nudepump kitten tanblock tanflat wedge ribbonflat sneaker', 'tort black metal'],
+    pink:  ['g', 'halfmoon envelope bows frame pearl flapcream blush baguette hobo ivory goldbox camera shoulder brown straw basket', 'nudesandal rosesandal blushsling goldsandal nudepump kitten blushflat ribbonflat wedge goldflat ivorymary tanflat sneaker', 'cream tort metal'],
+    lilac: ['s', 'silver lilac knot envelope bows pearl flapcream ivory baguette blush straw camera basket', 'silversandal lilacsling whitesandal blushsling nudepump kitten silverflat ribbonflat wedge ivorymary blushflat goldflat sneaker', 'cream metal black tort'],
+    blue:  ['s', 'silver blue knot envelope pearl flapcream ivory baguette straw camera basket', 'silversandal bluesling whitesandal nudepump kitten silverflat wedge ribbonflat ivorymary sneaker', 'cream metal black tort'],
+    warm:  ['g', 'goldbox halfmoon saddle frame envelope minitote ivory brown camera baguette straw basket shoulder', 'goldsandal nudesandal tanblock nudepump rosesandal wedge tanflat ribbonflat goldflat sneaker', 'tort metal cream'],
+    red:   ['g', 'goldbox halfmoon flapblack saddle ivory blackclutch bucketblack longblack brown straw basket', 'goldsandal coralpump nudesandal burgundypump tanblock tanflat wedge blackmary goldflat', 'tort black metal'],
+    white: ['g', 'pearl envelope minitote halfmoon goldbox saddle frame ivory baguette camera bowling brown straw basket shoulder', 'goldsandal whitesandal tanblock kitten nudesandal nudepump tanflat ribbonflat longboots wedge goldflat sneaker boots', 'tort metal cream'],
+    hot:   ['s', 'silver knot flapblack envelope bucketblack ivory blackclutch baguette longblack straw basket', 'silversandal whitesandal blacksandal kitten sneaker silverflat goldflat ivorymary longboots wedge', 'black metal cream'],
+    dark:  ['g', 'blackclutch flapblack goldbox bowling frame saddle blackhandle longblack blackshoulder brown', 'blacksandal burgundypump goldsandal blacksling blackflat tanflat blackmary loafer goldflat', 'tort black metal'],
+    black: ['s', 'flapblack silver bucketblack blackhandle knot blackclutch longblack pearl blackshoulder', 'blacksling blacksandal silversandal burgundypump blackflat sneaker blackmary longboots loafer silverflat', 'black metal cream tort'],
+    any:   ['g', 'ivory envelope halfmoon flapcream minitote goldbox saddle camera bowling pearl baguette brown straw shoulder basket', 'nudesandal goldsandal nudepump kitten tanblock tanflat wedge ribbonflat sneaker', 'tort black metal'],
   };
   // กิ๊บและเข็มขัดตามโทน (เข็มขัดขึ้นเฉพาะชุดที่คาดแล้วสวย หรือเอวชุดกว้างกว่าตัว)
   const CLIP = { pink: 'pearl ivorybow flower band shellclaw scrunchie', lilac: 'star crystal pearl ivorybow band shellclaw scrunchie', blue: 'crystal star pearl bars band shellclaw scrunchie', warm: 'flower claw bars tortclaw band scrunchie', red: 'crystal bars claw velvet bow tortclaw', white: 'pearl flower velvet bow shellclaw band tortclaw', hot: 'bars star pearl band shellclaw', dark: 'crystal star bars velvet bow tortclaw', black: 'velvet bow pearl bars tortclaw shellclaw', any: 'pearl bars claw band shellclaw scrunchie' };
@@ -325,6 +325,18 @@
     ['b-shoulder', 'สะพายไหล่ทรงโค้ง สีครีม', 'Cream shoulder bag', 'bag', 'ET', 1, 2],
     ['b-straw', 'กระเป๋าสานทรงกลม', 'Round straw bag', 'bag', 'T', 1, 2],
     ['b-basket', 'ตะกร้าสาน', 'Straw basket', 'bag', 'T', 1, 2],
+    ['b-envelope', 'คลัตช์ทรงซองจดหมาย สีงาช้าง', 'Ivory envelope clutch', 'bag', 'E', 2, 4],
+    ['b-halfmoon', 'คลัตช์ทรงครึ่งวงกลม สีนู้ด', 'Nude half moon clutch', 'bag', 'E', 2, 4],
+    ['b-frame', 'กระเป๋าปากกรอบ สีแชมเปญ', 'Champagne frame pouch', 'bag', 'E', 2, 4],
+    ['b-knot', 'กระเป๋าหูผูก สีเทาอ่อน', 'Grey knot bag', 'bag', 'E', 1, 4],
+    ['b-flapblack', 'สะพายฝาพับ สีดำ', 'Black flap bag', 'bag', 'ET', 1, 4],
+    ['b-flapcream', 'สะพายฝาพับ สีครีม', 'Cream flap bag', 'bag', 'ET', 1, 4],
+    ['b-saddle', 'กระเป๋าทรงอานม้า สีน้ำตาล', 'Brown saddle bag', 'bag', 'T', 1, 3],
+    ['b-camera', 'สะพายข้างทรงกล้อง สีเทาน้ำตาล', 'Taupe camera bag', 'bag', 'T', 1, 2],
+    ['b-minitote', 'โท้ตใบเล็ก สีครีม', 'Cream mini tote', 'bag', 'T', 1, 2],
+    ['b-bowling', 'กระเป๋าทรงโบว์ลิ่ง สีน้ำตาลเข้ม', 'Brown bowling bag', 'bag', 'T', 1, 3],
+    ['b-bucketblack', 'กระเป๋าทรงถังใบเล็ก สีดำ', 'Black bucket bag', 'bag', 'ET', 1, 3],
+    ['b-bows', 'สะพายไหล่แต่งโบว์ สีชมพู', 'Pink bow bag', 'bag', 'ET', 1, 3, '', 0, 1],
     ['b-rose', 'คลัตช์ซาติน สีชมพูกุหลาบ', 'Rose satin clutch', 'bag', 'E', 2, 4],
     ['b-burgundy', 'คลัตช์ซาติน สีเลือดหมู', 'Burgundy satin clutch', 'bag', 'E', 2, 4],
     ['b-coral', 'ถุงซาติน สีแดงคอรัล', 'Coral satin pouch', 'bag', 'E', 2, 4],
@@ -406,7 +418,7 @@
       stickon: ['ไม่เห็นขอบบราตรงช่วงเว้า', 'Nothing shows at the cut outs'], strapless: ['โชว์ไหล่ได้สวย ไม่เห็นสายบรา', 'No straps on show'], oneshoulder: ['สายไปทางเดียวกับไหล่ชุด', 'The strap follows the dress'],
       plunge: ['ไม่เห็นขอบบราตรงคอลึก', 'Stays hidden under a low neckline'], halter: ['สายไปทางเดียวกับคอชุด', 'Straps follow the dress neckline'], tshirt: ['เรียบใต้ชุด ไม่เห็นรอยตะเข็บ', 'Smooth under the dress'] }[id];
     const first = pad ? (id === 'strapless' ? ['padded'] : [id, 'pads']) : [id];
-    return { list: [...first, ...also].slice(0, 3).map(k => BRA.find(b => b.key === 'u-' + k)), pad, why, color: dress.tone === 'black' || dress.tone === 'dark' ? ['เลือกสีดำหรือสีเนื้อ', 'Choose black or nude'] : ['เลือกสีเนื้อ', 'Choose nude'] };
+    return { list: [...first, ...also].slice(0, 3).map(k => BRA.find(b => b.key === 'u-' + k)).map(b => (pad && /padded|pads/.test(b.key) ? { ...b, padCm: pad } : b)), pad, why, color: dress.tone === 'black' || dress.tone === 'dark' ? ['เลือกสีดำหรือสีเนื้อ', 'Choose black or nude'] : ['เลือกสีเนื้อ', 'Choose nude'] };
   }
   // ไปเที่ยวใช้โทนทอง ดูอุ่นและชิคกว่า · ชุดดำใช้เงินตามกระดุมและอะไหล่ของชุด
   const metalOf = (dress, use) => (use === 'T' ? (dress.tone === 'black' ? 's' : 'g') : (TONE[dress.tone] || TONE.any)[0]);
@@ -448,7 +460,7 @@
         }
         return { a, v };
       }).sort((x, y) => x.v - y.v).map(x => x.a);
-      if (trip && /^(clip|neck|ring)$/.test(g)) more[g] = list.slice(0, 4); else if (g === 'clear') { if (me.glasses === 'yes') top.push(list[0]); more[g] = list.slice(me.glasses === 'yes' ? 1 : 0, 4); } else if (list.length) { top.push(list[0]); if (list.length > 1) more[g] = list.slice(1, 7); }
+      if (trip && /^(clip|neck|ring)$/.test(g)) more[g] = list.slice(0, 4); else if (g === 'clear') { if (me.glasses === 'yes') top.push(list[0]); more[g] = list.slice(me.glasses === 'yes' ? 1 : 0, 4); } else if (list.length) { top.push(list[0]); if (list.length > 1) more[g] = list.slice(1, g === 'bag' ? 10 : 7); }
     });
     const need = a => mustHave(a.group, dress, use);
     top.sort((a, b) => need(b) - need(a));                                       // ชิ้นที่ควรมีขึ้นก่อน
@@ -513,8 +525,8 @@
     const d = dressOf(r), use = useOf(d, r.occasion), a = accFor(d, use, me());
     const tiles = [...rank(d, myLen(), use).slice(0, 2), a.top.find(x => x.group === 'ear'), a.top.find(x => x.group === 'bag')];
     return `<div class="ohair">
-      <button type="button" class="ohair-h" onclick="LloopHair.open('${r.rental_id}')"><b>${L('ทรงผมและเครื่องประดับ', 'Hair and accessories')}</b><i>${L('ดูทั้งหมด', 'See all')}</i></button>
-      <div class="ohair-r">${tiles.map(s => `<button type="button" onclick="LloopHair.open('${r.rental_id}','${s.group ? 'acc' : 'hair'}')">${img(s, true, a.metal)}<em>${L(s.th, s.en)}</em></button>`).join('')}</div>
+      <button type="button" class="ohair-h" onclick="LloopHair.open('${r.rental_id}')"><b>${L('แต่งลุค', 'Style it')}</b><i>${L('ดูทั้งหมด', 'See all')}</i></button>
+      <div class="ohair-r">${tiles.map(s => `<button type="button" onclick="LloopHair.open('${r.rental_id}','${s.group ? 'acc' : 'hair'}')">${img(s, true, a.metal)}</button>`).join('')}</div>
     </div>`;
   }
   function open(id, tab) {
@@ -529,38 +541,37 @@
     document.getElementById('hairOverlay').classList.remove('open'); zoom(null); st = null;
     if (!document.getElementById('ordersOverlay').classList.contains('open')) document.body.style.overflow = '';
   }
-  const tile = (s, i, lazy) => { const metal = metalOf(st.dress, st.use), a = s.group && s.group !== 'bra' && st.acc, opt = a && !a.need(s), sub = [s.group && shade(s, metal), a && s.key === a.match && L('เข้ากับสีชุด', 'Matches the dress'), s.kr && L('นิยมในเกาหลี', 'Loved in Korea')].filter(Boolean); return `<button type="button" onclick="LloopHair.zoom(${i})">${opt ? `<u class="hairtag">${L('ไม่จำเป็นต้องมี', 'Optional')}</u>` : ''}${img(s, lazy, metal)}<b>${L(s.th, s.en)}</b>${sub.map(x => `<i>${x}</i>`).join('')}</button>`; };
+  // ใต้รูปมีแค่ชื่อสั้น ๆ สีและรายละเอียดดูจากรูป หรือแตะดูรูปใหญ่ · ป้ายบนรูปเป็นอังกฤษทั้งสองภาษา
+  const brief = s => (lang === 'en' ? s.en : s.th.replace(/ (สี|กรอบ|หัว).*$/, '').replace(/^สร้อย(?=จี้)/, ''));
+  const tag = (t, c) => `<u class="hairtag${c ? ' ' + c : ''}">${t}</u>`;
+  const tile = (s, i, lazy) => { const a = s.group && s.group !== 'bra' && st.acc; return `<button type="button" onclick="LloopHair.zoom(${i})"><span>${img(s, lazy, metalOf(st.dress, st.use))}<small>${a && !a.need(s) ? tag('Optional') : ''}${s.kr ? tag('Korea') : ''}${s.padCm ? tag(s.padCm + ' cm', 'cm') : ''}</small></span><b>${brief(s)}</b></button>`; };
   const more = t => `<button type="button" class="hairmore" onclick="LloopHair.set('all',true)">${t}</button>`;
   function hairBody() {
     const list = items(), show = st.all ? list : list.slice(0, 6);
     return `<div class="hairgrid">${show.map((s, i) => tile(s, i, i > 5)).join('')}</div>
-      ${st.all || list.length <= 6 ? '' : more(L(`ดูอีก ${list.length - 6} ทรง`, `${list.length - 6} more styles`))}`;
+      ${st.all || list.length <= 6 ? '' : more(L('ดูเพิ่ม', 'More'))}`;
   }
   function accBody() {
-    const all = items(), a = st.acc = accFor(st.dress, st.use, me(), st.set), fc = FACE[me().face], b = braFor(st.dress, st.dress.room), rest = Object.values(a.more).flat().length;
-    return `<h4 class="hairsec">${L('แนะนำให้ใส่กับชุดนี้', 'Wear with this dress')}</h4>
-      <p class="hairwhy">${a.metal === 's' ? L('สีเงินทั้งลุค', 'Silver throughout') : L('สีทองทั้งลุค', 'Gold throughout')}${fc ? L(` เลือกให้เข้ากับหน้า${fc[0]}แล้ว`, `, picked for your ${fc[1].toLowerCase()} face`) : ''}</p>
+    const all = items(), a = st.acc = accFor(st.dress, st.use, me(), st.set), b = braFor(st.dress, st.dress.room), rest = Object.values(a.more).flat().length;
+    return `<p class="hairmetal">${a.metal === 's' ? L('สีเงินทั้งลุค', 'All silver') : L('สีทองทั้งลุค', 'All gold')}</p>
       <div class="hairgrid">${a.top.map((s, i) => tile(s, i, i > 2)).join('')}</div>
-      ${st.all ? GROUP.map(([g, th, en]) => (a.more[g] ? `<h4 class="hairsec">${L(th + 'แบบอื่น', 'More ' + en.toLowerCase())}</h4><div class="hairgrid">${a.more[g].map(s => tile(s, all.indexOf(s), true)).join('')}</div>` : '')).join('') : rest ? more(L(`ดูตัวเลือกอื่น ${rest} แบบ`, `${rest} more options`)) : ''}
-      <h4 class="hairsec">${L('บราที่ใส่กับชุดนี้แล้วสวย', 'What to wear underneath')}</h4>
-      <p class="hairwhy">${L(...b.why)}<br>${L(...b.color)}${b.pad ? `<br><b>${L(`เลือกแบบเสริมหนาประมาณ ${b.pad} ซม.`, `Choose padding about ${b.pad} cm thick`)}</b>` : ''}</p>
-      <div class="hairgrid">${b.list.map(s => tile(s, all.indexOf(s), true)).join('')}</div>
-      <p class="hairnote">${L('เป็นไอเดียแต่งลุค ใช้ของที่มีอยู่ได้เลย', 'Style ideas. Pieces you already own work well.')}</p>`;
+      ${st.all ? GROUP.map(([g, th, en]) => (a.more[g] ? `<h4 class="hairsec">${L(th, en)}</h4><div class="hairgrid">${a.more[g].map(s => tile(s, all.indexOf(s), true)).join('')}</div>` : '')).join('') : rest ? more(L('ดูเพิ่ม', 'More')) : ''}
+      <h4 class="hairsec bra">${L('บรา', 'Bra')}</h4>
+      <p class="hairmetal">${b.pad ? L(`เสริม ${b.pad} ซม. ช่วงอกพอดีสวย`, `Add ${b.pad} cm for a lovely fit`) : L(...b.color)}</p>
+      <div class="hairgrid">${b.list.map((s, i) => tile(s, all.length - b.list.length + i, true)).join('')}</div>`;
   }
   function draw() {
     if (!setsOf(st.dress, st.use).includes(st.set)) st.set = setsOf(st.dress, st.use)[0];
-    const { r, dress, tab } = st, n = NECK[dress.type];
+    const { r, dress, tab } = st;
     const seg = (k, opts) => `<div class="hairseg">${opts.map(([v, t]) => `<button type="button" aria-pressed="${st[k] === v}" onclick="LloopHair.set('${k}','${v}')">${t}</button>`).join('')}</div>`;
     document.getElementById('hairSheet').innerHTML = `
       <div class="hairx"><button class="close" onclick="LloopHair.close()" aria-label="${L('ปิด', 'Close')}">×</button></div>
       <div class="hairtop">
         <span class="othumb" style="${orderThumb(r)}"></span>
-        <div><h3>${L('แต่งลุคกับชุดนี้', 'Style this dress')}</h3>
-          <p>${esc(r.name || '')}</p>
-          <p class="m">${[L(n[0], n[1]), L(...FORMAL[dress.formal])].filter(Boolean).join(' · ')}</p></div>
+        <h3>${esc(r.name || '')}</h3>
       </div>
       <div class="hairtab">${[['hair', L('ทรงผม', 'Hair')], ['acc', L('เครื่องประดับ', 'Accessories')]].map(([v, t]) => `<button type="button" aria-pressed="${tab === v}" onclick="LloopHair.set('tab','${v}')">${t}</button>`).join('')}</div>
-      <div class="hairopt${[tab === 'acc' || !me().hair_len, usesOf(dress).length > 1].filter(Boolean).length < 2 ? ' one' : ''}">${tab === 'acc' || me().hair_len ? '' : seg('len', [['long', L('ผมยาว', 'Long hair')], ['short', L('ผมสั้น', 'Short hair')]])}${usesOf(dress).length > 1 ? seg('use', [['E', L('ไปงาน', 'Event')], ['T', L('ไปเที่ยว', 'Day out')]]) : ''}${tab === 'acc' ? seg('set', setsOf(dress, st.use).map(x => [x, L(...SET[x])])) : ''}</div>
+      <div class="hairopt${[tab === 'acc' || !me().hair_len, usesOf(dress).length > 1].filter(Boolean).length < 2 ? ' one' : ''}">${usesOf(dress).length > 1 ? seg('use', [['E', L('ไปงาน', 'Event')], ['T', L('ไปเที่ยว', 'Day out')]]) : ''}${tab === 'acc' || me().hair_len ? '' : seg('len', [['long', L('ผมยาว', 'Long hair')], ['short', L('ผมสั้น', 'Short hair')]])}${tab === 'acc' ? seg('set', setsOf(dress, st.use).map(x => [x, L(...SET[x])])) : ''}</div>
       ${tab === 'hair' ? hairBody() : accBody()}`;
   }
   function set(k, v) {
@@ -575,7 +586,7 @@
     const v = document.getElementById('hairView'); if (!v) return;
     if (i == null || !st) { v.classList.remove('open'); v.innerHTML = ''; return; }
     const list = items(), s = list[(i + list.length) % list.length], k = list.indexOf(s), c = CURL[s.key], g = s.group, metal = metalOf(st.dress, st.use);
-    const sub = g ? shade(s, metal) : L('โชว์รูปนี้ให้ช่างทำผมดูได้เลย', 'Show this to your hairstylist');
+    const b = g === 'bra' && braFor(st.dress, st.dress.room), sub = b ? (s.padCm ? L(`เสริมหนา ${s.padCm} ซม.`, `${s.padCm} cm padding`) : s.key === b.list[0].key ? L(...b.why) : '') : g ? [shade(s, metal), st.acc && s.key === st.acc.match && L('เข้ากับสีชุด', 'Matches the dress')].filter(Boolean).join(' · ') : L('โชว์รูปนี้ให้ช่างทำผมดูได้เลย', 'Show this to your hairstylist');
     v.innerHTML = `<div class="hairbig"><button class="close" onclick="LloopHair.zoom(null)" aria-label="${L('ปิด', 'Close')}">×</button>
       ${img(s, false, metal)}
       <div class="hairnav"><button type="button" onclick="LloopHair.zoom(${k - 1})" aria-label="${L('ก่อนหน้า', 'Previous')}">‹</button>
@@ -585,7 +596,7 @@
   }
   // ปุ่มในไลน์ ?go=hair&c=รหัส (จ่ายด้วยเครดิตจะมาเป็น n=ชื่อชุด · t=acc เปิดแท็บเครื่องประดับ): เปิดได้เฉพาะชุดที่จ่ายแล้วของตัวเอง ไม่เจอก็ไปหน้าออเดอร์
   async function fromLink(code, name, tab) {
-    if (!requireCustomer('orders')) return;
+    if (!requireCustomer('hair')) return;
     await openOrders();
     const low = v => String(v || '').trim().toLowerCase(), r = _myRentals.filter(paid).find(x => (code ? low(x.code) === low(code) : !name || low(x.name) === low(name)));
     if (r) open(r.rental_id, tab);
