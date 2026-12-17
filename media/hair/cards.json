@@ -1,0 +1,28 @@
+{
+"on": true,
+"dress": {
+"LL-001": {"long":["softbun","lowbun","highpony"],"short":["s-slick","s-minibun","s-wave"],"acc":["e-cdrop-s","r-crystal-s","b-silver","s-silversandal"]},
+"LL-002": {"long":["bowbun","bowhalf","highpony"],"short":["s-wave","s-bowhalf","s-slick"],"acc":["e-pearltouch","n-pearl1","b-ivory","s-nudesandal"]},
+"LL-003": {"long":["krwaves","highpony","hollywood"],"short":["s-wave","s-slick","s-hairband"],"acc":["e-chain-s","n-v-s","b-silver","s-silversandal"]},
+"LL-004": {"long":["lowbun","highbun","highpony"],"short":["s-minibun","s-slick","s-bowpony"],"acc":["e-cdrop-s","w-tennis-s","b-silver","s-silversandal"]},
+"LL-005": {"long":["highpony","highbun","twist"],"short":["s-slick","s-braid","s-round"],"acc":["e-jelly","w-ball","b-goldbox","s-goldsandal"]},
+"LL-006": {"long":["krwaves","bowbun","bowhalf"],"short":["s-bowhalf","s-wave","s-slick"],"acc":["e-pearltouch","n-pearls","b-ivory","s-nudesandal"]},
+"LL-007": {"long":["bowhalf","lowbun","twisthalf"],"short":["s-bowhalf","s-minibun","s-round"],"acc":["e-ribbon","n-solo","b-goldbox","s-goldsandal"]},
+"LL-008": {"long":["bowbun","bowhalf","highbun"],"short":["s-bowhalf","s-minibun","s-wave"],"acc":["e-pearl","n-pearl1","b-pearl","s-goldsandal"]},
+"LL-009": {"long":["highpony","highbun","lowbun"],"short":["s-slick","s-minibun","s-braid"],"acc":["e-button-s","w-chain-s","b-silver","s-silversandal"]},
+"LL-010": {"long":["bunhalf","softbun","hairband"],"short":["s-bunhalf","s-hairband","s-scarf"],"acc":["e-onetouch","w-ball","b-straw","s-tanblock"]},
+"LL-011": {"long":["softbun","lowbun","twist"],"short":["s-minibun","s-bowhalf","s-slick"],"acc":["e-rose","n-solo","b-blackclutch","s-blacksandal"]},
+"LL-012": {"long":["highpony","highbun","twist"],"short":["s-slick","s-braid","s-round"],"acc":["e-bow","w-pearlcuff","b-ivory","s-nudesandal"]},
+"LL-013": {"long":["bowbun","softbun","bowhalf"],"short":["s-bowhalf","s-minibun","s-bowpony"],"acc":["e-ribbon-s","n-solo-s","b-silver","s-lilacsling"]},
+"LL-014": {"long":["bowhalf","lowbun","twisthalf"],"short":["s-bowhalf","s-minibun","s-round"],"acc":["e-pearltouch-s","n-pearl1-s","b-blackhandle-s","s-blacksling-s"]},
+"LL-015": {"long":["bunhalf","softbun","hairband"],"short":["s-bunhalf","s-hairband","s-scarf"],"acc":["e-onetouch","w-ball","b-baguette","s-blushflat"]},
+"LL-016": {"long":["krwaves","softbun","highpony"],"short":["s-minibun","s-hairband","s-slick"],"acc":["e-geo","n-twist","b-ivory","s-nudesandal"]},
+"LL-017": {"long":["krwaves","highpony","hollywood"],"short":["s-wave","s-slick","s-hairband"],"acc":["e-bow","n-pearl1","b-ivory","s-nudesandal"]},
+"LL-018": {"long":["krwaves","bowbun","bowhalf"],"short":["s-bowhalf","s-wave","s-slick"],"acc":["e-cdrop-s","n-tennis-s","b-silver","s-silversandal"]},
+"LL-019": {"long":["hairband","braidpony","krwaves"],"short":["s-hairband","s-scarf","s-pin"],"acc":["e-geo","w-ball","b-straw","s-tanblock"]},
+"LL-020": {"long":["bunhalf","softbun","hairband"],"short":["s-bunhalf","s-hairband","s-scarf"],"acc":["e-jelly","w-ball","b-straw","s-tanblock"]},
+"LL-021": {"long":["highpony","highbun","lowbun"],"short":["s-slick","s-minibun","s-braid"],"acc":["e-bow","w-pearlcuff","b-ivory","s-nudesandal"]},
+"LL-022": {"long":["softbun","krwaves","twist"],"short":["s-slick","s-wave","s-bowhalf"],"acc":["e-pearltouch","r-pearlband","b-ivory","s-nudesandal"]},
+"LL-023": {"long":["bunhalf","softbun","hairband"],"short":["s-bunhalf","s-hairband","s-scarf"],"acc":["e-onetouch","g-tort","b-straw","s-boots"]},
+"any": {"long":["bowbun","bowhalf","krwaves"],"short":["s-bowhalf","s-minibun","s-hairband"],"acc":["e-onetouch","n-round","b-ivory","s-nudesandal"]}
+}}
