@@ -176,7 +176,9 @@
   .segpill button.on{background:var(--ink);color:#fff}
   .curbtn{min-width:30px}
   .curnote{font-size:11px;color:var(--muted);text-align:right;padding:0 0 7px;line-height:1.5}
-  @media(max-width:679px){.prefrow{justify-content:center;gap:8px}.segpill button{padding:5px 10px}.curnote{text-align:center}}
+  .dbody .dname{margin-bottom:10px}
+  .bellbtn[hidden],.loginbtn[hidden],.credit[hidden],.stylist[hidden],.backupopt[hidden]{display:none!important}
+  @media(max-width:679px){.prefrow{display:none}.segpill button{padding:5px 10px}.curnote{text-align:center}}
   .catnav{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:var(--hdr-h,58px);z-index:19}
   .catnav .row{display:flex;gap:26px;justify-content:center;align-items:center;height:42px;overflow-x:auto;scrollbar-width:none}
   .catnav .row::-webkit-scrollbar{display:none}
@@ -325,7 +327,14 @@
   .moodrow{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}.moodrow::-webkit-scrollbar{display:none}
   .moodc{white-space:nowrap;font-family:var(--sans);font-size:12.5px;border:1px solid var(--line);background:#fff;color:#5C5446;padding:7px 14px;border-radius:30px;cursor:pointer}
   .moodc.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .quickrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .quickrow{display:contents}
+  @media(max-width:679px){.toolbar .searchbar{width:100%}.filters{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}.filters>*,.quickrow>*{width:100%;min-width:0;min-height:40px}}
+  .fpick{position:relative;display:inline-flex;align-items:center;justify-content:center;height:40px;min-width:120px;padding:0 30px;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:13px;color:#2b2b2b;cursor:pointer}
+  .fpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fpick svg{position:absolute;right:13px;top:50%;width:12px;height:12px;margin-top:-6px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+  .fpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+  .fpick.on{border-color:#2B5070;color:#2B5070;font-weight:600}.fpick:focus-within{box-shadow:0 0 0 2px rgba(43,80,112,.25)}
+  .filters .colorpick{position:relative;justify-content:center;height:40px;padding:0 30px}.filters .colorpick .rainbow,.filters .colorpick>i{width:18px;height:18px}
   .qf{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line);background:#fff;color:#5C5446;padding:7px 13px;border-radius:30px;cursor:pointer;white-space:nowrap}
   .qf.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
@@ -1343,8 +1352,6 @@
   <div class="contain"><div class="vresult" id="vresult"></div></div>
 </div>
 
-<section class="spot" id="spotlight" hidden></section>
-
 <section class="clipstrip" id="clipstrip" hidden></section>
 
 <div class="contain">
@@ -1355,15 +1362,13 @@
   <div class="toolbar">
     <div class="searchbar"><svg viewBox="0 0 24 24" class="sicon"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
       <input id="searchInput" type="search" autocomplete="off" oninput="onSearch(this.value)"/></div>
-    <div class="chips" id="chips"></div>
     <div class="filters" id="filters"></div>
-    <div class="brandrow" id="brandRow"></div>
-    <div class="quickrow" id="quickRow"></div>
   </div>
-  <div class="discover" id="discover"></div>
   <div class="grid" id="grid"></div>
   <div class="gridend" id="gridEnd"></div>
 </div>
+
+<section class="spot" id="spotlight" hidden></section>
 
 <section class="ed-mani">
   <div class="ek">why we loop</div>
@@ -1600,7 +1605,7 @@
     s.async = true; document.head.appendChild(s);
   })();
 </script>
-<script src="app.js?v=118"></script>
+<script src="app.js?v=119"></script>
 <script src="help-widget.js"></script>
 </body>
 </html>
