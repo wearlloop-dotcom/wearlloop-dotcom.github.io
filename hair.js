@@ -160,19 +160,19 @@
   // ===== เครื่องประดับ กระเป๋า รองเท้า · ขึ้นเฉพาะชิ้นที่ควรใส่กับชุดนั้นจริง ๆ =====
   // โทนชุด (ดูจากรูปจริง): โลหะ g ทอง s เงิน · ลำดับกระเป๋า รองเท้า กรอบแว่นที่เข้ากับสีชุด
   const TONE = {
-    pink:  ['g', 'halfmoon envelope bows frame pearl flapcream blush baguette hobo ivory goldbox camera shoulder brown straw basket', 'nudesandal rosesandal blushsling goldsandal nudepump kitten blushflat ribbonflat wedge goldflat ivorymary tanflat sneaker', 'cream tort metal'],
-    lilac: ['s', 'silver lilac knot envelope bows pearl flapcream ivory baguette blush straw camera basket', 'silversandal lilacsling whitesandal blushsling nudepump kitten silverflat ribbonflat wedge ivorymary blushflat goldflat sneaker', 'cream metal black tort'],
-    blue:  ['s', 'silver blue knot envelope pearl flapcream ivory baguette straw camera basket', 'silversandal bluesling whitesandal nudepump kitten silverflat wedge ribbonflat ivorymary sneaker', 'cream metal black tort'],
-    warm:  ['g', 'goldbox halfmoon saddle frame envelope minitote ivory brown camera baguette straw basket shoulder', 'goldsandal nudesandal tanblock nudepump rosesandal wedge tanflat ribbonflat goldflat sneaker', 'tort metal cream'],
-    red:   ['g', 'goldbox halfmoon flapblack saddle ivory blackclutch bucketblack longblack brown straw basket', 'goldsandal coralpump nudesandal burgundypump tanblock tanflat wedge blackmary goldflat', 'tort black metal'],
-    white: ['g', 'pearl envelope minitote halfmoon goldbox saddle frame ivory baguette camera bowling brown straw basket shoulder', 'goldsandal whitesandal tanblock kitten nudesandal nudepump tanflat ribbonflat longboots wedge goldflat sneaker boots', 'tort metal cream'],
-    hot:   ['s', 'silver knot flapblack envelope bucketblack ivory blackclutch baguette longblack straw basket', 'silversandal whitesandal blacksandal kitten sneaker silverflat goldflat ivorymary longboots wedge', 'black metal cream'],
-    dark:  ['g', 'blackclutch flapblack goldbox bowling frame saddle blackhandle longblack blackshoulder brown', 'blacksandal burgundypump goldsandal blacksling blackflat tanflat blackmary loafer goldflat', 'tort black metal'],
-    black: ['s', 'flapblack silver bucketblack blackhandle knot blackclutch longblack pearl blackshoulder', 'blacksling blacksandal silversandal burgundypump blackflat sneaker blackmary longboots loafer silverflat', 'black metal cream tort'],
-    any:   ['g', 'ivory envelope halfmoon flapcream minitote goldbox saddle camera bowling pearl baguette brown straw shoulder basket', 'nudesandal goldsandal nudepump kitten tanblock tanflat wedge ribbonflat sneaker', 'tort black metal'],
+    pink:  ['g', 'halfmoon envelope bows frame pearl flapcream blush baguette hobo ivory goldbox camera shoulder brown straw basket', 'nudesandal rosesandal blushsling goldsandal nudepump kitten blushflat ribbonflat wedge goldflat ivorymary tanflat sneaker', 'cream tort metal square slim'],
+    lilac: ['s', 'silver lilac knot envelope bows pearl flapcream ivory baguette blush straw camera basket', 'silversandal lilacsling whitesandal blushsling nudepump kitten silverflat ribbonflat wedge ivorymary blushflat goldflat sneaker', 'cream metal black tort square slim'],
+    blue:  ['s', 'silver blue knot envelope pearl flapcream ivory baguette straw camera basket', 'silversandal bluesling whitesandal nudepump kitten silverflat wedge ribbonflat ivorymary sneaker', 'cream metal black tort square slim'],
+    warm:  ['g', 'goldbox halfmoon saddle frame envelope minitote ivory brown camera baguette straw basket shoulder', 'goldsandal nudesandal tanblock nudepump rosesandal wedge tanflat ribbonflat goldflat sneaker', 'tort metal cream square pilot'],
+    red:   ['g', 'goldbox halfmoon flapblack saddle ivory blackclutch bucketblack longblack brown straw basket', 'goldsandal coralpump nudesandal burgundypump tanblock tanflat wedge blackmary goldflat', 'tort black metal slim pilot'],
+    white: ['g', 'pearl envelope minitote halfmoon goldbox saddle frame ivory baguette camera bowling brown straw basket shoulder', 'goldsandal whitesandal tanblock kitten nudesandal nudepump tanflat ribbonflat longboots wedge goldflat sneaker boots', 'tort metal cream square pilot'],
+    hot:   ['s', 'silver knot flapblack envelope bucketblack ivory blackclutch baguette longblack straw basket', 'silversandal whitesandal blacksandal kitten sneaker silverflat goldflat ivorymary longboots wedge', 'black metal cream slim'],
+    dark:  ['g', 'blackclutch flapblack goldbox bowling frame saddle blackhandle longblack blackshoulder brown', 'blacksandal burgundypump goldsandal blacksling blackflat tanflat blackmary loafer goldflat', 'tort black metal pilot slim'],
+    black: ['s', 'flapblack silver bucketblack blackhandle knot blackclutch longblack pearl blackshoulder', 'blacksling blacksandal silversandal burgundypump blackflat sneaker blackmary longboots loafer silverflat', 'black metal cream tort slim pilot'],
+    any:   ['g', 'ivory envelope halfmoon flapcream minitote goldbox saddle camera bowling pearl baguette brown straw shoulder basket', 'nudesandal goldsandal nudepump kitten tanblock tanflat wedge ribbonflat sneaker', 'tort black metal square pilot'],
   };
   // กิ๊บและเข็มขัดตามโทน (เข็มขัดขึ้นเฉพาะชุดที่คาดแล้วสวย หรือเอวชุดกว้างกว่าตัว)
-  const CLIP = { pink: 'pearl ivorybow flower band shellclaw scrunchie', lilac: 'star crystal pearl ivorybow band shellclaw scrunchie', blue: 'crystal star pearl bars band shellclaw scrunchie', warm: 'flower claw bars tortclaw band scrunchie', red: 'crystal bars claw velvet bow tortclaw', white: 'pearl flower velvet bow shellclaw band tortclaw', hot: 'bars star pearl band shellclaw', dark: 'crystal star bars velvet bow tortclaw', black: 'velvet bow pearl bars tortclaw shellclaw', any: 'pearl bars claw band shellclaw scrunchie' };
+  const CLIP = { pink: 'pearl ivorybow pearlband pins flower band shellclaw scrunchie', lilac: 'star cbow crystal pins pearl ivorybow band shellclaw scrunchie', blue: 'crystal star cbow pins pearl bars band shellclaw scrunchie', warm: 'flower claw bars tortclaw band scrunchie', red: 'crystal cbow bars claw velvet bow tortclaw', white: 'pearl pins flower pearlband velvet bow shellclaw band tortclaw', hot: 'bars star pearl band shellclaw', dark: 'crystal star cbow pins bars velvet bow tortclaw', black: 'velvet bow pearl cbow pearlband pins bars tortclaw shellclaw', any: 'pearl bars claw band shellclaw scrunchie' };
   const BELT = { pink: 'gold', lilac: 'chain', blue: 'chain', warm: 'tan', red: 'gold', white: 'tan', hot: 'chain', dark: 'gold', black: 'black', any: 'chain' };
   // ชุด: โทน · ความยาว (M ยาว D กลาง S สั้น) · เข็มขัดถ้าทรงเอวใส่แล้วสวย · ชิ้นที่เลือกเจาะจง
   const KIT = {
@@ -196,8 +196,8 @@
   // ไฟล์รูป · ไทย · อังกฤษ · หมวด · ใช้ · ทางการต่ำสุด สูงสุด · ลักษณะต่างหู · m = มีทั้งสีทองและสีเงิน (ไฟล์ -s) 1 ทั้งชิ้น 2 เฉพาะอะไหล่
   // ทั้งลุคใช้โลหะสีเดียวและแนวเดียว: c เพชร p มุก n เรียบ (เครื่องประดับที่ไม่อยู่ในรายการ = เรียบ) · ไม่มีเพชรกับมุกในลุคเดียวกัน
   const pairs = (v, keys) => keys.split(' ').map(k => [k, v]);
-  const STONE = Object.fromEntries([...pairs('c', 'e-crystal e-chandelier e-chain e-rose e-leaf e-cdrop e-chuggie n-v n-tennis n-solo n-ydrop w-tennis w-crystals e-navette e-ribbon n-halo r-crystal r-eternity c-star c-crystal'),
-    ...pairs('p', 'e-pearl e-pearldrop e-duo e-star e-bow e-pearlhoop n-pearls n-station n-velvet n-double n-pearl1 w-pearls w-charm w-pearlcuff e-pearltouch r-pearlband r-pearl r-trio c-pearl b-pearl'), ...pairs('n', 'c-bars c-claw'), ...pairs('k', 'e-wavy e-resin e-raffia e-bead n-coin n-cord n-bead w-resin w-beads r-resin')]);
+  const STONE = Object.fromEntries([...pairs('c', 'e-crystal e-chandelier e-chain e-rose e-leaf e-cdrop e-chuggie n-v n-tennis n-solo n-ydrop w-tennis w-crystals e-navette e-ribbon n-halo r-crystal r-eternity c-star c-crystal r-marquise r-flower w-line c-cbow'),
+    ...pairs('p', 'e-pearl e-pearldrop e-duo e-star e-bow e-pearlhoop n-pearls n-station n-velvet n-double n-pearl1 w-pearls w-charm w-pearlcuff e-pearltouch r-pearlband r-pearl r-trio c-pearl b-pearl r-duo w-layer c-pins c-pearlband n-ypearl'), ...pairs('n', 'c-bars c-claw'), ...pairs('k', 'e-wavy e-resin e-raffia e-bead n-coin n-cord n-bead w-resin w-beads r-resin')]);
   const KR_TOP = ['w-tennis', 'e-pearl', 'e-minihoop'];   // ของเดิมที่ร้านเกาหลีขายดีอยู่แล้ว
   const SET = { c: ['เพชร', 'Crystal'], p: ['มุก', 'Pearl'], n: ['เรียบ', 'Plain'], k: ['ชิค', 'Chic'] };
   const SET_TONE = { pink: 'p', white: 'p', black: 'p', lilac: 'c', blue: 'c', red: 'c', dark: 'c', warm: 'n', hot: 'n', any: 'n' };
@@ -259,6 +259,7 @@
     ['n-heart', 'สร้อยจี้หัวใจ', 'Heart pendant', 'neck', 'ET', 1, 3, '', 1, 1],
     ['n-shell', 'สร้อยจี้เปลือกหอย', 'Shell pendant', 'neck', 'ET', 1, 2, '', 1, 1],
     ['n-halo', 'สร้อยจี้คริสตัลในวงกลม', 'Crystal in circle pendant', 'neck', 'E', 1, 4, '', 1, 1],
+    ['n-ypearl', 'สร้อยมุกทรงวาย', 'Pearl Y necklace', 'neck', 'E', 1, 4, '', 1],
     ['w-chain', 'สร้อยข้อมือเส้นบาง', 'Fine chain bracelet', 'wrist', 'ET', 1, 3, '', 1],
     ['w-cuff', 'กำไลเรียบ', 'Slim cuff', 'wrist', 'E', 3, 4, '', 1],
     ['w-pearls', 'สร้อยข้อมือมุก', 'Pearl bracelet', 'wrist', 'ET', 2, 4],
@@ -268,6 +269,8 @@
     ['w-crystals', 'สร้อยข้อมือคริสตัลสามเม็ด', 'Three crystal bracelet', 'wrist', 'E', 1, 3, '', 1],
     ['w-pearlcuff', 'กำไลปลายมุก', 'Pearl tipped cuff', 'wrist', 'ET', 2, 4, '', 1],
     ['w-ball', 'สร้อยข้อมือเม็ดกลม', 'Ball bead bracelet', 'wrist', 'ET', 1, 4, '', 1, 1],
+    ['w-line', 'กำไลคริสตัลเส้นบาง', 'Slim crystal bangle', 'wrist', 'E', 1, 4, '', 1],
+    ['w-layer', 'สร้อยข้อมือมุกสองเส้น', 'Layered pearl bracelet', 'wrist', 'ET', 1, 4, '', 1],
     ['r-stack', 'แหวนเรียบซ้อนกัน', 'Stacked rings', 'ring', 'ET', 1, 2, '', 1],
     ['r-pearl', 'แหวนมุก', 'Pearl ring', 'ring', 'ET', 2, 3, '', 1],
     ['r-crystal', 'แหวนคริสตัล', 'Crystal ring', 'ring', 'E', 3, 4, '', 1],
@@ -277,6 +280,9 @@
     ['r-dome', 'แหวนเรียบทรงมน', 'Smooth dome ring', 'ring', 'ET', 1, 3, '', 1],
     ['r-twist', 'แหวนเกลียว', 'Twisted ring', 'ring', 'ET', 1, 4, '', 1, 1],
     ['r-pearlband', 'แหวนมุกเม็ดเล็กเรียง', 'Tiny pearl band', 'ring', 'ET', 1, 4, '', 1, 1],
+    ['r-marquise', 'แหวนคริสตัลทรงรีแหลม', 'Marquise crystal ring', 'ring', 'E', 1, 4, '', 1],
+    ['r-flower', 'แหวนดอกไม้คริสตัล', 'Crystal flower ring', 'ring', 'E', 1, 3, '', 1],
+    ['r-duo', 'แหวนมุกคู่', 'Two pearl open ring', 'ring', 'ET', 1, 4, '', 1],
     ['c-pearl', 'กิ๊บมุก', 'Pearl barrette', 'clip', 'E', 2, 4, '', 1],
     ['c-bars', 'กิ๊บแท่งเรียบ', 'Slim bar pins', 'clip', 'ET', 1, 4, '', 1],
     ['c-bow', 'กิ๊บโบว์ดำ', 'Black bow clip', 'clip', 'E', 2, 3],
@@ -290,6 +296,9 @@
     ['c-scrunchie', 'ยางรัดผมผ้าซาติน', 'Satin scrunchie', 'clip', 'T', 1, 2, '', 0, 1],
     ['c-velvet', 'โบว์กำมะหยี่ชายยาว', 'Long velvet bow', 'clip', 'E', 2, 4, '', 0, 1],
     ['c-band', 'ที่คาดผมผ้าซาติน', 'Satin headband', 'clip', 'ET', 1, 4, '', 0, 1],
+    ['c-pins', 'กิ๊บปลายมุกคู่', 'Pearl hairpins', 'clip', 'E', 1, 4, '', 1],
+    ['c-pearlband', 'ที่คาดผมมุก', 'Pearl headband', 'clip', 'E', 2, 4, '', 1],
+    ['c-cbow', 'กิ๊บโบว์คริสตัล', 'Crystal bow barrette', 'clip', 'E', 1, 4, '', 1],
     ['l-tan', 'เข็มขัดหนังเส้นเล็ก สีน้ำตาล', 'Slim tan belt', 'belt', 'ET', 1, 3],
     ['l-chain', 'เข็มขัดโซ่เส้นบาง', 'Fine chain belt', 'belt', 'ET', 1, 4, '', 1],
     ['l-ivory', 'เข็มขัดหนังเส้นเล็ก สีงาช้าง', 'Slim ivory belt', 'belt', 'ET', 1, 3, '', 2],
@@ -299,6 +308,9 @@
     ['g-tort', 'แว่นกันแดดทรงเหลี่ยมมน กรอบกระ', 'Soft square, tortoiseshell', 'glasses', 'T', 1, 4],
     ['g-metal', 'แว่นกันแดดทรงกลม กรอบโลหะบาง', 'Round, thin metal frame', 'glasses', 'T', 1, 4, '', 1],
     ['g-cream', 'แว่นกันแดดทรงรี กรอบครีม', 'Oval, cream frame', 'glasses', 'T', 1, 4],
+    ['g-slim', 'แว่นกันแดดทรงเหลี่ยมเล็ก กรอบดำ', 'Slim rectangle, black frame', 'glasses', 'T', 1, 4],
+    ['g-pilot', 'แว่นกันแดดทรงนักบิน กรอบโลหะบาง', 'Aviator, thin metal frame', 'glasses', 'T', 1, 4, '', 1],
+    ['g-square', 'แว่นกันแดดทรงเหลี่ยมมน กรอบแชมเปญ', 'Soft square, champagne frame', 'glasses', 'T', 1, 4],
     ['k-gold', 'แว่นใสทรงกลม กรอบโลหะบาง', 'Clear lens, round metal frame', 'clear', 'ET', 1, 4, '', 1],
     ['k-crystal', 'แว่นใสทรงเหลี่ยมมน กรอบใส', 'Clear lens, transparent frame', 'clear', 'ET', 1, 4],
     ['k-tort', 'แว่นใสทรงรี กรอบกระ', 'Clear lens, oval tortoiseshell', 'clear', 'ET', 1, 4],
@@ -381,9 +393,9 @@
   const GROUP = [['ear', 'ต่างหู', 'Earrings'], ['neck', 'สร้อยคอ', 'Necklaces'], ['ring', 'แหวน', 'Rings'], ['wrist', 'ข้อมือ', 'Bracelets'], ['clip', 'กิ๊บ', 'Hair clips'], ['belt', 'เข็มขัด', 'Belts'], ['glasses', 'แว่นกันแดด', 'Sunglasses'], ['clear', 'แว่นใส', 'Clear glasses'], ['hat', 'หมวก', 'Hats'], ['bag', 'กระเป๋า', 'Bags'], ['shoe', 'รองเท้า', 'Shoes']];
   // สร้อยคอที่เข้ากับคอเสื้อ เรียงจากเข้าที่สุด · ไม่มีรายการ = คอชุดเด่นอยู่แล้ว เน้นต่างหูแทน
   const CHAIN = {
-    strapless: 'pearls tennis twist halo heart choker double solo station velvet lariat ydrop star', sweetheart: 'v round halo heart twist pearl1 solo pearls star station tennis', v: 'ydrop v heart halo shell lariat pearl1 round solo star station', halter: '', high_halter: '', high: '',
-    square: 'solo round heart halo twist pearl1 pearls station choker star velvet tennis', off: 'choker tennis twist halo heart pearls station solo round velvet double', drop: 'choker tennis twist halo heart station solo star pearls round', round: 'round solo heart halo twist shell pearl1 star choker station pearls',
-    scoop: 'round solo halo heart shell twist pearl1 v star station pearls', cowl: 'choker solo twist halo heart pearl1 v station', boat: 'station choker twist tennis double pearls', one: '', any: 'round solo heart halo twist pearl1 choker v star station',
+    strapless: 'pearls tennis twist halo heart choker double solo station velvet lariat ydrop star ypearl', sweetheart: 'v round halo heart twist pearl1 solo pearls star station tennis ypearl', v: 'ydrop v ypearl heart halo shell lariat pearl1 round solo star station', halter: '', high_halter: '', high: '',
+    square: 'solo round heart halo twist pearl1 pearls station choker star velvet tennis ypearl', off: 'choker tennis twist halo heart pearls station solo round velvet double', drop: 'choker tennis twist halo heart station solo star pearls round', round: 'round solo heart halo twist shell pearl1 star choker station pearls ypearl',
+    scoop: 'round solo halo heart shell twist pearl1 v star station pearls ypearl', cowl: 'choker solo twist halo heart pearl1 v station ypearl', boat: 'station choker twist tennis double pearls', one: '', any: 'round solo heart halo twist pearl1 choker v star station ypearl',
   };
   // ทรงหน้า: ชื่อ · ลักษณะต่างหูที่เข้า (+) และที่ให้อยู่ท้าย (-) · กรอบแว่นที่เข้า
   const FACE = {
@@ -431,7 +443,7 @@
     const want = trip
       ? ['glasses', !dress.scarf && dress.formal < 4 && 'hat', 'ear', dress.belt ? 'belt' : 'wrist', 'bag', 'shoe']
       : ['ear', chain.length && 'neck', 'ring', dress.scarf || dress.bow ? '' : chain.length ? (dress.formal < 4 ? 'clip' : 'wrist') : 'wrist', dress.belt && 'belt', 'bag', 'shoe'];
-    const belts = [trip && dress.belt && mood === 'natural' && 'woven', dress.belt, BELT[tone], /pink|lilac|blue|white/.test(tone) && 'ivory'].filter(Boolean), turn = [...String(dress.code || '')].reduce((n, c) => n + c.charCodeAt(0), 0);
+    const belts = [trip && dress.belt && mood === 'natural' && 'woven', dress.belt, BELT[tone], /pink|lilac|blue|white/.test(tone) && 'ivory', 'chain', 'gold'].filter((x, i, l) => x && l.indexOf(x) === i), turn = [...String(dress.code || '')].reduce((n, c) => n + c.charCodeAt(0), 0);
     const top = [], more = {};
     [...want.filter(Boolean), me.glasses === 'no' ? '' : 'clear', trip && !dress.scarf && 'clip', trip && chain.length && 'neck', trip && 'ring'].filter(Boolean).forEach(g => {
       const list = ACC.filter(a => a.group === g && a.use.includes(use) && (!a.only || a.only === metal) && (!a.stone || a.stone === set || (set === 'k' && a.stone === 'n')) && !(me.hair_len === 'short' && /claw|scrunchie/.test(a.key)) && (!order[g] || order[g].includes(a.key.slice(2)) || (g === 'neck' && a.stone === 'k')) && (g !== 'belt' || belts.includes(a.key.slice(2)))).map((a, i) => {

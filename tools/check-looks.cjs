@@ -7,6 +7,7 @@ for(const c of [...Object.keys(T),'any'])for(const use of H.usesOf(H.look(c)))fo
  const st=new Set(all.filter(x=>x.stone&&!(set==='k'&&x.stone==='n')).map(x=>x.stone));if(st.size>1){bad++;console.log('ปนแนว',c,use,set)}
  for(const x of all){used.add(x.key);if(x.only&&x.only!==a.metal||!has(x.key+(x.m&&a.metal==='s'?'-s':''))){bad++;console.log('โลหะหรือรูป',c,use,x.key)}}
  for(const g of ['ear','bag','shoe'])if(!a.top.some(x=>x.group===g)){bad++;console.log('ขาด',c,use,set,g)}
+ for(const x of a.top){const m=/ear|bag|shoe|ring|clip|glasses/.test(x.group)?4:x.group==='clear'?1:2,q=1+(a.more[x.group]||[]).length;if(q<m){bad++;console.log('ตัวเลือกน้อย',c,use,set,x.group,q)}}
  if(!a.top.some(x=>x.key===a.match)){bad++;console.log('กระเป๋าไม่ใช่ใบเข้าสี',c,use,a.match)}
  if(use==='T'&&set==='k'&&!a.top.some(x=>x.stone==='k')){bad++;console.log('ไม่ชิค',c)}
  if(use==='E'&&!a.top.some(x=>x.group==='ring')){bad++;console.log('ไม่มีแหวน',c)}
