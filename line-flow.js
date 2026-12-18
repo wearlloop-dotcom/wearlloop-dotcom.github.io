@@ -244,8 +244,36 @@
       if (_noted.has(k)) return;
       _noted.add(k);
       window.meRpc('note_date_interest', { p_date: date, p_garment: code || null }).catch(() => {});
+      if (!code) seenFlush();   // เพิ่งเลือกวัน → ส่งเวลาที่ดูชุดไว้ก่อนหน้านี้ตามไปด้วย
     } catch (_e) { /**/ }
   }
+  // จับเวลาที่ลูกค้าเปิดดูแต่ละชุด (หน้ารายละเอียดชุด) → การ์ดเตือนขึ้น 3 ชุดที่ดูนานที่สุด
+  // นับเฉพาะตอนหน้าจอเปิดอยู่ · ครั้งละไม่เกิน 10 นาที · ส่งเมื่อมีวันที่เลือกไว้และล็อกอินแล้วเท่านั้น
+  const _wait = {};          // รหัสชุด → วินาทีที่ยังไม่ได้ส่ง
+  let _cur = null;           // { code, t0 }
+  function seenPause() {
+    if (!_cur) return;
+    const secs = Math.min(600, Math.round((Date.now() - _cur.t0) / 1000));
+    if (secs >= 3) _wait[_cur.code] = Math.min(600, (_wait[_cur.code] || 0) + secs);
+    _cur.t0 = Date.now();
+  }
+  function seenFlush() {
+    try {
+      const date = typeof gUseDate !== 'undefined' ? gUseDate : '';
+      if (!ON.dateInterest || CONF.USE_MOCK || !window.meRpc || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return;
+      if (typeof CUSTOMER === 'undefined' || !CUSTOMER.id || !idToken()) return;
+      for (const code of Object.keys(_wait)) {
+        const secs = _wait[code]; delete _wait[code];
+        if (secs >= 3) window.meRpc('note_date_interest', { p_date: date, p_garment: code, p_secs: secs }).catch(() => {});
+      }
+    } catch (_e) { /**/ }
+  }
+  function seenStart(code) { seenStop(); if (ON.dateInterest && code) _cur = { code, t0: Date.now() }; }
+  function seenStop() { if (_cur) { seenPause(); _cur = null; seenFlush(); } }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { seenPause(); seenFlush(); } else if (_cur) _cur.t0 = Date.now();
+  });
+  window.addEventListener('pagehide', () => { seenPause(); seenFlush(); });
   // การ์ด LINE "ดูชุดที่ว่างวันนั้น": ?go=date&date=YYYY-MM-DD → เลือกวันให้ แล้วเลื่อนไปที่ชุด
   async function goDate(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return;
@@ -255,5 +283,5 @@
   // เปิดจากลิงก์ที่มีวันติดมา (เช่น กลับจากล็อกอิน) ก็เก็บวันนั้นด้วย
   setTimeout(() => { try { if (typeof gUseDate !== 'undefined' && gUseDate) noteDate(gUseDate); } catch (_e) { /**/ } }, 6000);
 
-  window.Flow = { noteDate, goDate, on: ON, slipBlock, slipPick, friendSlot, friendTapped, returnRow, returnBtn, openReturn, sendReturn, returnPhoto, goPay, goReturn };
+  window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, slipBlock, slipPick, friendSlot, friendTapped, returnRow, returnBtn, openReturn, sendReturn, returnPhoto, goPay, goReturn };
 })();

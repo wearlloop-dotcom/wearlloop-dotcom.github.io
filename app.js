@@ -1170,6 +1170,7 @@ function setColorFromVenue(h) { fColors = [classifyHex(h)]; renderFilters(); ren
 // ===== detail =====
 function openDetail(id) {
   const g = GARMENTS.find(x => x.id === id);
+  if (window.Flow && g) Flow.seenStart(g.code);   // จับเวลาที่ดูชุดนี้ (ใช้เลือกรูปในการ์ดเตือนวันที่)
   window._detailId = id;   // เก็บไว้ให้ setCur re-render ราคาเมื่อสลับสกุลเงิน
   _backupPicks = [];   // ล้างชุดสำรองที่เลือกไว้จากชุดก่อนหน้า
   fbTrack('ViewContent', { content_ids:[g.code || g.id], content_name: g.name, content_type:'product', value: g.price, currency:'THB' });
@@ -1365,7 +1366,7 @@ function pickSize(id, size){
   openDetail(id); ov.scrollTop = a; sh.scrollTop = b;
 }
 
-function closeDetail() { $('#overlay').classList.remove('open'); document.body.style.overflow =''; }
+function closeDetail() { if (window.Flow) Flow.seenStop(); $('#overlay').classList.remove('open'); document.body.style.overflow =''; }
 // เลือกสี → ไฮไลต์ + เปลี่ยนรูปหลักเป็นสีนั้น
 function setGColor(i){ const c=(window._cvars||[])[i]; if(!c) return;
   document.querySelectorAll('#dcolors .dcolor').forEach((b,j)=>b.classList.toggle('on',j===i));
