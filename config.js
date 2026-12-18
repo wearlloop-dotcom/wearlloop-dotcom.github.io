@@ -12,7 +12,8 @@ window.CONFIG = {
          fix:true },        // รอบแก้ flow ลูกค้า 18 ธ.ค. 69 (ปิด = หน้าเว็บกลับเป็นแบบก่อนรอบนี้ทั้งชุด)
   // ร่าง 18 ธ.ค. 69 จากกลุ่มร้านเช่าชุด: ลูกค้าถามสัดส่วนซ้ำ ๆ และกลัวร้านคืนมัดจำช้า · ปิดไว้ รอเจ้าของสั่ง "เปิดใช้เลย"
   TRUST:{ cardMeasure:false, // true = การ์ดหน้ารวมโชว์ อก · เอว เป็นนิ้ว ใต้ป้ายไซส์ (เฉพาะชุดที่วัดแล้ว)
-          depositHours:0 },  // สัญญาคืนมัดจำภายในกี่ ชม. หลังชุดถึงเรา เช่น 24 · 0 = ไม่โชว์คำสัญญา
+          depositHours:0,
+          reschedQuote:false },  // true = หน้าเลื่อนวันโชว์ค่าเลื่อน + ส่วนต่าง + เลื่อนได้อีกกี่ครั้ง ก่อนกดยืนยัน (ต้องรัน reschedule_quote_2026_12.sql)  // สัญญาคืนมัดจำภายในกี่ ชม. หลังชุดถึงเรา เช่น 24 · 0 = ไม่โชว์คำสัญญา
   META_PIXEL_ID:'1303659898642811', // LLOOP Pixel — เก็บ PageView / ViewContent / InitiateCheckout
   GA4_ID:'G-XXXXXXXXXX',           // TODO: แทนด้วย Measurement ID จาก GA4 > Admin > Data Streams
   N8N_BASE_URL:'',                 // TODO: ใส่ URL เมื่อ deploy n8n เช่น https://n8n.lloop.app

@@ -4115,6 +4115,17 @@ function _renderResched() {
   if (S.pick) {
     const to = _addDays(S.pick, S.span);
     summary = `<div class="rsd-sum">${th?'รับ':'Use'} <b>${fmtDate(S.pick)}</b> · ${th?'คืน':'Return'} <b>${fmtDate(to)}</b> <i>(${S.span+1} ${th?'วัน':'days'})</i></div>`;
+    // ยอดก่อนกดยืนยัน (ร่าง 18 ธ.ค. 69) · ยังไม่ได้ยอด = ไม่โชว์อะไร
+    const q = S.quote && S.quote.pick === S.pick ? S.quote : null;
+    if (q) {
+      const pay = Number(q.fee||0) + Number(q.extra_charge||0);
+      const left = Number(q.times_left);
+      summary += `<div class="rsd-quote">${pay > 0
+        ? (th ? `ชำระเพิ่ม <b>฿${pay.toLocaleString()}</b>` : `Pay <b>฿${pay.toLocaleString()}</b> more`)
+          + infoI(`${Number(q.fee) > 0 ? `ค่าเลื่อน ฿${Number(q.fee).toLocaleString()} ` : ''}${Number(q.extra_charge) > 0 ? `ส่วนต่างค่าเช่า ฿${Number(q.extra_charge).toLocaleString()} ` : ''}เลื่อนล่วงหน้า ${q.free_days} วันขึ้นไป ไม่มีค่าเลื่อนค่ะ`,
+                  `Reschedule ${q.free_days}+ days ahead has no fee`)
+        : (th ? 'เลื่อนรอบนี้ <b>ฟรี</b>' : 'This change is <b>free</b>')}${left >= 0 ? `<span class="rsd-left">${th ? `เลื่อนได้อีก ${left} ครั้ง` : `${left} more changes left`}</span>` : ''}</div>`;
+    }
   }
   $('#reschedSheet').innerHTML = `
     <button class="close" onclick="closeResched()">×</button>
@@ -4128,7 +4139,14 @@ function _renderResched() {
     ${summary}
     <button class="rvsubmit" id="rsdGo" ${S.pick?'':'disabled'} onclick="confirmResched()">${th?'ยืนยันเลื่อนวัน':'Confirm reschedule'}</button>`;
 }
-function pickReschedDate(ds) { _resched.pick = ds; _renderResched(); }
+function pickReschedDate(ds) {
+  _resched.pick = ds; _resched.quote = null; _renderResched();
+  if (!trustCfg().reschedQuote || !window.API.quoteReschedule) return;
+  const S = _resched;
+  window.API.quoteReschedule(S.rentalId, ds, _addDays(ds, S.span)).then(q => {
+    if (q && _resched === S && S.pick === ds) { S.quote = { ...q, pick: ds }; _renderResched(); }
+  });
+}
 function closeResched() { $('#reschedOverlay').classList.remove('open'); document.body.style.overflow =''; _resched = null; const s = $('#reschedSheet'); if (s) s.innerHTML = ''; }
 async function confirmResched() {
   if (!_resched || !_resched.pick) return;
