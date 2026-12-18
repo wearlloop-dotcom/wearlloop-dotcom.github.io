@@ -3632,7 +3632,7 @@ async function openOrders() {
   }
   loadMyBill().then(b => { const el = $('#ordersBill'); if (b && el) el.innerHTML = `<button class="billbar" onclick="openBill()"><span>${lang === 'th' ? 'ยอดรอโอน' : 'Amount due'} ฿${Number(b.due).toLocaleString('en-US')}</span><u>${lang === 'th' ? 'ดูและโอน' : 'Pay'}</u></button>`; });
   let rentals = [];
-  const xp = loadExtras(true);   // บัญชีรับเงินคืน (บรรทัดโอนคืนมัดจำ)
+  const xp = Promise.all([loadExtras(true), loadShips()]);   // บัญชีรับเงินคืน (บรรทัดโอนคืนมัดจำ) และที่อยู่ของแต่ละการจอง
   try { rentals = await window.API.myRentals(CUSTOMER) || []; } catch (e) { console.warn(e); }
   try { await xp; } catch (e) { /**/ }
   renderOrders(rentals);
@@ -3825,7 +3825,7 @@ function orderCard(r, spareList) {
     <div class="orow"><span>${lang ==='th'?'กำหนดคืน':'Due back'}</span>${r.due_at? fmtDate(r.due_at):'…'}</div>
     ${occLine}
     ${priceLine}
-    ${!isSpare && r.ship_label && ['hold','reserved'].includes(r.status) ? `<div class="orow"><span>${lang ==='th'?'ส่งที่':'Deliver to'}</span>${esc(addrLabel(r.ship_label))}</div>` : ''}
+    ${isSpare ? '' : orderShipRow(r)}
     ${ship}${(!isSpare && window.Flow) ? Flow.returnRow(r) : ''}
     ${sparesBox}
     ${actions}${!isSpare && refundPending(r) ? refundLine() : ''}
@@ -4372,7 +4372,7 @@ function composeAddress() {
     .filter(Boolean).join(' ');
   return loc ? [detail, loc].filter(Boolean).join('\n') : detail;
 }
-function closeProfile() { $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
+function closeProfile() { refundPadClear(); $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
 // ติ๊กยินยอมไว้แล้วกับบัญชีเดิม → ไม่ต้องติ๊กซ้ำในเครื่องนี้
 function socialOkFor(v) { try { return !!v && localStorage.getItem('lloop_social_ok') === v; } catch (e) { return false; } }
 // ข้อความใต้ช่องที่ยังขาด: เปิดหมวดที่พับอยู่ เลื่อนให้เห็น แล้วบอกตรงช่องนั้น (toast อย่างเดียวหายเร็วและมองไม่เห็นช่อง)
@@ -4987,6 +4987,7 @@ function refundPending(r) {
 }
 function drawRefundBox(form) {
   const box = $('#pRefundBox'); if (!box) return;
+  refundPadClear();
   if (!_refund) { box.innerHTML = ''; return; }
   const th = lang === 'th', has = !!_refund.has, pp = has && _refund.method === 'promptpay';
   const head = `<div class="psec" id="pRefundSec">${th ? 'บัญชีรับเงินคืน' : 'Refund account'}${infoI('ใส่ไว้ก่อนได้ค่ะ ใช้โอนเงินคืน เช่น มัดจำ', 'Optional. We use it to transfer refunds such as your deposit')}</div>`;
@@ -5086,6 +5087,9 @@ async function refundDelete() {
   toast(th ? 'ลบบัญชีแล้วค่ะ' : 'Account deleted');
 }
 // เปิดโปรไฟล์ตรงหมวดบัญชีรับเงินคืน พร้อมฟอร์ม (ลิงก์ ?go=refund และปุ่มในออเดอร์) · ระบบปิดอยู่ = เปิดโปรไฟล์ตามปกติ
+// ที่ว่างท้ายหน้าที่เติมไว้ตอนเปิดฟอร์มจากลิงก์ เอาออกเมื่อฟอร์มปิด บันทึก ลบ หรือปิดโปรไฟล์
+let _refundPad = null;
+function refundPadClear() { if (_refundPad) { _refundPad.style.paddingBottom = ''; _refundPad = null; } }
 async function openRefundForm() {
   if (!requireCustomer('profile')) return;
   closeOrders(); closePayConfirm();
@@ -5098,7 +5102,13 @@ async function openRefundForm() {
   if (!el || !cont) return;
   const top = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop - 12;
   const short = top - (cont.scrollHeight - cont.clientHeight);
-  if (short > 0 && pf) pf.style.paddingBottom = (parseFloat(getComputedStyle(pf).paddingBottom) + short) + 'px';
+  if (short > 0 && pf) {
+    pf.style.paddingBottom = (parseFloat(getComputedStyle(pf).paddingBottom) + short) + 'px';
+    _refundPad = pf;
+    // ลูกค้าเลื่อนกลับขึ้นไปจนที่ว่างพ้นจอ → เอาที่ว่างออก (หน้าไม่ขยับ)
+    const back = () => { if (_refundPad !== pf) { cont.removeEventListener('scroll', back); return; } if (cont.scrollTop + cont.clientHeight <= cont.scrollHeight - short) { cont.removeEventListener('scroll', back); refundPadClear(); } };
+    cont.addEventListener('scroll', back, { passive: true });
+  }
   cont.scrollTo({ top });
 }
 
@@ -5233,6 +5243,67 @@ async function addrDelete(i) {
   if (!res || res.ok !== true) { const m = $('#pAddrMsg'); if (m) { m.textContent = addrErrText(res && res.error); m.classList.add('warn'); } return; }
   addrApply(res);
   toast(th ? 'ลบที่อยู่แล้วค่ะ' : 'Address deleted');
+}
+
+// ---------- ที่อยู่ของการจองที่ยังไม่ส่ง: ดูและเปลี่ยนได้ในการ์ดออเดอร์ ----------
+// customer_rental_ships → { on, items:[{ rental_id, label, address, can_change }] } · ระบบปิดหรือเรียกไม่ได้ = _ships เป็น null
+let _ships = null;
+async function loadShips() {
+  const d = await xRpc('customer_rental_ships');
+  _ships = d && d.on === true && Array.isArray(d.items) ? d.items : null;
+}
+function shipOf(rentalId) { return (_ships && _ships.find(x => x.rental_id === rentalId)) || null; }
+function orderShipRow(r) {
+  if (!['hold', 'reserved'].includes(r.status)) return '';
+  const th = lang === 'th', sp = shipOf(r.rental_id), label = sp ? sp.label : (_ships ? '' : r.ship_label);
+  if (!label) return '';
+  const can = !!(sp && sp.can_change === true && _addr && _addr.items.filter(a => a.id).length > 1);
+  return `<div class="orow"><span>${th ? 'ส่งที่' : 'Deliver to'}</span>${can ? `<span class="oocc-wrap"><span class="oocc-val">${esc(addrLabel(label))}</span><button type="button" class="oocc-edit" onclick="openShipChange('${r.rental_id}')">${th ? 'เปลี่ยน' : 'Change'}</button></span>` : esc(addrLabel(label))}</div>`;
+}
+let _shipChange = null, _shipChangeBusy = false;
+function closeShipChange() { const o = document.getElementById('shipChangeOverlay'); if (o) o.remove(); _shipChange = null; document.body.style.overflow = $('#ordersOverlay') && $('#ordersOverlay').classList.contains('open') ? 'hidden' : ''; }
+function openShipChange(rentalId) {
+  const sp = shipOf(rentalId), r = _myRentals.find(x => x.rental_id === rentalId);
+  if (!sp || !r || !_addr) return;
+  closeShipChange();
+  _shipChange = rentalId;
+  const th = lang === 'th';
+  const cur = _addr.items.find(a => a.id && String(a.address || '').trim() === String(sp.address || '').trim());
+  const ov = document.createElement('div');
+  ov.id = 'shipChangeOverlay'; ov.className = 'payov';
+  ov.onclick = (e) => { if (e.target === ov) closeShipChange(); };
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
+    <button class="psx" onclick="closeShipChange()" aria-label="${th ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok">${th ? 'ส่งที่' : 'Deliver to'}</div>
+    <div class="ps-sub">${esc(r.name || '')}${r.use_date ? ` · ${th ? 'วันรับ' : 'Day 1'} ${fmtDay(r.use_date)}` : ''}</div>
+    <div class="shippick" style="margin:16px 0 0;text-align:left">
+      <div class="prefchips" style="justify-content:center">${_addr.items.map((a, i) => a.id ? `<button type="button" class="prefchip${a === cur ? ' on' : ''}" onclick="shipChangePick(${i})">${esc(addrLabel(a.label))}</button>` : '').join('')}</div>
+      <div class="spa" id="shipChangeAddr" style="text-align:center">${esc(String(sp.address || '').replace(/\s+/g, ' '))}</div>
+    </div>
+    <div class="ps-sub" id="shipChangeMsg" role="status"></div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+}
+// แตะที่อยู่ = บันทึกเลย · ที่อยู่ที่ส่งไม่ทันวันใช้ไม่บันทึก
+async function shipChangePick(i) {
+  const a = _addr && _addr.items[i], rentalId = _shipChange, sp = shipOf(rentalId), r = _myRentals.find(x => x.rental_id === rentalId);
+  if (!a || !a.id || !sp || !r || _shipChangeBusy) return;
+  const th = lang === 'th', m = $('#shipChangeMsg');
+  const say = tx => { if (m) { m.className = 'ps-sub ps-warn'; m.textContent = tx; } };
+  if (String(a.address || '').trim() === String(sp.address || '').trim()) { closeShipChange(); return; }
+  if (r.use_date && window.API.shipDates(a.address).first > r.use_date) return say(th ? 'ที่อยู่นี้ส่งไม่ทันวันใช้ค่ะ' : 'This address is too far to arrive in time');
+  _shipChangeBusy = true;
+  document.querySelectorAll('#shipChangeOverlay .prefchip').forEach(b => { b.disabled = true; });
+  const res = await xRpc('customer_rental_address_set', { p_rental: rentalId, p_id: a.id });
+  _shipChangeBusy = false;
+  document.querySelectorAll('#shipChangeOverlay .prefchip').forEach(b => { b.disabled = false; });
+  if (!res || res.ok !== true) return say(res && res.error === 'shipped' ? (th ? 'ชุดนี้ส่งออกแล้วค่ะ' : 'This dress has already shipped') : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'));
+  sp.label = res.label || a.label; sp.address = res.address || a.address;
+  closeShipChange();
+  try { await loadShips(); } catch (e) { /**/ }   // ชุดในตะกร้าเดียวกันเปลี่ยนพร้อมกัน
+  drawOrders();
+  toast(th ? 'เปลี่ยนที่อยู่แล้วค่ะ' : 'Address changed');
 }
 
 // ---------- เลือกที่อยู่ตอนจอง (ขึ้นเมื่อมีตั้งแต่ 2 ที่อยู่) ----------
