@@ -1787,7 +1787,7 @@ async function renderQuote(id, date) {
   const creditBtn = !canCredit ? '' : `
     <button onclick="reserve('${id}', true)" style="width:100%;margin-top:12px;border:1px solid #C9A227;background:#FBF6E9;color:#7A5C00;border-radius:12px;padding:11px 14px;font-weight:600;cursor:pointer;text-align:left">
       ${TH ? 'จ่ายด้วยเครดิตในกระเป๋า' : 'Pay with wallet credit'} <b>${baht(creditCover)}</b>
-      <div style="font-size:12px;font-weight:400;color:#9A7B1E;margin-top:3px">${TH ? `ตัดจากกระเป๋า ฿${creditCover} (เหลือ ฿${creditBal - creditCover})` : `From wallet ฿${creditCover} (฿${creditBal - creditCover} left)`}${q.deposit > 0 ? (TH ? ` · มัดจำ ฿${q.deposit} วางตอนรับชุด คืนเต็มหลังตรวจ` : ` · ฿${q.deposit} deposit at pickup, fully refunded`) : ''}</div>
+      <div style="font-size:12px;font-weight:400;color:#9A7B1E;margin-top:3px">${TH ? `ตัดจากกระเป๋า ฿${creditCover} (เหลือ ฿${creditBal - creditCover})` : `From wallet ฿${creditCover} (฿${creditBal - creditCover} left)`}${q.deposit > 0 ? (TH ? ` · มัดจำ ฿${q.deposit} ใช้เครดิตที่เหลือก่อน ส่วนที่ขาดโอนตามปกติค่ะ` : ` · ฿${q.deposit} deposit comes from your remaining credit first, the rest by transfer`) : ''}</div>
     </button>`;
   box.innerHTML = `
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
@@ -2161,6 +2161,24 @@ async function reserve(id, useCredit) {
       const d = pr.data || {};
       if (d.balance != null) CUSTOMER.credit_balance = d.balance;
       if ($('#credit')) $('#credit').textContent = '฿' + Math.round(CUSTOMER.credit_balance || 0);
+      const remain = creditDepositRemain(d);
+      if (remain !== null) {   // ระบบใหม่: เครดิตจ่ายค่าเช่าก่อน แล้วค่อยมัดจำ
+        closeDetail();
+        const TH = lang === 'th', base = payParts(booked), n = v => Math.round(Number(v) || 0);
+        if (remain > 0) {   // เครดิตไม่พอมัดจำ → โอนส่วนที่เหลือ + แนบสลิปเหมือนจองปกติ
+          fbTrack('InitiateCheckout', { content_ids:[g.code || g.id], content_name: g.name, value: remain, currency:'THB' });
+          const total = n(booked.total) || (base.rate + base.deposit + base.shipping);
+          const q = { rate: base.rate, deposit: base.deposit, shipping: base.shipping, credit: Math.max(0, total - remain), net: remain };
+          openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length, rentalId, shipTo: shipTag() },
+            TH ? 'ใช้เครดิตจ่ายค่าเช่าแล้วค่ะ โอนมัดจำส่วนที่เหลือได้เลย' : 'Your credit paid the rental. Please transfer the rest of the deposit');
+          return;
+        }
+        fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
+        if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...base, net: 0 }, rentalId, shipTo: shipTag() });
+        else toast(TH ? `จ่ายค่าเช่าและมัดจำด้วยเครดิตครบแล้วค่ะ · ${g.name}` : `Rental and deposit paid with credit · ${g.name}`);
+        return;
+      }
+      // ระบบเดิม (ยังไม่มี deposit_due_remaining) → ข้อความเดิม
       fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
       closeDetail();
       const depNote = (d.deposit_due > 0) ? (lang ==='th'?`มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:`deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
@@ -2178,6 +2196,12 @@ async function reserve(id, useCredit) {
   const q = payParts(booked);   // ยอดจริงที่ระบบจองให้ ไม่ถามราคาใหม่
   CUSTOMER.credit_balance = (CUSTOMER.credit_balance || 0) - q.credit;   // เครดิตส่วนนี้กันไว้กับออเดอร์นี้แล้ว จองตัวถัดไปไม่นับซ้ำ (เกณฑ์เดียวกับฐานข้อมูล)
   openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length, rentalId, shipTo: shipTag() }, note);
+}
+
+// จ่ายด้วยเครดิต: ระบบใหม่ส่งยอดมัดจำที่ยังต้องโอนมาด้วย (deposit_due_remaining) · ไม่มีช่องนี้ = ระบบเดิม คืน null
+function creditDepositRemain(d) {
+  const v = d ? (d.deposit_due_remaining ?? d.deposit_remaining) : null;
+  return v == null || v === '' || isNaN(Number(v)) ? null : Math.max(0, Math.round(Number(v)));
 }
 
 // จองด้วยสิทธิ์วันเกิด (ฟรีถึงเพดาน · เกินจ่ายส่วนต่าง · มัดจำตามปกติ)
@@ -3808,7 +3832,7 @@ function orderCard(r, spareList) {
     ${ship}${(!isSpare && window.Flow) ? Flow.returnRow(r) : ''}
     ${sparesBox}
     ${hair}
-    ${actions}${!isSpare && refundPending(r) ? refundLine() : ''}
+    ${actions}${!isSpare && depositWaiting(r) ? `<div class="ohint">${lang === 'th' ? 'กำลังโอนคืนมัดจำค่ะ' : 'Your deposit refund is on its way'}</div>` : ''}${!isSpare && refundPending(r) ? refundLine() : ''}
   </div>`;
 }
 function toggleSpares(id) {
@@ -4693,7 +4717,10 @@ function notifText(n) {
       rental_bill:     [th?'มียอดรอโอน':'Amount due', th?`${amt(p.amount || p.due || p.total) ? 'ยอด ' + amt(p.amount || p.due || p.total) + ' ' : ''}ดูรายละเอียดได้ที่ออเดอร์ของฉันค่ะ`:`${amt(p.amount || p.due || p.total)} see details in My Rentals`, null, O],
       bill_settled:    [th?'รับชำระครบแล้ว':'All settled', th?'เรียบร้อยค่ะ จองชุดต่อไปได้เลย':'You can book again', null, O],
       deposit_refund_request:[th?'เตรียมโอนคืนมัดจำ':'Deposit refund', th?'ส่งเลขบัญชีในแชต LINE ของ LLOOP ได้เลยค่ะ':'Please send your bank account in the LLOOP LINE chat', null, O],
-      deposit_refunded:[th?'โอนคืนมัดจำแล้ว':'Deposit refunded', th?`${amt(p.amount || p.deposit_refund) ? amt(p.amount || p.deposit_refund) + ' ' : ''}โอนเข้าบัญชีของคุณแล้วค่ะ`:`${amt(p.amount || p.deposit_refund)} sent to your bank account`, null, O],
+      // บอกว่าโอนคืนแล้ว เฉพาะเมื่อระบบส่งหลักฐานการโอน หรือเวลาที่โอนจริงมา · ไม่มี = ยังกำลังโอน
+      deposit_refunded: refundDone(p)
+        ? [th?'โอนคืนมัดจำแล้ว':'Deposit refunded', th?`${amt(p.amount || p.deposit_refund) ? amt(p.amount || p.deposit_refund) + ' ' : ''}โอนเข้าบัญชีของคุณแล้วค่ะ`:`${amt(p.amount || p.deposit_refund)} sent to your bank account`, null, O]
+        : [th?'กำลังโอนคืนมัดจำค่ะ':'Your deposit refund is on its way', th?'ดูรายละเอียดได้ที่ออเดอร์ของฉันค่ะ':'See details in My Rentals', null, O],
       rental_cancelled:[th?'ยกเลิกการเช่าแล้ว':'Rental cancelled', th?`${q}ดูรายละเอียดได้ที่ออเดอร์ของฉันค่ะ`:`${q}see details in My Rentals`, null, O],
       rental_rescheduled:[th?'เลื่อนวันให้แล้ว':'Rental rescheduled', th?`${q}ดูวันใหม่ได้ที่ออเดอร์ของฉันค่ะ`:`${q}see the new dates in My Rentals`, null, O],
       extend_pending:  [th?'รอโอนค่าต่อเวลา':'Extension awaiting payment', th?`${q}โอนแล้ววันคืนใหม่มีผลค่ะ`:`${q}the new return date starts once paid`, null, O],
@@ -5038,6 +5065,17 @@ function refundLine(cls) {
   const th = lang === 'th';
   return _refund.has ? `<div class="${cls || 'ohint'}">${th ? 'โอนคืนเข้า' : 'Refund goes to'} ${esc(refundText())}</div>`
     : `<div class="oactions"><button type="button" class="obtn ghost" onclick="openRefundForm()">${th ? 'กรอกบัญชีรับเงินคืน' : 'Add a refund account'}</button></div>`;
+}
+// โอนคืนมัดจำแล้วจริง = ระบบส่งหลักฐานการโอน หรือเวลาที่โอนมา (ไม่มีทั้งคู่ = ยังกำลังโอน)
+function refundDone(p) {
+  return !!(p && (p.refund_proof || p.refund_proof_url || p.proof_url || p.slip_url || p.refunded_at || p.deposit_refunded_at));
+}
+// การ์ดออเดอร์: รับชุดคืนแล้ว มีมัดจำ แต่ระบบยังไม่มีเวลาโอนคืน → "กำลังโอนคืนมัดจำค่ะ"
+function depositWaiting(r) {
+  if (!r || !(Number(r.deposit) > 0)) return false;
+  if (r.deposit_refund_pending === true) return true;
+  if (_refund && Array.isArray(_refund.waiting) && _refund.waiting.includes(r.rental_id || r.id)) return true;
+  return r.status === 'returned' && Object.prototype.hasOwnProperty.call(r, 'deposit_refunded_at') && !r.deposit_refunded_at;
 }
 // การ์ดออเดอร์: ขึ้นเมื่อระบบบอกว่ามัดจำของรายการนี้ยังรอโอนคืน
 function refundPending(r) {
