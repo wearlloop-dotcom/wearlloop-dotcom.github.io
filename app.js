@@ -2645,6 +2645,7 @@ function openMenu() {
     about: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>',
     terms: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg>',
     privacy: '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+    help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 16.6v.4"/></svg>',
   };
   const item = (icon, label, act, sub) =>
     `<button class="mitem" onclick="closeMenu();${act}">${icon}<span>${label}</span>${sub ? `<span class="msublab">${sub}</span>` : ''}</button>`;
@@ -2683,6 +2684,7 @@ function openMenu() {
       signedIn && rented && item(I.gift, en ? 'Shoot & earn credit' : 'ถ่ายชุด ได้เครดิต', "location.href='creator.html'"),
     ])}
     ${sec('LLOOP', [
+      item(I.help, en ? 'How to use' : 'วิธีใช้งาน', "location.href='help.html'"),
       rented && item(I.impact, en ? 'Your impact' : 'คุณช่วยโลกไปแล้วเท่าไหร่', 'openImpact()'),
       item(I.about, en ? 'About us' : 'เกี่ยวกับเรา', "location.href='about.html'"),
       item(I.terms, en ? 'Rental terms' : 'ข้อตกลงการเช่า', "location.href='rental-terms.html'"),
