@@ -1793,7 +1793,7 @@ async function renderQuote(id, date) {
   if (!date) { box.innerHTML = ''; return; }
   const to = durEnd(date);
   let q = null;
-  try { q = await window.API.quote(g.code || g.id, CUSTOMER, date, to); } catch (e) { /**/ }
+  try { q = await quoteShip(g.code || g.id, date, to); } catch (e) { /**/ }
   if (!q || q.error) {
     // โหลดสรุปยอดไม่สำเร็จ (เช่น เซสชัน LINE หมดอายุ) · อย่าให้หน้าจอว่างเงียบ ๆ
     box.innerHTML = `<div class="qdates" style="color:var(--muted,#8C8B86);text-align:center;padding:6px 0">${lang === 'th' ? 'โหลดยอดไม่สำเร็จ แตะวันที่อีกครั้งค่ะ' : "Couldn't load the summary · tap the date again or sign in"}</div>`;
@@ -1803,6 +1803,7 @@ async function renderQuote(id, date) {
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   const baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
   const mess = dateMode(date) === 'mess';
+  const sp = shipSplit(q.shipping, q._rm);
   // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
   const { credit: creditApplied, net: netTotal } = payParts(q);
@@ -1824,8 +1825,9 @@ async function renderQuote(id, date) {
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
     ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อย`, `The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account once the dress is returned and checked`), baht(q.deposit)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', q.shipping > 0 ? baht(q.shipping) : mess ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
-    ${mess || !(q.shipping > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
+    ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
+    ${remoteRow(sp.extra)}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
     ${q.deposit > 0 && !flowFix() ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
@@ -2167,7 +2169,8 @@ async function reserve(id, useCredit) {
   let ok = true, backups = [], rentalId = null, booked = {}, note = '';
   await shipPickSend();   // ที่อยู่ที่เลือกไว้ ไปกับการจองนี้
   try {
-    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes);
+    const rm = await shipRemote().catch(() => null);
+    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes, !!(rm && rm.on && rm.remote));
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
     booked = res.data || {}; rentalId = booked.rental;
@@ -2544,17 +2547,19 @@ async function renderCartTotal(date, to, anyBusy) {
   const seq = ++_cartTotalSeq, TH = lang === 'th', baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
   if (anyBusy || !date || !_isLoggedIn() || !gCart.length) { box.innerHTML = ''; return; }
   let qs = [];
-  try { qs = await Promise.all(gCart.map(it => window.API.quote(it.code, CUSTOMER, date, to).catch(() => null))); } catch (e) { qs = []; }
+  try { qs = await Promise.all(gCart.map(it => quoteShip(it.code, date, to).catch(() => null))); } catch (e) { qs = []; }
   if (seq !== _cartTotalSeq || !$('#cartTotal')) return;   // ลูกค้าเปลี่ยนวันหรือจำนวนวันระหว่างรอ
   if (!qs.length || qs.some(q => !q || q.error || !(Number(q.rate) >= 0))) { box.innerHTML = ''; return; }
   const n = v => Math.round(Number(v) || 0);
   const rate = qs.reduce((s, q) => s + n(staffPrice(q.rate)), 0), dep = qs.reduce((s, q) => s + n(q.deposit), 0);
   const ship = Math.max(...qs.map(q => n(q.shipping)));
+  const sp = shipSplit(ship, Math.max(...qs.map(q => n(q._rm))));
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   box.innerHTML = `<div class="quotebox" style="margin:14px 0 4px">
     ${row(TH ? `ค่าเช่า ${gCart.length} ชุด` : `Rental, ${gCart.length} dresses`, baht(rate))}
     ${dep > 0 ? row((TH ? 'มัดจำ' : 'Deposit') + infoI('มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ', 'We transfer the deposit back to your bank account once the dresses are returned and checked'), baht(dep)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', ship > 0 ? baht(ship) : (TH ? 'ฟรี' : 'Free'))}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : (TH ? 'ฟรี' : 'Free'))}
+    ${remoteRow(sp.extra)}
     ${row((TH ? 'รวมโอนโดยประมาณ' : 'Estimated total') + infoI('ยอดจริงขึ้นให้หลังกดจองค่ะ', 'The exact amount appears after you book'), baht(rate + dep + ship), true)}
   </div>`;
 }
@@ -2576,7 +2581,8 @@ async function bookCartNow() {
   const btn = $('#cartSheet .ksubmit'); if (btn) { btn.disabled = true; btn.textContent = TH ? 'กำลังจอง…' : 'Booking…'; }
   const codes = gCart.map(x => x.code);
   await shipPickSend();
-  const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date));
+  const rm = await shipRemote().catch(() => null);
+  const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date), undefined, !!(rm && rm.on && rm.remote));
   const data = res && res.data;
   if (res && !res.error && data && !data.error) {
     const unavail = (data.unavailable || []), got = data.items || [], n = v => Math.round(Number(v) || 0);
@@ -4937,6 +4943,35 @@ let _refund = null;      // { has, method, bank, last4, account_name } · null =
 let _addr = null;        // { max, items:[{id,label,address,is_default}] } · null = ไม่แสดง
 let _shipPick = null;    // id ที่อยู่ที่ลูกค้าเลือกสำหรับการจองครั้งนี้ · null = ที่อยู่หลัก
 let _xtraP = null, _xtraBusy = false;
+// ค่าส่งพื้นที่ห่างไกล: ถามระบบตามที่อยู่ที่จะใช้ส่ง จำคำตอบต่อที่อยู่ · ถามไม่ได้หรือปิดอยู่ = ไม่มีอะไรเปลี่ยน
+const _remoteMemo = {};
+async function shipRemote() {
+  const it = shipItem(), key = ((it && it.id) || 'main') + '|' + shipAddress();
+  if (!(key in _remoteMemo)) {
+    const d = await xRpc('customer_ship_remote', it && it.id ? { p_address_id: it.id } : {});
+    if (!d) return null;   // ยังถามไม่ได้ ครั้งหน้าถามใหม่
+    _remoteMemo[key] = d.on === true ? { on: true, remote: d.remote === true, fee: Math.round(Number(d.fee) || 0), id: (it && it.id) || null } : { on: false };
+  }
+  return _remoteMemo[key];
+}
+// ถามราคาโดยบอกระบบว่าที่อยู่ที่เลือกอยู่ห่างไกลไหม · rm ติดกลับไปกับคำตอบ ไว้แยกบรรทัดค่าส่ง
+async function quoteShip(code, date, to) {
+  let rm = null;
+  try { rm = await shipRemote(); } catch (e) { /**/ }
+  const on = !!(rm && rm.on);
+  const q = await window.API.quote(code, CUSTOMER, date, to, undefined, on && rm.remote, on ? rm.id : null);
+  if (q && !q.error) q._rm = on && rm.remote ? rm.fee : 0;
+  return q;
+}
+// ยอดค่าส่งที่ระบบคิดมา แยกเป็น ค่าส่งปกติ กับ ส่วนพื้นที่ห่างไกล (แยกเฉพาะเมื่อยอดของระบบรวมส่วนนี้จริง)
+function shipSplit(shipping, rmFee) {
+  const sh = Math.round(Number(shipping) || 0), extra = rmFee > 0 && sh >= rmFee ? rmFee : 0;
+  return { base: sh - extra, extra };
+}
+function remoteRow(extra) {
+  if (!(extra > 0)) return '';
+  return `<div class="qrow"><span>${lang === 'th' ? 'ค่าส่งพื้นที่ห่างไกล' : 'Remote area delivery'}${infoI('ขนส่งคิดเพิ่มสำหรับพื้นที่นี้ค่ะ', 'The courier adds this for your area')}</span><b>฿${extra.toLocaleString('en-US')}</b></div>`;
+}
 async function xRpc(fn, args) {
   if ((window.CONFIG && CONFIG.USE_MOCK) || !window.meRpc || !_isLoggedIn()) return null;
   try { const o = await window.meRpc(fn, args || {}); return o && !o.error && o.data && typeof o.data === 'object' ? o.data : null; }
@@ -5291,6 +5326,7 @@ async function shipChangePick(i) {
   if (!a || !a.id || !sp || !r || _shipChangeBusy) return;
   const th = lang === 'th', m = $('#shipChangeMsg');
   const say = tx => { if (m) { m.className = 'ps-sub ps-warn'; m.textContent = tx; } };
+  if ($('#shipChangeChat')) $('#shipChangeChat').remove();
   if (String(a.address || '').trim() === String(sp.address || '').trim()) { closeShipChange(); return; }
   if (r.use_date && window.API.shipDates(a.address).first > r.use_date) return say(th ? 'ที่อยู่นี้ส่งไม่ทันวันใช้ค่ะ' : 'This address is too far to arrive in time');
   _shipChangeBusy = true;
@@ -5298,6 +5334,11 @@ async function shipChangePick(i) {
   const res = await xRpc('customer_rental_address_set', { p_rental: rentalId, p_id: a.id });
   _shipChangeBusy = false;
   document.querySelectorAll('#shipChangeOverlay .prefchip').forEach(b => { b.disabled = false; });
+  if (res && res.error === 'fee_higher') {
+    say(th ? 'ที่อยู่นี้มีค่าส่งเพิ่ม ทักแชตให้ทีมช่วยเปลี่ยนได้เลยค่ะ' : 'This address has an extra delivery fee. Message us and we will change it for you');
+    if (m && !$('#shipChangeChat')) m.insertAdjacentHTML('afterend', `<a class="ps-line" id="shipChangeChat" href="${window.API.lineChat(th ? `ขอเปลี่ยนที่อยู่จัดส่ง ${r.name || r.code || ''} เป็น ${addrLabel(a.label)} ค่ะ` : `Please change the delivery address of ${r.name || r.code || ''} to ${addrLabel(a.label)}`)}" target="_blank" rel="noopener">${th ? 'เปิดแชต LINE ของ LLOOP' : 'Open the LLOOP LINE chat'}</a>`);
+    return;
+  }
   if (!res || res.ok !== true) return say(res && res.error === 'shipped' ? (th ? 'ชุดนี้ส่งออกแล้วค่ะ' : 'This dress has already shipped') : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'));
   sp.label = res.label || a.label; sp.address = res.address || a.address;
   closeShipChange();
