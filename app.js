@@ -1628,39 +1628,6 @@ async function renderUGC(garmentId) {
   if (wrap) wrap.style.display = '';
 }
 
-// ครบลุค · AI ทรงผม/เครื่องประดับต่อชุด (มี mock ไว้ demo ก่อน deploy)
-function mockLook(g) {
-  const cat = g && g.category, dc = g && g.dress_code;
-  const formal = dc === 'formal' || dc === 'cocktail';
-  const hair = formal ? ['ผมรวบสูงเก็บคอ ดูสง่า', 'ลอนใหญ่ปัดข้าง'] : ['ปล่อยลอนสลวยธรรมชาติ', 'รวบครึ่งหัวเก็บหน้า'];
-  const jewelry = formal ? ['ต่างหูระย้า', 'สร้อยเส้นเล็กแนบคอ'] : ['ต่างหูห่วงเล็ก', 'สร้อยข้อมือบาง'];
-  const accessories = (cat === 'dress' || cat === 'set') ? ['กระเป๋าคลัตช์', 'เข็มขัดเส้นเล็กเน้นเอว'] : ['กระเป๋าสะพายทรงสวย'];
-  const shoes = formal ? 'รองเท้าส้นสูงสีนู้ด ช่วยยืดขา' : 'รองเท้าส้นเตี้ย/รัดส้นโทนเดียวกับชุด';
-  return { hair, jewelry, accessories, shoes, note: 'คำแนะนำเบื้องต้น ตัวเต็มวิเคราะห์ตามรูปหน้า/หุ่นของคุณค่ะ' };
-}
-async function loadLook(code, occasion) {
-  const box = $('#lookbox'); if (!box) return;
-  if (!(await ensureAtelierAccess())) return;   // บังคับล็อกอิน + ยอมรับข้อตกลงก่อน
-  box.innerHTML = `<div class="lookloading">${lang ==='th'?'กำลังจัดลุคให้คุณ…':'styling your look…'}</div>`;
-  const g = GARMENTS.find(x => (x.code || x.id) === code) || {};
-  let look = null;
-  try { look = await window.API.hairStyle?.(code, occasion); } catch (e) { /**/ }
-  const noQuota = look && look.error === 'no_quota';
-  if (!look || !look.hair) look = mockLook(g);
-  // โควต้า LLOOP Atelier หมด → ยังโชว์คำแนะนำเบื้องต้นให้ แต่บอกเหตุผล
-  if (noQuota) look = { ...look, note: lang ==='th'?'โควต้า Atelier หมดแล้ว เช่าชุดรับเพิ่ม 3 ครั้งค่ะ':'LLOOP Atelier quota used up · these are basic suggestions · rent for +3 more' };
-  const row = (label, items) => (items && items.length)
-    ? `<div class="lookrow"><span class="lk">${label}</span><div class="lv">${(Array.isArray(items) ? items : [items]).map(x => `<i>${x}</i>`).join('')}</div></div>` : '';
-  box.innerHTML = `
-    <div class="lookcard">
-      ${row(lang ==='th'?'ทรงผม':'Hair', look.hair)}
-      ${row(lang ==='th'?'ต่างหู/สร้อย':'Jewelry', look.jewelry)}
-      ${row(lang ==='th'?'เครื่องประดับ':'Accessories', look.accessories)}
-      ${row(lang ==='th'?'รองเท้า':'Shoes', look.shoes)}
-      ${look.note ? `<div class="looknote">${look.note}</div>` : ''}
-    </div>`;
-}
-
 function todayStr() {
   const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 10);
@@ -2765,6 +2732,7 @@ function openProfile(onboard) {
         <div class="field"><label>${t('pWaistL')}</label><input id="pWaist" type="number" value="${c.waist_in ||''}"></div>
         <div class="field"><label>${t('pHipL')}</label><input id="pHip" type="number" value="${c.hip_in ||''}"></div>
       </div>
+      ${window.LloopHair ? `<div id="pLook">${LloopHair.fields()}</div>` : ''}
       <details class="pdet" ${(pStyles.size||pOccasions.size||pf.fav_colors||c.my_color_season)?'':'open'}>
         <summary><span>${lang==='th'?'ความชอบ':'Preferences'}</span><em>${(pStyles.size+pOccasions.size) ? (lang==='th'?`เลือกไว้ ${pStyles.size+pOccasions.size} อย่าง`:`${pStyles.size+pOccasions.size} picked`) : (lang==='th'?'ยังไม่ได้เลือก':'Not set')}</em></summary>
         <div class="pdetbody">
@@ -3819,6 +3787,8 @@ function orderCard(r, spareList) {
   const occInner = r.occasion
     ? `<span class="oocc-val">${esc(r.occasion)}</span><button class="oocc-edit" onclick="editOrderOccasion('${r.rental_id}')">${th ? 'แก้ไข' : 'Edit'}</button>`
     : `<button class="oocc-add" onclick="editOrderOccasion('${r.rental_id}')">${th ? '+ บันทึกว่าใส่ไปงานอะไร' : '+ Add the occasion'}</button>`;
+  // ทรงผมและเครื่องประดับที่เข้ากับชุด: เฉพาะชุดที่จ่ายแล้ว (hair.js เช็กเอง) · โหลดไม่ได้ก็แค่ไม่โชว์
+  let hair = ''; try { hair = window.LloopHair ? window.LloopHair.strip(r) : ''; } catch (_e) { /**/ }
   const occLine = isSpare ? '' : `<div class="orow oocc"><span>${th ? 'งาน' : 'Occasion'}</span><span class="oocc-wrap">${occInner}</span></div>`;
   return`<div class="ocard${isSpare?' ocard-spare':''}">
     <div class="otop">
@@ -3837,6 +3807,7 @@ function orderCard(r, spareList) {
     ${isSpare ? '' : orderShipRow(r)}
     ${ship}${(!isSpare && window.Flow) ? Flow.returnRow(r) : ''}
     ${sparesBox}
+    ${hair}
     ${actions}${!isSpare && refundPending(r) ? refundLine() : ''}
   </div>`;
 }
@@ -4414,10 +4385,11 @@ async function saveProfile() {
   CUSTOMER.weight_kg = $('#pWeight') ? (+$('#pWeight').value || null) : CUSTOMER.weight_kg;
   CUSTOMER.size = $('#pSize') ? ($('#pSize').value || null) : CUSTOMER.size;
   CUSTOMER.birthday = $('#pBirthday') ? ($('#pBirthday').value || null) : CUSTOMER.birthday;
-  CUSTOMER.prefs = {
+  CUSTOMER.prefs = { ...(CUSTOMER.prefs || {}),
     styles: [...pStyles], occasions: [...pOccasions],
     fav_colors: $('#pFav') ? $('#pFav').value : '',
     avoid_colors: $('#pAvoid') ? $('#pAvoid').value : '',
+    ...($('#pLook') && window.LloopHair ? LloopHair.prefs() : {}),   // ทรงหน้า ความยาวผม สีผม แว่น
   };
   closeProfile();
   renderFilters(); renderGrid();
@@ -5440,7 +5412,7 @@ async function shipPickSend() {
   } catch (e) { /**/ }
 }
 
-// rich menu deep-link: เปิด LIFF ?go=menu|foryou|orders|impact|profile|stylist แล้วเด้งไปหน้านั้น
+// rich menu deep-link: เปิด LIFF ?go=menu|foryou|orders|hair|impact|profile|stylist แล้วเด้งไปหน้านั้น
 function routeDeepLink() {
   try {
     const qs = new URLSearchParams(location.search);
@@ -5485,6 +5457,7 @@ function routeDeepLink() {
       if (go === 'menu') openMenu();
       else if (go === 'foryou') { if (!fForYou) toggleForYou(); }
       else if (go === 'orders') openOrders();
+      else if (go === 'hair') { if (window.LloopHair) window.LloopHair.fromLink(qs.get('c') || (ls && ls.get('c')), qs.get('n') || (ls && ls.get('n')), qs.get('t') || (ls && ls.get('t'))); else openOrders(); }
       else if (go === 'bill') { if (requireCustomer('orders')) openBill(); }
       else if (go === 'pay' && window.Flow) Flow.goPay();        // การ์ด LINE: ดูยอดและแนบสลิป
       else if (go === 'return' && window.Flow) Flow.goReturn();  // การ์ด LINE: แจ้งเลขพัสดุส่งคืน

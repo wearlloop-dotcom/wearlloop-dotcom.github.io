@@ -35,7 +35,7 @@ window.LiffAuth = (function () {
       const returnUrl = new URL(location.href);
       // Preserve catalog/deep-link context, never reuse OAuth callback parameters.
       const nested = new URLSearchParams((returnUrl.searchParams.get('liff.state') || '').replace(/^\?/, ''));
-      for (const key of ['go', 'garment', 'date', 'express', 'look', 'ref', 'occasion', 'mood', 'pid', 'v']) {
+      for (const key of ['go', 'garment', 'date', 'express', 'look', 'ref', 'occasion', 'mood', 'pid', 'v', 'c', 'n', 't']) {
         if (!returnUrl.searchParams.has(key) && nested.has(key)) returnUrl.searchParams.set(key, nested.get(key));
       }
       for (const key of ['code', 'state', 'liff.state', 'liffClientId', 'liffRedirectUri']) returnUrl.searchParams.delete(key);
