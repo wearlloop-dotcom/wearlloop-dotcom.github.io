@@ -4982,6 +4982,7 @@ function refundLine(cls) {
 function refundPending(r) {
   if (!_refund || !r || !(Number(r.deposit) > 0)) return false;
   if (r.deposit_refund_pending === true) return true;
+  if (Array.isArray(_refund.waiting) && _refund.waiting.includes(r.rental_id || r.id)) return true;   // รายการที่ระบบบอกว่ามัดจำยังรอโอนคืน
   return r.status === 'returned' && Object.prototype.hasOwnProperty.call(r, 'deposit_refunded_at') && !r.deposit_refunded_at;
 }
 function drawRefundBox(form) {
@@ -4997,57 +4998,78 @@ function drawRefundBox(form) {
       + `<div class="subhint pmsg" id="pRefundMsg" role="status"></div>`;
     return;
   }
-  const banks = `<option value="">${th ? 'เลือกธนาคาร' : 'Choose a bank'}</option>` + REFUND_BANKS.map(b => `<option value="${b[0]}" ${has && !pp && _refund.bank === b[0] ? 'selected' : ''}>${th ? b[1] : b[2]}</option>`).join('');
+  // กรอกให้ง่ายที่สุด: แตะเลือกธนาคาร พิมพ์เลข กดบันทึก · ไม่มีช่องชื่อบัญชี ไม่มีช่องติ๊ก
+  const top = REFUND_TOP.map(k => REFUND_BANKS.find(b => b[0] === k)), rest = REFUND_BANKS.filter(b => !REFUND_TOP.includes(b[0]));
+  const cur = has && !pp ? _refund.bank : '', curRest = !!cur && !REFUND_TOP.includes(cur);
+  _rVals = { bank: '', promptpay: '' };
   box.innerHTML = head + `<div class="addrrow" id="pRefundForm">
       <div class="durchips" id="rMethod" style="margin-bottom:14px">
-        <button type="button" data-k="bank" class="${pp ? '' : 'on'}" onclick="refundMethod('bank')">${th ? 'บัญชีธนาคาร' : 'Bank account'}</button>
-        <button type="button" data-k="promptpay" class="${pp ? 'on' : ''}" onclick="refundMethod('promptpay')">${th ? 'พร้อมเพย์' : 'PromptPay'}</button>
+        <button type="button" data-k="bank" onclick="refundMethod('bank',true)">${th ? 'บัญชีธนาคาร' : 'Bank account'}</button>
+        <button type="button" data-k="promptpay" onclick="refundMethod('promptpay',true)">${th ? 'พร้อมเพย์' : 'PromptPay'}</button>
       </div>
-      <div class="field" id="rBankF" ${pp ? 'hidden' : ''}><label for="rBank">${th ? 'ธนาคาร' : 'Bank'}</label><select id="rBank">${banks}</select></div>
-      <div class="field"><label for="rNo" id="rNoL"></label><input id="rNo" inputmode="numeric" autocomplete="off" maxlength="15" oninput="this.value=this.value.replace(/\\D/g,'')"></div>
-      <div class="field"><label for="rName">${th ? 'ชื่อบัญชี' : 'Account name'} <span class="optnote">${th ? '(ข้ามได้)' : '(optional)'}</span></label><input id="rName" maxlength="120" autocomplete="off" value="${esc((has && _refund.account_name) || '')}"></div>
-      <div data-irow style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;margin-bottom:6px">
-        <input type="checkbox" id="rOk" style="width:18px;height:18px;flex:none;margin-top:2px">
-        <label for="rOk" style="flex:1">${th ? 'ยินยอมให้ LLOOP เก็บเลขบัญชีนี้ไว้โอนเงินคืน' : 'I agree that LLOOP keeps this account number to transfer refunds'}</label>
-        ${infoI('ใช้โอนเงินคืนเท่านั้น เช่น มัดจำ\nเจ้าของร้านเท่านั้นที่เห็นเลขเต็ม\nลบได้ทุกเมื่อค่ะ', 'Used only for refunds such as your deposit\nOnly the shop owner sees the full number\nYou can delete it any time')}
+      <div class="field" id="rBankF"><label>${th ? 'ธนาคาร' : 'Bank'}</label>
+        <div class="durchips bankgrid" id="rBanks">
+          ${top.map(b => `<button type="button" data-k="${b[0]}" class="${cur === b[0] ? 'on' : ''}" onclick="refundBank(this)">${th ? b[1] : b[2]}</button>`).join('')}
+          <button type="button" data-k="" class="${curRest ? 'on' : ''}" onclick="refundBank(this)">${th ? 'อื่น ๆ' : 'Other'}</button>
+        </div>
+        <select id="rBank" style="margin-top:8px" ${curRest ? '' : 'hidden'} onchange="refundFocusNo()"><option value="">${th ? 'เลือกธนาคาร' : 'Choose a bank'}</option>${rest.map(b => `<option value="${b[0]}" ${cur === b[0] ? 'selected' : ''}>${th ? b[1] : b[2]}</option>`).join('')}</select>
+        <div class="subhint pmsg" id="rBankMsg" role="status"></div>
       </div>
-      <div class="subhint pmsg" id="pRefundMsg" role="status"></div>
-      <div class="addract"><button type="button" class="on" id="rSave" onclick="refundSave()">${th ? 'บันทึกบัญชี' : 'Save account'}</button><button type="button" onclick="drawRefundBox(false)">${th ? 'ยกเลิก' : 'Cancel'}</button></div>
+      <div class="field"><label for="rNo" id="rNoL"></label><input id="rNo" inputmode="numeric" autocomplete="off" oninput="refundNoInput(this)">
+        <div class="subhint pmsg" id="pRefundMsg" role="status"></div>
+      </div>
+      <div class="addract" style="margin-top:0"><button type="button" class="on" id="rSave" onclick="refundSave()">${th ? 'บันทึกบัญชี' : 'Save account'}</button><button type="button" onclick="drawRefundBox(false)">${th ? 'ยกเลิก' : 'Cancel'}</button></div>
+      <div class="subhint" data-irow style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:12px;color:#6B6A65;line-height:1.6;text-align:center"><span style="text-wrap:balance">${th ? 'กดบันทึก คือยินยอมให้ LLOOP เก็บเลขนี้ไว้โอนเงินคืน' : 'Saving means you agree that LLOOP keeps this number to transfer refunds'}</span>${infoI('ใช้โอนเงินคืนเท่านั้น เช่น มัดจำ\nเจ้าของร้านเท่านั้นที่เห็นเลขเต็ม\nลบได้ทุกเมื่อค่ะ', 'Used only for refunds such as your deposit\nOnly the shop owner sees the full number\nYou can delete it any time')}</div>
     </div>`;
   refundMethod(pp ? 'promptpay' : 'bank');
 }
-function refundMethod(k) {
-  const th = lang === 'th', pp = k === 'promptpay';
+const REFUND_TOP = ['kbank', 'scb', 'bbl', 'ktb', 'bay', 'gsb'];   // ธนาคารที่แตะเลือกได้เลย ที่เหลืออยู่หลังชิป "อื่น ๆ"
+let _rVals = { bank: '', promptpay: '' };   // เลขที่พิมพ์ค้างไว้ของแต่ละแบบ สลับไปมาไม่หาย
+function refundCurMethod() { const b = $('#rMethod button.on'); return b ? b.dataset.k : ''; }
+function refundFocusNo() { const n = $('#rNo'); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { /**/ } } }
+function refundNoInput(el) { el.value = el.value.replace(/\D/g, '').slice(0, refundCurMethod() === 'promptpay' ? 13 : 15); refundMsgClear(); }   // วางเลขที่มีเว้นวรรคหรือขีดได้ เหลือแต่ตัวเลข
+function refundMsgClear() { ['pRefundMsg', 'rBankMsg'].forEach(id => { const m = $('#' + id); if (m) { m.textContent = ''; m.classList.remove('warn'); } }); }
+function refundMethod(k, tapped) {
+  const th = lang === 'th', pp = k === 'promptpay', n = $('#rNo'), was = refundCurMethod();
+  if (n && was) _rVals[was] = n.value;
   document.querySelectorAll('#rMethod button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   const f = $('#rBankF'); if (f) f.hidden = pp;
   const l = $('#rNoL'); if (l) l.textContent = pp ? (th ? 'เบอร์มือถือ หรือเลขบัตรประชาชน' : 'Mobile number or national ID') : (th ? 'เลขบัญชี' : 'Account number');
-  const n = $('#rNo'); if (n) { n.maxLength = pp ? 13 : 15; n.value = n.value.slice(0, n.maxLength); }
+  // พร้อมเพย์: ใส่เบอร์ในโปรไฟล์ให้ก่อน กดบันทึกได้เลย (แก้ได้)
+  const phone = String((CUSTOMER && CUSTOMER.phone) || '').replace(/\D/g, '');
+  if (pp && !_rVals.promptpay && /^0\d{9}$/.test(phone)) _rVals.promptpay = phone;
+  if (n) n.value = _rVals[k] || '';
+  refundMsgClear();
+  if (tapped) refundFocusNo();
+}
+function refundBank(btn) {
+  document.querySelectorAll('#rBanks button').forEach(b => b.classList.toggle('on', b === btn));
+  const sel = $('#rBank'); if (sel) { sel.hidden = !!btn.dataset.k; if (btn.dataset.k) sel.value = ''; }
+  refundMsgClear();
+  if (btn.dataset.k) refundFocusNo();   // เลือก "อื่น ๆ" → เลือกธนาคารจากรายการก่อน แล้วค่อยไปช่องเลข
 }
 let _refundBusy = false;
 async function refundSave() {
   if (_refundBusy || !_refund) return;
-  const th = lang === 'th', m = $('#pRefundMsg'), btn = $('#rSave');
-  const warn = (tx, el) => { if (m) { m.textContent = tx; m.classList.add('warn'); } if (el) { try { el.focus(); } catch (e) { /**/ } } };
-  const method = ($('#rMethod button.on') || {}).dataset ? $('#rMethod button.on').dataset.k : 'bank';
-  const bank = method === 'bank' ? $('#rBank').value : null;
+  const th = lang === 'th', btn = $('#rSave');
+  const warn = (tx, el, id) => { const m = $('#' + (id || 'pRefundMsg')); if (m) { m.textContent = tx; m.classList.add('warn'); } if (el) { try { el.focus({ preventScroll: true }); } catch (e) { /**/ } } };
+  const method = refundCurMethod() || 'bank', chip = $('#rBanks button.on');
+  const bank = method === 'bank' ? ((chip && chip.dataset.k) || (chip ? $('#rBank').value : '')) : null;
   const no = ($('#rNo').value || '').replace(/\D/g, '');
-  if (m) { m.textContent = ''; m.classList.remove('warn'); }
-  if (method === 'bank' && !bank) return warn(th ? 'เลือกธนาคารก่อนนะคะ' : 'Please choose a bank', $('#rBank'));
-  if (method === 'bank' && !/^\d{10,15}$/.test(no)) return warn(th ? 'เลขบัญชี 10 ถึง 15 หลักค่ะ' : 'Account numbers have 10 to 15 digits', $('#rNo'));
-  if (method === 'promptpay' && !/^(0\d{9}|\d{13})$/.test(no)) return warn(th ? 'ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลักค่ะ' : 'Enter a 10 digit mobile number or a 13 digit ID', $('#rNo'));
-  if (!$('#rOk').checked) return warn(th ? 'ติ๊กยินยอมก่อนนะคะ' : 'Please tick the consent box', $('#rOk'));
+  const tBank = th ? 'เลือกธนาคารก่อนนะคะ' : 'Please choose a bank';
+  const tNo = method === 'bank' ? (th ? 'เลขบัญชี 10 ถึง 15 หลักค่ะ' : 'Account numbers have 10 to 15 digits') : (th ? 'ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลักค่ะ' : 'Enter a 10 digit mobile number or a 13 digit ID');
+  refundMsgClear();
+  if (method === 'bank' && !bank) return warn(tBank, chip && !chip.dataset.k ? $('#rBank') : null, 'rBankMsg');
+  if (method === 'bank' ? !/^\d{10,15}$/.test(no) : !/^(0\d{9}|\d{13})$/.test(no)) return warn(tNo, $('#rNo'));
   const label = btn ? btn.textContent : '';
   _refundBusy = true; if (btn) { btn.disabled = true; btn.textContent = th ? 'กำลังบันทึก' : 'Saving'; }
-  const res = await xRpc('customer_refund_account_save', { p: { method, bank, account_no: no, account_name: ($('#rName').value || '').trim(), consent: true } });
+  const res = await xRpc('customer_refund_account_save', { p: { method, bank, account_no: no, consent: true } });   // กดบันทึก = ยินยอม (บอกไว้ใต้ปุ่ม)
   _refundBusy = false; if (btn) { btn.disabled = false; btn.textContent = label; }
   if (!res || res.ok !== true) {
     const e = res && res.error;
-    return warn(e === 'bad_bank' ? (th ? 'เลือกธนาคารก่อนนะคะ' : 'Please choose a bank')
-      : e === 'bad_number' ? (method === 'bank' ? (th ? 'เลขบัญชี 10 ถึง 15 หลักค่ะ' : 'Account numbers have 10 to 15 digits') : (th ? 'ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลักค่ะ' : 'Enter a 10 digit mobile number or a 13 digit ID'))
-      : e === 'consent' ? (th ? 'ติ๊กยินยอมก่อนนะคะ' : 'Please tick the consent box')
-      : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'));
+    return e === 'bad_bank' ? warn(tBank, null, 'rBankMsg') : warn(e === 'bad_number' ? tNo : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'), e === 'bad_number' ? $('#rNo') : null);
   }
-  _refund = { on: true, has: true, method, bank, last4: String(res.last4 || no.slice(-4)), account_name: ($('#rName').value || '').trim() || null };
+  _refund = Object.assign({}, _refund, { on: true, has: true, method, bank, last4: String(res.last4 || no.slice(-4)), account_name: null });
   drawRefundBox(false);
   toast(th ? 'บันทึกบัญชีแล้วค่ะ' : 'Account saved');
 }
@@ -5059,7 +5081,7 @@ async function refundDelete() {
   const res = await xRpc('customer_refund_account_delete', {});
   _refundBusy = false;
   if (!res || res.ok !== true) { const m = $('#pRefundMsg'); if (m) { m.textContent = th ? 'ยังลบไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not go through. Please try again'; m.classList.add('warn'); } return; }
-  _refund = { on: true, has: false };
+  _refund = Object.assign({}, _refund, { has: false, method: null, bank: null, last4: null, account_name: null });
   drawRefundBox(false);
   toast(th ? 'ลบบัญชีแล้วค่ะ' : 'Account deleted');
 }
@@ -5071,8 +5093,13 @@ async function openRefundForm() {
   try { await loadExtras(true); } catch (e) { /**/ }
   if (!_refund || !$('#pRefundBox')) return;
   drawRefundBox(true);
-  const el = $('#pRefundSec'), cont = el && el.closest('.sheet');
-  if (el && cont) cont.scrollTo({ top: el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop - 12 });
+  // ตัวเลือกแรกของฟอร์มอยู่บนสุดของจอ (เนื้อหาข้างล่างสั้นไป เติมที่ว่างท้ายหน้าให้เลื่อนถึง)
+  const el = $('#rMethod'), cont = el && el.closest('.sheet'), pf = el && el.closest('.pform');
+  if (!el || !cont) return;
+  const top = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop - 12;
+  const short = top - (cont.scrollHeight - cont.clientHeight);
+  if (short > 0 && pf) pf.style.paddingBottom = (parseFloat(getComputedStyle(pf).paddingBottom) + short) + 'px';
+  cont.scrollTo({ top });
 }
 
 // ---------- ที่อยู่จัดส่งหลายที่ ----------
@@ -5142,7 +5169,7 @@ function openAddrSheet(i) {
       <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${th ? 'บ้านเลขที่ / หมู่บ้านหรือคอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${a ? esc(a.address) : ''}</textarea>
     </div>
     <div class="frow">
-      <div class="field"><label>${th ? 'รหัสไปรษณีย์' : 'Postal code'}</label><input id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="${th ? 'เช่น 10310' : 'e.g. 10310'}" oninput="onZipInput()"></div>
+      <div class="field"><label>${th ? 'รหัสไปรษณีย์' : 'Postal code'}</label><input id="pZip" inputmode="numeric" autocomplete="postal-code" placeholder="${th ? 'เช่น 10310' : 'e.g. 10310'}" oninput="onZipInput()"></div>
       <div class="field"><label>${th ? 'ตำบล/แขวง' : 'Subdistrict'}</label><select id="pTambon" onchange="onTambonPick()"><option value="">${th ? '  ใส่รหัสก่อน  ' : 'enter code first'}</option></select></div>
     </div>
     <div class="frow">
@@ -5158,7 +5185,7 @@ function openAddrSheet(i) {
 }
 function addrTag(btn) {
   document.querySelectorAll('#aTag button').forEach(b => b.classList.toggle('on', b === btn));
-  const o = $('#aTagOther'); if (o) { o.hidden = btn.dataset.k !== 'other'; if (!o.hidden) { try { o.focus(); } catch (e) { /**/ } } }
+  const o = $('#aTagOther'); if (o) { o.hidden = btn.dataset.k !== 'other'; if (!o.hidden) { try { o.focus({ preventScroll: true }); } catch (e) { /**/ } } }
 }
 function addrErrText(e) {
   const th = lang === 'th';
