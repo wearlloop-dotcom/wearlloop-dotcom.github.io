@@ -277,13 +277,31 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="config.js?v=38"></script>
+<script src="config.js?v=50"></script>
 <script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
+<script>
+  // เวลากันชุดจากระบบ (customer_flow_info) แทนเลข 30 นาทีที่เขียนตายตัว · โหลดไม่ได้ = 30 นาทีตามเดิม · ปิดได้ที่ config.js FLOW.fix
+  window.holdTxt = function () { return window.LLOOP_HOLD_TXT || '30 นาที'; };
+  (function () {
+    if (window.CONFIG && CONFIG.FLOW && CONFIG.FLOW.fix === false) return;
+    var n = 0, iv = setInterval(async function () {
+      if (++n > 40) return clearInterval(iv);
+      try { if (!(window.meRpc && window.liff && liff.isLoggedIn() && liff.getIDToken())) return; } catch (e) { return; }
+      clearInterval(iv);
+      try {
+        var o = await window.meRpc('customer_flow_info', {}), m = Math.round(Number(o && o.data && o.data.hold_minutes));
+        if (!(m > 0)) return;
+        window.LLOOP_HOLD_TXT = m >= 120 && m % 60 === 0 ? (m / 60) + ' ชั่วโมง' : m + ' นาที';
+        document.querySelectorAll('.hold-min').forEach(function (el) { el.textContent = window.LLOOP_HOLD_TXT; });
+      } catch (e) { /* ใช้ค่าเริ่มต้น */ }
+    }, 500);
+  })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=73"></script>
+<script src="api.js?v=74"></script>
 <script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
@@ -972,7 +990,7 @@ async function renderResult(res, from, to){
       <div style="margin-top:12px">${rows}</div>
       <div class="totbox"><div class="trow hl"><span>ยอดรวมทั้งกลุ่ม</span><span>${baht(res.grand_total)}</span></div></div>
       <div class="holdnote"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        เรากันชุดให้ทุกคน 30 นาที · เพื่อนแต่ละคนเปิด LINE ของตัวเองเพื่อโอนและแนบสลิปยืนยันส่วนของตนค่ะ</div>
+        เรากันชุดให้ทุกคน <span class="hold-min">${holdTxt()}</span> · เพื่อนแต่ละคนเปิด LINE ของตัวเองเพื่อโอนและแนบสลิปยืนยันส่วนของตนค่ะ</div>
       <div style="margin-top:14px;display:flex;gap:9px;flex-wrap:wrap">
         <a class="btn" href="event.html?event=${esc(res.event_group||'')}">ดูสถานะการจ่าย</a>
         <a class="btn ghost" href="family.html">กลับหน้ากลุ่ม</a></div>`;
@@ -1043,7 +1061,7 @@ async function renderResult(res, from, to){
       <div class="trow hl"><span>รวมโอน</span><span>${baht(res.total)}</span></div>
     </div>
     <div class="holdnote"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      เรากันชุดให้แล้ว 30 นาที · โอนและแนบสลิปภายในเวลานี้เพื่อยืนยันการจองค่ะ</div>
+      เรากันชุดให้แล้ว <span class="hold-min">${holdTxt()}</span> · โอนและแนบสลิปภายในเวลานี้เพื่อยืนยันการจองค่ะ</div>
     ${payBlock}
     <div style="margin-top:14px;display:flex;gap:9px;flex-wrap:wrap">
       <a class="btn ghost" href="family.html">กลับหน้ากลุ่ม</a>
