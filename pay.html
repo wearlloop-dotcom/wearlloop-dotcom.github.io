@@ -231,13 +231,14 @@ function edgeState(title, body){
 // ============================================================
 function billHtml(s){
   const items = s.items || [];
+  const hostFree = s.host_free>0;
   const itemHtml = items.map(it=>{
     const hex = '#E7E2DA';
     return `<div class="orow">
       <div class="osw" style="background:${hex}"></div>
       <div class="ot"><div class="on">${esc(it.name||it.code)}</div>
         <div class="ow">${esc(it.wearer||'')}${it.wearer?' ใส่ · ':''}${esc(it.code||'')}</div></div>
-      <div class="op"><b>${baht(it.rate)}</b>${it.deposit>0?`<div class="od">มัดจำ ${baht(it.deposit)}</div>`:''}</div>
+      <div class="op"><b>${hostFree && it.code===s.host_code ? 'เช่าฟรี' : baht(it.rate)}</b>${it.deposit>0?`<div class="od">มัดจำ ${baht(it.deposit)}</div>`:''}</div>
     </div>`;
   }).join('') || '<div class="seccap">ไม่มีรายการ</div>';
 
@@ -255,9 +256,10 @@ function billHtml(s){
       <div class="seccap">ชุดที่คุณรับผิดชอบในออเดอร์กลุ่มนี้</div></div></div>
     <div style="margin-top:10px">${itemHtml}</div>
     <div class="totbox">
-      <div class="trow"><span class="muted">ค่าเช่ารวม</span><span>${baht(s.rate_sum)}</span></div>
+      <div class="trow"><span class="muted">ค่าเช่ารวม</span><span>${baht(s.rate_sum - (hostFree ? (s.host_clean||0) : 0))}</span></div>
       ${s.discount>0?`<div class="trow"><span class="muted">ส่วนลดแพคเกจกลุ่ม${s.discount_pct?` (-${s.discount_pct}%)`:''}</span><span style="color:var(--ok)">−${baht(s.discount)}</span></div>`:''}
-      ${s.host_free>0?`<div class="trow"><span class="muted">ชุดของคุณ</span><span style="color:var(--ok)">เช่าฟรี</span></div>`:''}
+      ${hostFree?`<div class="trow"><span class="muted">ชุดของคุณ</span><span style="color:var(--ok)">เช่าฟรี</span></div>`:''}
+      ${hostFree && s.host_clean>0?`<div class="trow"><span class="muted">ค่าทำความสะอาด</span><span>${baht(s.host_clean)}</span></div>`:''}
       ${s.deposit_sum>0?`<div class="trow"><span class="muted">มัดจำ (คืนหลังตรวจชุด)</span><span>${baht(s.deposit_sum)}</span></div>`:''}
       <div class="trow"><span class="muted">ค่าส่ง</span><span>${s.shipping>0?baht(s.shipping):'ส่งฟรี'}</span></div>
       <div class="trow hl"><span>รวมโอน</span><span>${baht(s.total)}</span></div>
@@ -329,7 +331,7 @@ async function onPaid(){
 function applyBill(b){
   if(!b || !SUMMARY) return false;
   const before = SUMMARY.total;
-  ['rate_sum','discount','discount_pct','deposit_sum','shipping','total','host_free'].forEach(k=>{ if(b[k]!=null) SUMMARY[k] = b[k]; });
+  ['rate_sum','discount','discount_pct','deposit_sum','shipping','total','host_free','host_clean','host_code'].forEach(k=>{ if(b[k]!=null) SUMMARY[k] = b[k]; });
   return before !== SUMMARY.total;
 }
 // ถามสถานะบิลเป็นระยะ (เฉพาะตอนเปิดหน้าอยู่) จนขึ้นว่าจ่ายแล้ว

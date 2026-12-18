@@ -501,7 +501,7 @@ function discountInfo(st){
 }
 function hostFreeInfo(st){
   const h = (st.discount||{}).host_free || {};
-  G.info('ชุดของเจ้าของงาน', `<p>ครบ ${h.min} คน เจ้าของงานเช่าชุดของตัวเองฟรี 1 ชุด</p><p>ฟรีเฉพาะค่าเช่า มัดจำและค่าส่งคิดตามปกติค่ะ</p>`);
+  G.info('ชุดของเจ้าของงาน', `<p>ครบ ${h.min} คน เจ้าของงานเช่าชุดของตัวเองฟรี 1 ชุด</p><p>${h.clean===false ? 'จ่ายเฉพาะมัดจำและค่าส่งค่ะ' : 'จ่ายเฉพาะมัดจำ ค่าส่ง และค่าทำความสะอาดค่ะ'}</p>`);
 }
 async function onRemind(btn){
   btn.disabled = true;
