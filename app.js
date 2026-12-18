@@ -1900,6 +1900,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
     ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
     ${slipUp}
     ${due || mess ? `<a class="${slipUp && !mess ? 'ps-alt' : 'ps-line'}" href="${chat}" target="_blank" rel="noopener">${due ? (slipUp ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
+    ${due && !slipUp && !fix ? `<div class="ps-sub">${ext ? (TH ? 'แนบรูปสลิปในแชตนั้นได้เลยค่ะ' : 'Attach the slip there') : TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
     ${window.Flow ? Flow.friendSlot() : ''}
     <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button>
   </div>`;
