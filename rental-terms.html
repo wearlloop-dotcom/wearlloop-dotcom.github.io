@@ -513,6 +513,8 @@
     <span style="color:var(--muted);font-size:13px;">This agreement takes effect immediately upon the customer confirming a rental through the LLOOP app. Confirming a booking constitutes acceptance of all terms herein.</span>
   </div>
 
+  <p style="margin:0 0 24px;">หน้านี้เป็นฉบับสรุปให้อ่านง่าย ถ้าข้อความต่างกัน ให้ถือสัญญาเช่าที่กดยอมรับก่อนจอง<br><span style="color:var(--muted);font-size:13px;">This page is an easy to read summary. If anything differs, the rental agreement you accept before booking applies.</span></p>
+
   <!-- ====== Section 1 ====== -->
   <div class="section">
     <div class="section-header">
@@ -571,13 +573,45 @@
 
     <div class="sub-section">
       <h3>มัดจำ <span class="en">Security Deposit</span></h3>
-      <p>มัดจำเท่ากับ <span class="amt">100% ของราคาขายปลีกชุดใหม่</span> ตามที่ระบุในระบบ</p>
-      <p style="font-size:13px;color:var(--muted);">The deposit equals 100% of the item's retail (new) price as listed in the system.</p>
+      <p>มัดจำประมาณ <span class="amt">30% ของราคาชุดใหม่</span> และไม่ต่ำกว่าค่าเช่า 3 วัน ยอดที่ต้องวางแสดงในสรุปยอดก่อนกดจอง</p>
+      <p style="font-size:13px;color:var(--muted);">The deposit is about 30% of the item's new price and never less than its 3 day rental price. The exact amount is shown in your summary before you book.</p>
 
       <ul class="styled-list">
-        <li>เก็บมัดจำ ณ วันรับชุด ก่อนส่งมอบชุดให้ลูกค้า<br><span style="color:var(--muted);font-size:13px;">Deposit collected on pick-up day, before the item is handed over.</span></li>
+        <li>ลูกค้าที่ยังไม่ยืนยันตัวตน มัดจำขั้นต่ำ <span class="amt">500 บาท</span><br><span style="color:var(--muted);font-size:13px;">Minimum deposit of 500 THB if your identity is not verified yet.</span></li>
+        <li>ลูกค้าที่ยืนยันตัวตนแล้วและเคยเช่ากับเรา ไม่ต้องวางมัดจำ<br><span style="color:var(--muted);font-size:13px;">No deposit for verified customers who have rented with us before.</span></li>
+        <li>ชำระมัดจำพร้อมค่าเช่าตอนจอง ถ้าใช้เครดิตจ่ายค่าเช่าครบแล้ว ชำระมัดจำก่อนรับชุด<br><span style="color:var(--muted);font-size:13px;">Deposit is paid together with the rental when you book. If wallet credit covers the whole rental, the deposit is paid before you receive the item.</span></li>
         <li>คืนมัดจำภายใน <span class="amt">3 วันทำการ</span> หลังจากชุดผ่านการตรวจสอบสภาพและไม่พบความเสียหาย<br><span style="color:var(--muted);font-size:13px;">Deposit refunded within 3 business days after the item passes condition inspection with no damage found.</span></li>
         <li>หากพบความเสียหาย จะหักค่าชดใช้จากมัดจำก่อน ส่วนที่เหลือคืนให้ลูกค้า<br><span style="color:var(--muted);font-size:13px;">If damage is found, the repair/replacement cost is deducted from the deposit; the remainder is refunded.</span></li>
+      </ul>
+    </div>
+
+    <div class="sub-section" id="no-deposit">
+      <h3>กรณีไม่ต้องวางมัดจำ <span class="en">Rentals Without a Deposit</span></h3>
+      <p>การไม่วางมัดจำเป็นสิทธิพิเศษ ความรับผิดชอบต่อชุดยังเหมือนเดิมทุกข้อ</p>
+      <p style="font-size:13px;color:var(--muted);">Renting without a deposit is a privilege. Your responsibility for the item stays the same.</p>
+
+      <ul class="styled-list">
+        <li>ชุดเสียหาย ลูกค้าชำระค่าชดใช้ตาม<strong>ข้อ 4.1 ถึง 4.3</strong><br><span style="color:var(--muted);font-size:13px;">Damage: you pay the compensation set out in Sections 4.1 to 4.3.</span></li>
+        <li>ชุดสูญหายหรือไม่ส่งคืน ลูกค้าชำระค่าเสียหายตาม<strong>ข้อ 4.4</strong><br><span style="color:var(--muted);font-size:13px;">Loss or non return: you pay the damages set out in Section 4.4.</span></li>
+        <li>LLOOP แจ้งยอดพร้อมรูปถ่ายทาง LINE ให้ลูกค้าชำระโดยตรง เพราะไม่มีมัดจำให้หัก<br><span style="color:var(--muted);font-size:13px;">We send the amount with photos on LINE. You pay it directly, as there is no deposit to deduct from.</span></li>
+      </ul>
+
+      <div class="callout-warn" style="margin-top:16px;">
+        <strong>หากไม่ชำระค่าเสียหายตามกำหนดที่แจ้ง</strong><br>
+        1. LLOOP จะดำเนินคดีตามกฎหมาย<br>
+        2. ลูกค้าไม่สามารถเช่าชุดกับ LLOOP ได้ จนกว่าจะชำระครบ<br>
+        3. ลูกค้าไม่สามารถอยู่ในหรือเข้าร่วมกลุ่มเพื่อนใน LLOOP ได้ จนกว่าจะชำระครบ<br>
+        <span style="color:var(--muted);font-size:13px;">If the damages are not paid by the date we give you, LLOOP will take legal action, and until it is paid in full you will not be able to rent from LLOOP or stay in or join any LLOOP friend group.</span>
+      </div>
+    </div>
+
+    <div class="sub-section" id="contact-channel">
+      <h3>ช่องทางติดต่อ <span class="en">How We Contact You</span></h3>
+      <ul class="styled-list">
+        <li>ลูกค้าให้บัญชี Instagram หรือ Facebook ไว้ตอนสมัคร<br><span style="color:var(--muted);font-size:13px;">You give us your Instagram or Facebook account when you sign up.</span></li>
+        <li>LLOOP ทักข้อความส่วนตัวเรื่องการเช่า การคืนชุด และยอดค้างชำระได้<br><span style="color:var(--muted);font-size:13px;">We may message you privately about your rental, the return and unpaid amounts.</span></li>
+        <li>LLOOP ไม่โพสต์ ไม่แท็ก และไม่แจ้งยอดค้างกับคนอื่น<br><span style="color:var(--muted);font-size:13px;">We never post, tag you or tell anyone else about an unpaid amount.</span></li>
+        <li>ติดต่อไม่ได้ภายใน 7 วัน LLOOP ส่งหนังสือทวงถามไปตามที่อยู่ และดำเนินคดีตามกฎหมาย<br><span style="color:var(--muted);font-size:13px;">If we cannot reach you within 7 days, we send a formal letter to your address and take legal action.</span></li>
       </ul>
     </div>
 
@@ -605,17 +639,23 @@
     <div class="sub-section">
       <h3>ค่าปรับกรณีคืนล่าช้า <span class="en">Late Return Fee</span></h3>
       <div class="callout">
-        <strong>ค่าปรับ = ราคาเช่า 1 วัน &times; จำนวนวันที่เกินกำหนด</strong><br>
+        <strong>ค่าปรับ = ราคาเช่า 1 วันของชุดนั้น &times; จำนวนวันที่เกินกำหนด</strong><br>
         นับทุกวันรวมวันหยุดนักขัตฤกษ์และวันหยุดสุดสัปดาห์<br>
-        <span style="color:var(--muted);font-size:13px;"><strong>Late fee = 1-day rental rate &times; number of overdue days</strong> · counted every day including public holidays and weekends.</span>
+        <span style="color:var(--muted);font-size:13px;"><strong>Late fee = the item's 1 day rental price &times; number of overdue days</strong> · counted every day including public holidays and weekends.</span>
       </div>
+      <p style="margin-top:16px;">ถ้าคืนช้าจนส่งให้ลูกค้าคิวถัดไปไม่ทัน ลูกค้าจ่ายค่าใช้จ่ายที่เกิดขึ้นจริงเพิ่ม เช่น ค่าส่งด่วน หรือค่าชุดทดแทน โดย LLOOP แสดงหลักฐานให้<br><span style="color:var(--muted);font-size:13px;">If a late return means we miss the next customer's delivery, you also pay the actual extra costs, such as express delivery or a replacement dress. We show you the receipts.</span></p>
+    </div>
+
+    <div class="sub-section" id="previous-late">
+      <h3>ถ้าลูกค้าคนก่อนคืนชุดช้า <span class="en">If the Previous Renter Is Late</span></h3>
+      <p>LLOOP แจ้งทันทีที่ทราบ เลือกได้เลยว่าจะรับชุดทดแทนพร้อมส่วนลด หรือรับเงินคืนเต็มจำนวน<br><span style="color:var(--muted);font-size:13px;">We tell you as soon as we know. Choose a replacement dress with a discount, or a full refund.</span></p>
     </div>
 
     <div class="sub-section">
       <h3>กรณีเกิน 7 วัน <span class="en">Over 7 Days Overdue</span></h3>
       <div class="callout-warn">
-        หากไม่มีการคืนชุดภายใน <strong>7 วันหลังกำหนด</strong> จะเข้าสู่กระบวนการ "สูญหาย/ขโมย" ตามที่ระบุในข้อ 5 และข้อ 4.4<br>
-        <span style="color:var(--muted);font-size:13px;">If the item is not returned within 7 days after the due date, the case escalates to the "Loss/Theft" process as described in Sections 4.4 and 5.</span>
+        หากไม่มีการคืนชุดภายใน <strong>7 วันหลังกำหนด</strong> จะเข้าสู่กระบวนการ "สูญหาย" ตามที่ระบุในข้อ 5 และข้อ 4.4<br>
+        <span style="color:var(--muted);font-size:13px;">If the item is not returned within 7 days after the due date, the case escalates to the "Loss" process as described in Sections 4.4 and 5.</span>
       </div>
     </div>
   </div>
@@ -643,7 +683,7 @@
           </tr>
           <tr>
             <td>ค่าชดใช้ / Fee</td>
-            <td><span class="amt">300 – 500 บาท</span> (หักจากมัดจำ)<br><span style="color:var(--muted);font-size:12px;">300 – 500 THB (deducted from deposit)</span></td>
+            <td><span class="amt">300 – 500 บาท</span> (หักจากมัดจำ หรือชำระโดยตรงถ้าไม่ได้วางมัดจำ)<br><span style="color:var(--muted);font-size:12px;">300 – 500 THB (deducted from deposit, or paid directly if no deposit was taken)</span></td>
           </tr>
         </tbody>
       </table>
@@ -685,118 +725,14 @@
 
     <!-- 4.4 Loss / Theft -->
     <div class="sub-section">
-      <h3>4.4 การสูญหาย / ขโมย / ไม่คืนชุด <span class="en">Loss / Theft / Non-Return</span></h3>
-
-      <div class="callout-warn">
-        <strong>ลูกค้ารับผิดชอบค่าเสียหายทั้งหมด</strong> ซึ่งประกอบด้วยองค์ประกอบดังต่อไปนี้ทุกรายการ<br>
-        <span style="color:var(--muted);font-size:13px;"><strong>The customer is liable for all damages below</strong>, which are cumulative and apply in full.</span>
-      </div>
-
-      <table class="info-table" style="margin-top:16px;">
-        <thead>
-          <tr>
-            <th>รายการ</th>
-            <th>จำนวน / วิธีคำนวณ</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <strong>ก) มูลค่าชุด</strong><br>
-              <span style="color:var(--muted);font-size:12px;">A) Item Value</span>
-            </td>
-            <td>
-              ราคาขายปลีกชุดใหม่ตามที่ระบุในระบบ ณ วันเช่า <strong>โดยไม่หักค่าเสื่อม</strong><br>
-              <span style="color:var(--muted);font-size:12px;">Full retail (new) price as listed in the system on rental date · no depreciation deducted.</span>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>ข) ค่าเสียโอกาสทางธุรกิจ</strong><br>
-              <span style="color:var(--muted);font-size:12px;">B) Lost Revenue</span>
-            </td>
-            <td>
-              ราคาเช่า/วัน &times; 60 วัน<br>
-              <span style="color:var(--muted);font-size:12px;">Daily rental rate &times; 60 days</span><br>
-              <span style="font-size:12px;color:var(--muted);margin-top:4px;display:block;">อ้างอิง: ชุด 1 ชุดให้เช่าได้เฉลี่ย 4–6 ครั้ง/เดือน อายุการใช้งาน 12–18 เดือน<br>Basis: each item rents 4–6 times/month over a 12–18 month service life.</span>
-              <span style="font-size:12px;color:var(--ink);margin-top:6px;display:block;">ตัวอย่าง: ราคาเช่า 290 บาท/วัน = 290 &times; 60 = <strong>17,400 บาท</strong></span>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>ค) ค่าดำเนินการทางกฎหมาย</strong><br>
-              <span style="color:var(--muted);font-size:12px;">C) Legal Costs</span>
-            </td>
-            <td>
-              ค่าทนายความเบื้องต้น: <span class="amt">5,000 บาท</span> (บวกเพิ่มหากคดีไปถึงศาล)<br>
-              ค่าธรรมเนียมศาล: ตามอัตราที่กฎหมายกำหนด<br>
-              <span style="color:var(--muted);font-size:12px;">Initial attorney fee: 5,000 THB (additional if case proceeds to court). Court fees: as prescribed by law.</span>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>ง) ค่าเสียเวลาและค่าดำเนินการ</strong><br>
-              <span style="color:var(--muted);font-size:12px;">D) Administrative Costs</span>
-            </td>
-            <td>
-              ค่าดำเนินการแจ้งความ: <span class="amt">1,500 บาท</span><br>
-              ค่าบริหารจัดการเคส: <span class="amt">2,000 บาท</span><br>
-              ค่าติดตามทวงถาม (ต่อครั้ง): <span class="amt">500 บาท</span><br>
-              <span style="color:var(--muted);font-size:12px;">Police report filing: 1,500 THB · Case management: 2,000 THB · Each collection notice: 500 THB</span>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <strong>จ) ดอกเบี้ยผิดนัด</strong><br>
-              <span style="color:var(--muted);font-size:12px;">E) Default Interest</span>
-            </td>
-            <td>
-              <span class="amt">7.5% ต่อปี</span> นับตั้งแต่วันกำหนดคืนชุด<br>
-              <span style="color:var(--muted);font-size:12px;">7.5% per annum from the agreed return date (per Civil and Commercial Code, Section 224)</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Summary damage table -->
-      <p style="margin-top:24px;margin-bottom:4px;font-weight:500;font-size:14px;">ฉ) ตัวอย่างความเสียหายรวม (ขั้นต่ำ) <span style="font-weight:300;color:var(--muted);font-size:13px;">Summary of minimum total liability</span></p>
-
-      <table class="damage-table">
-        <thead>
-          <tr>
-            <th>ราคาเช่า/วัน</th>
-            <th>มูลค่าชุดใหม่<br>(ตัวอย่าง)</th>
-            <th>เสียโอกาส<br>60 วัน</th>
-            <th>ค่าดำเนินการ<br>(รวม)</th>
-            <th>รวมขั้นต่ำ</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>290 บาท</td>
-            <td>3,000 บาท</td>
-            <td>17,400 บาท</td>
-            <td>9,000 บาท</td>
-            <td>29,400 บาท</td>
-          </tr>
-          <tr>
-            <td>490 บาท</td>
-            <td>5,000 บาท</td>
-            <td>29,400 บาท</td>
-            <td>9,000 บาท</td>
-            <td>43,400 บาท</td>
-          </tr>
-          <tr>
-            <td>890 บาท</td>
-            <td>9,000 บาท</td>
-            <td>53,400 บาท</td>
-            <td>9,000 บาท</td>
-            <td>71,400 บาท</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <p style="font-size:12px;color:var(--muted);margin-top:8px;">ค่าดำเนินการรวม = ค่าทนาย 5,000 + แจ้งความ 1,500 + บริหารเคส 2,000 + ทวงถาม 500 บาท ยังไม่รวมดอกเบี้ยและค่าธรรมเนียมศาล<br>Admin total = attorney 5,000 + report 1,500 + case mgmt 2,000 + 1 collection notice 500 THB. Excludes interest and court fees.</p>
+      <h3>4.4 การสูญหาย / ไม่คืนชุด <span class="en">Loss / Non Return</span></h3>
+      <p>ลูกค้าชำระรายการต่อไปนี้ ตามสัญญาเช่าข้อ 10</p>
+      <ul class="styled-list">
+        <li>ราคาชุดใหม่ตามที่ระบุในระบบ ณ วันจอง<br><span style="color:var(--muted);font-size:13px;">The new price of the item shown in the system when you booked.</span></li>
+        <li>ค่าขาดประโยชน์ ค่าเช่า 1 วัน &times; 60 วัน แต่ไม่เกินราคาชุดใหม่ หักค่าปรับคืนช้าที่จ่ายแล้ว<br><span style="color:var(--muted);font-size:13px;">Lost revenue: 1 day rental price &times; 60 days, never more than the new price, less any late fees already paid.</span></li>
+        <li>ค่าติดตามทวงถามและค่าดำเนินคดี ตามที่จ่ายจริง<br><span style="color:var(--muted);font-size:13px;">Collection and legal costs actually paid.</span></li>
+        <li>ดอกเบี้ยผิดนัด 5% ต่อปี<br><span style="color:var(--muted);font-size:13px;">Default interest of 5% per annum.</span></li>
+      </ul>
     </div>
   </div>
 
@@ -816,38 +752,28 @@
       <li>
         <span class="timeline-day">วัน 1</span>
         <div>
-          แจ้งเตือนอัตโนมัติผ่าน LINE · แจ้งว่าชุดเกินกำหนดและค่าปรับที่เกิดขึ้น<br>
-          <span style="color:var(--muted);font-size:13px;">Day 1 · Automated LINE notification: item is overdue, late fee accruing.</span>
+          LLOOP ทักทาง LINE แจ้งว่าเลยกำหนดคืน และค่าปรับต่อวัน<br><span style="color:var(--muted);font-size:13px;">We message you on LINE with the daily late fee.</span>
         </div>
       </li>
       <li>
         <span class="timeline-day">วัน 3</span>
         <div>
-          โทรติดตาม + ส่ง SMS แจ้งเตือนครั้งที่สอง<br>
-          <span style="color:var(--muted);font-size:13px;">Day 3 · Phone follow-up + second SMS reminder.</span>
+          โทร หรือทักส่วนตัวทางบัญชีโซเชียลที่ให้ไว้<br><span style="color:var(--muted);font-size:13px;">We call, or message the social account you gave us privately.</span>
         </div>
       </li>
       <li>
         <span class="timeline-day">วัน 7</span>
         <div>
-          แจ้งเตือนครั้งสุดท้ายผ่าน LINE พร้อมแนบข้อตกลงนี้และรายการค่าเสียหายทั้งหมด<br>
-          <span style="color:var(--muted);font-size:13px;">Day 7 · Final LINE notice with this agreement attached and full liability breakdown.</span>
+          แจ้งครั้งสุดท้าย พร้อมรายการที่ต้องชำระ และเปิดให้ลูกค้าติดต่อชี้แจง<br><span style="color:var(--muted);font-size:13px;">Final notice with the amounts due, and a chance for you to explain.</span>
         </div>
       </li>
       <li>
-        <span class="timeline-day">วัน 8</span>
+        <span class="timeline-day">หลังวัน 7</span>
         <div>
-          <strong>แจ้งความข้อหายักยอกทรัพย์ / ลักทรัพย์</strong> ณ สถานีตำรวจ + เริ่มดำเนินคดีแพ่งเรียกค่าเสียหายตามข้อ 4.4<br>
-          ส่งหนังสือทวงถามทางไปรษณีย์ลงทะเบียน<br>
-          <span style="color:var(--muted);font-size:13px;">Day 8 · <strong>Police report filed</strong> (misappropriation / theft) + civil claim lodged for all damages under Section 4.4. Formal demand letter sent by registered post.</span>
+          ถือว่าชุดสูญหายตามข้อ 4.4 ส่งหนังสือทวงถามไปตามที่อยู่ และดำเนินคดีตามกฎหมาย<br><span style="color:var(--muted);font-size:13px;">The item is treated as lost under Section 4.4. We send a formal letter and take legal action.</span>
         </div>
       </li>
     </ul>
-
-    <div class="callout">
-      การแจ้งความและดำเนินคดีแพ่งเกิดขึ้น<strong>โดยอัตโนมัติในวันที่ 8</strong> โดยไม่มีการเจรจาเพิ่มเติม เว้นแต่ลูกค้าจะติดต่อและนัดหมายคืนชุดก่อนถึงวันดังกล่าว<br>
-      <span style="color:var(--muted);font-size:13px;">Filing of the police report and civil suit proceeds automatically on Day 8 without further negotiation, unless the customer contacts LLOOP and schedules a return before that date.</span>
-    </div>
   </div>
 
   <!-- ====== Section 6 ====== -->
@@ -870,11 +796,6 @@
       <tbody>
         <tr>
           <td>ประมวลกฎหมายอาญา (ป.อ.)<br><span style="color:var(--muted);font-size:12px;">Criminal Code</span></td>
-          <td>มาตรา 335</td>
-          <td>ลักทรัพย์<br><span style="color:var(--muted);font-size:12px;">Theft</span></td>
-        </tr>
-        <tr>
-          <td>ประมวลกฎหมายอาญา (ป.อ.)<br><span style="color:var(--muted);font-size:12px;">Criminal Code</span></td>
           <td>มาตรา 352</td>
           <td>ยักยอกทรัพย์<br><span style="color:var(--muted);font-size:12px;">Misappropriation</span></td>
         </tr>
@@ -886,7 +807,7 @@
         <tr>
           <td>ประมวลกฎหมายแพ่งและพาณิชย์ (ป.พ.พ.)<br><span style="color:var(--muted);font-size:12px;">Civil and Commercial Code</span></td>
           <td>มาตรา 224</td>
-          <td>ดอกเบี้ยผิดนัด 7.5% ต่อปี<br><span style="color:var(--muted);font-size:12px;">Default interest 7.5% per annum</span></td>
+          <td>ดอกเบี้ยผิดนัด 5% ต่อปี<br><span style="color:var(--muted);font-size:12px;">Default interest 5% per annum</span></td>
         </tr>
         <tr>
           <td>พ.ร.บ. คุ้มครองผู้บริโภค<br><span style="color:var(--muted);font-size:12px;">Consumer Protection Act</span></td>
@@ -919,8 +840,8 @@
       </h2>
     </div>
 
-    <p>การกดยืนยันการเช่าในแอป LLOOP ถือว่าลูกค้าได้อ่าน เข้าใจ และยอมรับข้อตกลงทุกข้อในเอกสารนี้โดยสมบูรณ์ และมีผลผูกพันตามกฎหมายเทียบเท่าการลงลายมือชื่อ</p>
-    <p style="font-size:13px;color:var(--muted);">Pressing "Confirm Rental" in the LLOOP app constitutes the customer's full acknowledgement, understanding, and acceptance of all terms in this document, with the same legal force as a handwritten signature.</p>
+    <p>ลูกค้ารับสัญญาครั้งเดียวตอนสมัคร มีผลตั้งแต่กดรับ และใช้กับการเช่าทุกครั้งหลังจากนั้น การกดรับมีผลเทียบเท่าการลงลายมือชื่อ</p>
+    <p style="font-size:13px;color:var(--muted);">You accept the agreement once, when you sign up. It applies from that moment to every rental that follows, with the same legal force as a handwritten signature.</p>
 
     <!-- Checkbox UI -->
     <div class="accept-box">
@@ -974,7 +895,7 @@
 </div><!-- end .wrap -->
 
 <footer>
-  LLOOP &nbsp;&middot;&nbsp; ข้อตกลงการเช่าชุด &nbsp;&middot;&nbsp; อัปเดต มิถุนายน 2569<br>
+  LLOOP &nbsp;&middot;&nbsp; ข้อตกลงการเช่าชุด &nbsp;&middot;&nbsp; อัปเดต ธันวาคม 2569<br>
   <span style="margin-top:4px;display:inline-block;">thanchanok.khong@gmail.com</span>
 </footer>
 

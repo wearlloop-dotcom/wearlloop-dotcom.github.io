@@ -10,6 +10,7 @@
 
   async function ensureInit() {
     if (_inited) return;
+    await window.liffReady;
     if (!window.liff || !LIFF_ID) throw new Error('ยังไม่ได้ตั้งค่า LINE Login');
     await liff.init({ liffId: LIFF_ID });
     _inited = true;
