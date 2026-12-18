@@ -146,7 +146,9 @@
       html += '<div class="nvsec"><div class="nvl">' + sec.label + '</div>';
       sec.items.forEach(function (it) {
         var cur = it[2].split('?')[0] === here() ? ' on' : '';
-        html += '<a class="nvi' + cur + '" href="' + it[2] + '">' + it[0] + '<span>' + it[1] + '</span></a>';
+        // "วันงานของฉัน" โชว์เมื่อเปิดฟีเจอร์วันงานแล้วเท่านั้น (ค่าเริ่มต้น = ซ่อน) · หน้าเดิมยังเปิดจากลิงก์ตรงได้
+        var gated = it[2] === 'my-events.html' && fixOn();
+        html += '<a class="nvi' + cur + '"' + (gated ? ' data-need="events" hidden style="display:none"' : '') + ' href="' + it[2] + '">' + it[0] + '<span>' + it[1] + '</span></a>';
       });
       html += '</div>';
     });
@@ -154,6 +156,26 @@
     d.innerHTML = html;
     d.querySelector('.nvx').addEventListener('click', NAV.closeMenu);
     document.body.appendChild(sc); document.body.appendChild(d);
+    eventsOn(function (on) {
+      if (!on) return;
+      d.querySelectorAll('[data-need="events"]').forEach(function (a) { a.hidden = false; a.style.display = ''; });
+    });
+  }
+  // สวิตช์ย้อนกลับของรอบแก้ flow (config.js → FLOW.fix) · หน้าไหนยังไม่โหลด config ถือว่าเปิด
+  function fixOn() { var c = window.CONFIG; return !(c && c.FLOW && c.FLOW.fix === false); }
+  // ฟีเจอร์วันงานเปิดอยู่ไหม: อ่านสวิตช์สาธารณะ site_flags (events_calendar_enabled) · จำไว้ทั้งรอบที่เปิดเว็บ · อ่านไม่ได้ = ถือว่าปิด
+  function eventsOn(cb) {
+    if (!fixOn()) return cb(true);
+    try { var s = sessionStorage.getItem('lloop_events_on'); if (s === '1' || s === '0') return cb(s === '1'); } catch (_e) {}
+    var c = window.CONFIG || {};
+    if (!c.SUPABASE_URL || !c.SUPABASE_ANON_KEY || c.USE_MOCK || !window.fetch) return cb(false);
+    fetch(c.SUPABASE_URL + '/rest/v1/rpc/site_flags', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: c.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY }, body: '{}'
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (f) {
+      var on = !!(f && String(f.events_calendar_enabled) === 'true');
+      if (f) { try { sessionStorage.setItem('lloop_events_on', on ? '1' : '0'); } catch (_e) {} }
+      cb(on);
+    }).catch(function () { cb(false); });
   }
 
   // ---------- render topbar ----------
