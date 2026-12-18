@@ -69,10 +69,10 @@
   .st b{font-weight:600;background:var(--soft);border-radius:4px;padding:1px 6px;white-space:nowrap}
 
   /* ปุ่ม i แตะแล้วขยายใต้บรรทัด */
-  .ib{position:relative;flex:0 0 32px;width:32px;height:32px;margin-top:-2px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--warm);
-    font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center}
-  .ib::after{content:"";position:absolute;inset:-6px}
-  .ib[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ib{position:relative;flex:0 0 22px;width:22px;height:22px;margin-top:3px;border-radius:50%;background:transparent;border:1px solid #CFCCC5;color:#9A9891;
+    font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:12px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center}
+  .ib::after{content:"";position:absolute;inset:-11px}
+  .ib[aria-expanded="true"]{background:var(--soft2,#EFEDE9);color:#6B6962;border-color:#BDB9B0}
   .ip{margin-top:10px;background:var(--soft);border-radius:10px;padding:11px 13px;font-size:13.5px;color:#4A4840;line-height:1.7}
   .ip[hidden]{display:none}
   .ip p+p{margin-top:2px}
