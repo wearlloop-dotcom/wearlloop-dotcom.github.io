@@ -1126,6 +1126,7 @@
   .ed-foot .r::after{content:"";position:absolute;top:-3px;right:1px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
   .ed-foot .ft{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:1px}
   .ed-foot .fs{color:rgba(242,236,221,.6);font-size:13px;margin-top:6px}
+  .ed-foot .fhelp{display:inline-block;margin-top:16px;padding:12px 22px;color:#F2ECDD;font-size:13px;text-decoration:underline;text-underline-offset:4px}
 
   /* ============ GLAM LAYER · 2026-06-29 (ตีมเดิม Poppins/Prompt + ขาว — เล็กลง, gold accents, ไม่มี serif — visual only) ============ */
   :root{ --gold:#C9A86A; }
@@ -1410,6 +1411,7 @@
   <div class="r" aria-hidden="true"></div>
   <div class="ft">join the loop</div>
   <div class="fs">share the look, save the planet · แชร์ลุคสวย ช่วยรักษ์โลก</div>
+  <a class="fhelp" href="help.html">วิธีใช้งาน</a>
 </section>
 
 <div class="menuov" id="menuOverlay" onclick="if(event.target===this)closeMenu()">
@@ -1605,7 +1607,7 @@
     s.async = true; document.head.appendChild(s);
   })();
 </script>
-<script src="app.js?v=119"></script>
+<script src="app.js?v=120"></script>
 <script src="help-widget.js"></script>
 </body>
 </html>

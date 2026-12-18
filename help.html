@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วิธีใช้งาน · LLOOP</title>
+<meta name="description" content="วิธีเช่าชุดกับ LLOOP ทีละขั้น">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* สี ฟอนต์ หัวเว็บ ชุดเดียวกับ index.html */
+  :root{
+    --bg:#FFFFFF; --ink:#1A1A1A; --soft:#F5F4F2; --soft2:#EFEDE9; --line:#E7E5E1;
+    --muted:#8C8B86; --sage:#6FB3A6; --sage-bg:#E4F0EC; --ok:#0F6E56; --warm:#7C6F57;
+    --display:'Poppins','Prompt',sans-serif;
+    --sans:'Inter','Prompt',-apple-system,sans-serif;
+    --hh:58px; --rail:88px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  svg{display:block}
+
+  header{border-bottom:1px solid var(--line);background:rgba(255,255,255,.94);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+  .hbar{display:flex;align-items:center;justify-content:space-between;height:var(--hh);gap:8px;padding:0 6px}
+  .hleft,.hright{display:flex;align-items:center;flex:1;min-width:0}
+  .hright{justify-content:flex-end}
+  .logo{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:.18em;text-align:center;text-decoration:none;color:var(--ink);padding-left:.18em}
+  .back{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;height:44px;padding:0 8px;text-decoration:none;color:var(--ink);font-size:13px}
+  .back svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .back span{display:none}
+  .lang{display:flex;gap:4px;padding-right:6px}
+  .lang button{width:40px;height:32px;background:none;border:1px solid var(--line);border-radius:16px;color:var(--muted);font-size:12px}
+  .lang button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* แถบหัวข้อด้านข้าง + เนื้อหา */
+  .help{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);align-items:start;width:100%}
+  .rail{position:sticky;top:var(--hh);height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));overflow-y:auto;overscroll-behavior:contain;
+    background:var(--soft);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:6px 0 max(10px,env(safe-area-inset-bottom));scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-height:68px;flex:0 0 auto;
+    padding:8px 4px;background:none;border:none;color:var(--muted);font-size:12px;line-height:1.25;text-align:center;-webkit-tap-highlight-color:transparent}
+  .tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:0 0 24px}
+  .tab .lf{display:none}
+  .tab[aria-selected="true"]{background:#fff;color:var(--ink);font-weight:600}
+  .tab[aria-selected="true"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--ink)}
+  .tab:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+
+  .panels{min-width:0;padding:22px 16px 72px}
+  .panel{max-width:620px}
+  .panel[hidden]{display:none}
+  .panel:focus{outline:none}
+  .kick{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--warm);font-weight:600}
+  h1{font-family:var(--display);font-size:24px;font-weight:600;line-height:1.3;margin-top:4px}
+  .lede{color:var(--muted);font-size:14px;margin-top:4px}
+
+  .steps{list-style:none;margin-top:18px;counter-reset:s}
+  .steps>li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+  .steps>li:first-child{border-top:none;padding-top:4px}
+  .steps>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;font-family:var(--display)}
+  .steps.facts>li::before{content:"";background:none;border:1.5px solid var(--ink);width:10px;height:10px;margin:9px 9px 0}
+  .sb{min-width:0}
+  .sl{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:28px}
+  .st{font-size:15.5px;line-height:1.55;padding-top:1px;font-weight:500}
+  .st b{font-weight:600;background:var(--soft);border-radius:4px;padding:1px 6px;white-space:nowrap}
+
+  /* ปุ่ม i แตะแล้วขยายใต้บรรทัด */
+  .ib{position:relative;flex:0 0 32px;width:32px;height:32px;margin-top:-2px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--warm);
+    font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center}
+  .ib::after{content:"";position:absolute;inset:-6px}
+  .ib[aria-expanded="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ip{margin-top:10px;background:var(--soft);border-radius:10px;padding:11px 13px;font-size:13.5px;color:#4A4840;line-height:1.7}
+  .ip[hidden]{display:none}
+  .ip p+p{margin-top:2px}
+
+  /* ปุ่มพาไปถึงที่ กว้างเท่ากันทุกปุ่ม */
+  .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:236px;min-height:44px;margin-top:12px;padding:8px 14px;
+    background:var(--ink);color:#fff;text-decoration:none;border-radius:6px;font-size:13.5px;font-weight:500;letter-spacing:.02em;text-align:center}
+  .go svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 15px}
+  .go.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .go.line{background:#06C755}
+  .go:active{opacity:.85}
+
+  .foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .foot a{color:var(--ink);text-underline-offset:3px;display:inline-block;padding:10px 0}
+
+  @media(max-width:350px){ :root{--rail:84px} .panels{padding:18px 12px 64px} .st{font-size:15px} h1{font-size:22px} .go{font-size:12.5px;padding:8px 6px;letter-spacing:0} }
+  @media(min-width:760px){
+    :root{--rail:248px}
+    .hbar{padding:0 16px}
+    .back span{display:inline}
+    .rail{padding:18px 12px}
+    .tab{flex-direction:row;justify-content:flex-start;gap:13px;min-height:50px;padding:10px 16px;font-size:14.5px;text-align:left;border-radius:10px}
+    .tab .ls{display:none}.tab .lf{display:inline}
+    .tab svg{width:20px;height:20px;flex-basis:20px}
+    .tab[aria-selected="true"]::before{left:-12px;top:8px;bottom:8px}
+    .panels{padding:38px 48px 96px}
+    h1{font-size:30px}
+    .st{font-size:16px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hbar">
+    <div class="hleft">
+      <a class="back" href="./" aria-label="กลับหน้าหลัก" data-en-label="Back to home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-en="Home">หน้าหลัก</span>
+      </a>
+    </div>
+    <a class="logo" href="./">LLOOP</a>
+    <div class="hright">
+      <div class="lang" role="group" aria-label="ภาษา" data-en-label="Language">
+        <button type="button" id="langTH" class="on" aria-pressed="true">TH</button>
+        <button type="button" id="langEN" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="help">
+  <nav class="rail" role="tablist" aria-orientation="vertical" aria-label="หัวข้อวิธีใช้งาน" data-en-label="Help topics">
+    <button class="tab" role="tab" id="tab-rent" data-tab="rent" aria-controls="panel-rent" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9V8a2 2 0 1 0-2-2"/><path d="M12 9l9 7a1.2 1.2 0 0 1-.8 2.1H3.8A1.2 1.2 0 0 1 3 16z"/></svg>
+      <span class="ls" data-en="Rent">วิธีเช่า</span><span class="lf" data-en="How to rent">วิธีเช่า</span>
+    </button>
+    <button class="tab" role="tab" id="tab-return" data-tab="return" aria-controls="panel-return" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8L12 3.5 20.5 8v8.5L12 21l-8.5-4.5z"/><path d="M3.5 8l8.5 4.5L20.5 8M12 12.5V21"/></svg>
+      <span class="ls" data-en="Return">รับ คืน</span><span class="lf" data-en="Receive and return">รับและคืนชุด</span>
+    </button>
+    <button class="tab" role="tab" id="tab-cost" data-tab="cost" aria-controls="panel-cost" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>
+      <span class="ls" data-en="Cost">ค่าใช้จ่าย</span><span class="lf" data-en="Cost">ค่าใช้จ่าย</span>
+    </button>
+    <button class="tab" role="tab" id="tab-size" data-tab="size" aria-controls="panel-size" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10 8v4M13.5 8v3M17 8v4"/></svg>
+      <span class="ls" data-en="Size">ไซส์</span><span class="lf" data-en="Size">ไซส์</span>
+    </button>
+    <button class="tab" role="tab" id="tab-change" data-tab="change" aria-controls="panel-change" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.5h6M13 13.5l2 2-2 2"/></svg>
+      <span class="ls" data-en="Change">เปลี่ยนแผน</span><span class="lf" data-en="Change of plan">เปลี่ยนแผน</span>
+    </button>
+    <button class="tab" role="tab" id="tab-group" data-tab="group" aria-controls="panel-group" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2.5 19a6.5 6.5 0 0 1 13 0"/><path d="M16 5.3a3 3 0 0 1 0 5.9M21.5 19a6 6 0 0 0-4-5.6"/></svg>
+      <span class="ls" data-en="Group">กลุ่ม</span><span class="lf" data-en="Rent as a group">เช่าเป็นกลุ่ม</span>
+    </button>
+    <button class="tab" role="tab" id="tab-contact" data-tab="contact" aria-controls="panel-contact" aria-selected="false" tabindex="-1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-5a8.4 8.4 0 0 1-.9-4a8.5 8.5 0 0 1 8.5-8.5 8.4 8.4 0 0 1 8.5 8.5z"/></svg>
+      <span class="ls" data-en="Contact">ติดต่อ</span><span class="lf" data-en="Contact us">ติดต่อเรา</span>
+    </button>
+  </nav>
+
+  <main class="panels">
+
+    <!-- วิธีเช่า -->
+    <section class="panel" role="tabpanel" id="panel-rent" aria-labelledby="tab-rent" tabindex="0">
+      <div class="kick">how to use</div>
+      <h1 data-en="How to rent">วิธีเช่า</h1>
+      <p class="lede" data-en="Eight short steps, all on your phone">8 ขั้นสั้น ๆ ทำในมือถือได้เลย</p>
+      <ol class="steps">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Sign in with LINE">เข้าสู่ระบบด้วย LINE</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="You accept the agreement once, when you sign up">ยอมรับสัญญาครั้งเดียวตอนสมัคร</p><p data-en="It covers every rental after that">ใช้ได้กับทุกครั้งที่เช่า</p></div>
+          <a class="go" href="./?go=profile" data-en="Sign in">เข้าสู่ระบบ</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Add your measurements">ใส่สัดส่วนของคุณ</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Fill in once">ใส่ครั้งเดียว</p><p data-en="We find the dresses that fit you">เราหาชุดที่พอดีตัวให้</p></div>
+          <a class="go" href="./?go=profile" data-en="Add measurements">ใส่สัดส่วน</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Search and open a dress">ค้นหาและเปิดดูชุด</span></div>
+          <a class="go" href="./" data-en="See all dresses">ดูชุดทั้งหมด</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Check the size on the dress page">เช็กไซส์ในหน้าชุด</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The size card compares bust, waist and hip with yours">การ์ดไซส์เทียบอก เอว สะโพก กับตัวคุณ</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Pick the date and number of days">เลือกวันและจำนวนวัน</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Rent for 1, 3 or 5 days">เช่าได้ 1, 3 หรือ 5 วัน</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="See the total, then tap book">ดูยอดแล้วกดจอง</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="New customers verify identity once">ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว</p><p data-en="Next time you skip this step">รอบหน้าข้ามขั้นนี้ได้เลย</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Transfer, then send the slip">โอนเงิน แล้วแนบสลิป</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="We hold the dress for 30 minutes">เรากันชุดให้ 30 นาที</p><p data-en="Send the slip in the LLOOP LINE chat">แนบสลิปในแชต LINE ของ LLOOP</p></div>
+          <a class="go line" href="https://line.me/R/ti/p/@lloop" data-line="" target="_blank" rel="noopener" data-en="Open LINE chat">เปิดแชต LINE</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Follow your booking in My orders">ดูออเดอร์ของฉัน</span></div>
+          <a class="go" href="./?go=orders" data-en="My orders">ออเดอร์ของฉัน</a>
+        </div></li>
+      </ol>
+    </section>
+
+    <!-- รับและคืนชุด -->
+    <section class="panel" role="tabpanel" id="panel-return" aria-labelledby="tab-return" tabindex="0" hidden>
+      <div class="kick">receive and return</div>
+      <h1 data-en="Receive and return">รับและคืนชุด</h1>
+      <p class="lede" data-en="From the parcel at your door to your deposit back">ตั้งแต่รับพัสดุ จนได้มัดจำคืน</p>
+      <ol class="steps">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Wait for your parcel">รอรับพัสดุ</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The tracking number shows on your order card">เลขพัสดุขึ้นในการ์ดออเดอร์</p><p data-en="Tap it to follow the parcel">แตะเพื่อตามพัสดุได้</p></div>
+          <a class="go" href="./?go=orders" data-en="See tracking">ดูเลขพัสดุ</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Check the due date on your order card">เช็กวันกำหนดคืนในการ์ดออเดอร์</span></div>
+          <a class="go" href="./?go=orders" data-en="See due date">ดูวันกำหนดคืน</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Send the parcel back by the due date">ส่งพัสดุคืนภายในวันกำหนดคืน</span></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Type คืน followed by the tracking number">พิมพ์ <b>คืน</b> ตามด้วยเลขพัสดุ</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Send it in the LLOOP LINE chat">ส่งในแชต LINE ของ LLOOP</p><p data-en="On a phone, this button types คืน for you">บนมือถือ ปุ่มนี้พิมพ์ คืน รอไว้ให้</p></div>
+          <a class="go line" href="https://line.me/R/ti/p/@lloop" data-line="คืน " target="_blank" rel="noopener" data-en="Open LINE chat">เปิดแชต LINE</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Your deposit comes back after we check the dress">มัดจำคืนหลังเราตรวจชุด</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Within 3 working days after the dress passes our check">ภายใน 3 วันทำการ หลังชุดผ่านการตรวจ</p></div>
+        </div></li>
+      </ol>
+    </section>
+
+    <!-- ค่าใช้จ่าย -->
+    <section class="panel" role="tabpanel" id="panel-cost" aria-labelledby="tab-cost" tabindex="0" hidden>
+      <div class="kick">cost</div>
+      <h1 data-en="Cost">ค่าใช้จ่าย</h1>
+      <p class="lede" data-en="You see the full total before you book">เห็นยอดครบก่อนกดจองทุกครั้ง</p>
+      <ul class="steps facts">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Rent for 1, 3 or 5 days">เช่าได้ 1, 3 หรือ 5 วัน</span></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Free delivery when you rent 3 days or more">เช่า 3 วันขึ้นไป ส่งฟรี</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="A 1 day rental has a delivery fee">เช่า 1 วัน มีค่าส่ง</p><p data-en="It shows in the total before you book">ยอดขึ้นให้เห็นก่อนกดจอง</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Your deposit comes back after we check the dress">มัดจำได้คืนหลังเราตรวจชุด</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Verified and rented with us before">ยืนยันตัวตนแล้ว และเคยเช่ากับเรา</p><p data-en="Then you rent with no deposit">เช่าได้เลย ไม่ต้องวางมัดจำ</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Several dresses go in one box">เช่าหลายชุด ส่งกล่องเดียว</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="One delivery fee for the whole box">ค่าส่งครั้งเดียวทั้งกล่อง</p></div>
+          <a class="go" href="./?go=cart" data-en="Open cart">เปิดตะกร้า</a>
+        </div></li>
+      </ul>
+    </section>
+
+    <!-- ไซส์ -->
+    <section class="panel" role="tabpanel" id="panel-size" aria-labelledby="tab-size" tabindex="0" hidden>
+      <div class="kick">size</div>
+      <h1 data-en="Size">ไซส์</h1>
+      <p class="lede" data-en="Tell us your measurements once, we match the rest">บอกสัดส่วนครั้งเดียว ที่เหลือเราเทียบให้</p>
+      <ol class="steps">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Add your measurements to your profile">ใส่สัดส่วนในโปรไฟล์</span></div>
+          <a class="go" href="./?go=profile" data-en="Add measurements">ใส่สัดส่วน</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Look for Fits you on the dress page">ดูคำว่า <b>พอดีตัวคุณ</b> ในหน้าชุด</span></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="The size card compares the dress with you">การ์ดไซส์เทียบสัดส่วนให้</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Bust, waist and hip, side by side with yours">อก เอว สะโพก เทียบกับตัวคุณ</p><p data-en="Plus the dress length for your height">พร้อมความยาวชุดเทียบส่วนสูง</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="See the dresses picked for you">ดูชุดที่แนะนำสำหรับคุณ</span></div>
+          <a class="go" href="./?go=foryou" data-en="For you">แนะนำสำหรับคุณ</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Pick a spare dress when you book">เลือกชุดสำรองตอนจองได้</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="If the main dress cannot make it, we swap in the spare for free">ถ้าชุดหลักไม่พร้อม เราสลับชุดสำรองให้ฟรี</p></div>
+        </div></li>
+      </ol>
+    </section>
+
+    <!-- เปลี่ยนแผน -->
+    <section class="panel" role="tabpanel" id="panel-change" aria-labelledby="tab-change" tabindex="0" hidden>
+      <div class="kick">change of plan</div>
+      <h1 data-en="Change of plan">เปลี่ยนแผน</h1>
+      <p class="lede" data-en="Do it yourself on your order card">ทำเองได้ในการ์ดออเดอร์</p>
+      <ol class="steps">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Open My orders">เปิดออเดอร์ของฉัน</span></div>
+          <a class="go" href="./?go=orders" data-en="My orders">ออเดอร์ของฉัน</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Tap Reschedule to move the date">กด <b>เลื่อนวัน</b> ย้ายวันรับชุด</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The button shows on orders marked Booked">ปุ่มขึ้นที่ออเดอร์ จองแล้ว</p><p data-en="And on orders marked Awaiting payment">และออเดอร์ รอชำระเงิน</p><p data-en="Same number of days, you only pick a new first day">จำนวนวันเท่าเดิม เลือกแค่วันรับใหม่</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Tap Extend to keep the dress longer">กด <b>ต่อเวลา</b> ใส่ชุดนานขึ้น</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The button shows once the order is Booked">ปุ่มขึ้นเมื่อออเดอร์ จองแล้ว</p><p data-en="Use it any day before the due date">กดได้ถึงก่อนวันกำหนดคืน</p><p data-en="Pay the difference first">จ่ายส่วนต่างก่อน</p><p data-en="Then the new due date takes effect">วันคืนใหม่จึงมีผล</p></div>
+        </div></li>
+      </ol>
+    </section>
+
+    <!-- เช่าเป็นกลุ่ม -->
+    <section class="panel" role="tabpanel" id="panel-group" aria-labelledby="tab-group" tabindex="0" hidden>
+      <div class="kick">together</div>
+      <h1 data-en="Rent as a group">เช่าเป็นกลุ่ม</h1>
+      <p class="lede" data-en="Family or friends, one theme, booked together">ครอบครัวหรือเพื่อน ตีมเดียวกัน จองพร้อมกัน</p>
+      <ol class="steps">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Create your group">สร้างกลุ่มของคุณ</span></div>
+          <a class="go" href="./?go=family" data-en="Family and groups">ครอบครัวและกลุ่ม</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Add members or invite friends">เพิ่มสมาชิก หรือชวนเพื่อน</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Share the invite link on LINE">แชร์ลิงก์ชวนทาง LINE</p><p data-en="Friends tap the link, then tap Join group">เพื่อนแตะลิงก์ แล้วกด เข้าร่วมกลุ่ม</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Choose the occasion and date, then let us style the group">เลือกงานและวัน แล้วกด <b>จัดชุดให้เลย</b></span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="We pick dresses that match the theme and fit each person">เราเลือกชุดที่เข้าตีมและพอดีตัวให้ทุกคน</p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Pick one dress per person, then confirm">เลือก 1 ชุดต่อคน แล้วยืนยันจอง</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Choose how to pay">เลือกวิธีจ่ายได้</p><p data-en="One person pays for all, or everyone pays their own">หัวหน้ากลุ่มจ่ายรวม หรือต่างคนต่างจ่าย</p></div>
+        </div></li>
+      </ol>
+    </section>
+
+    <!-- ติดต่อเรา -->
+    <section class="panel" role="tabpanel" id="panel-contact" aria-labelledby="tab-contact" tabindex="0" hidden>
+      <div class="kick">contact</div>
+      <h1 data-en="Contact us">ติดต่อเรา</h1>
+      <p class="lede" data-en="Ask us anything in LINE chat">สงสัยเรื่องไหน ทักแชต LINE ได้เลย</p>
+      <ul class="steps facts">
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Chat with us on LINE @lloop">ทักเราที่ LINE @lloop</span></div>
+          <a class="go line" href="https://line.me/R/ti/p/@lloop" data-line="" target="_blank" rel="noopener" data-en="Open LINE chat">เปิดแชต LINE</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Read the rental terms">อ่านข้อตกลงการเช่า</span></div>
+          <a class="go ghost" href="rental-terms.html" data-en="Rental terms">ข้อตกลงการเช่า</a>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="How we look after your data">เราดูแลข้อมูลของคุณ</span></div>
+          <a class="go ghost" href="privacy.html" data-en="Privacy policy">นโยบายความเป็นส่วนตัว</a>
+        </div></li>
+      </ul>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var IDS = ['rent', 'return', 'cost', 'size', 'change', 'group', 'contact'];
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+  var $ = function (s) { return document.querySelector(s); };
+
+  // ===== หัวข้อด้านข้าง =====
+  function fromHash() { var h = (location.hash || '').replace('#', ''); return IDS.indexOf(h) >= 0 ? h : ''; }
+  function select(id, focus) {
+    tabs.forEach(function (t) {
+      var on = t.dataset.tab === id;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      $('#panel-' + t.dataset.tab).hidden = !on;
+      if (on) {
+        if (focus) t.focus({ preventScroll: true });
+        if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
+  // แตะหัวข้อ: เปลี่ยน # โดยหน้าไม่กระโดด และปุ่มย้อนกลับพากลับหัวข้อก่อนหน้า
+  function go(id, how, focus) {
+    if (fromHash() !== id || !location.hash) {
+      try { history[how === 'replace' ? 'replaceState' : 'pushState'](null, '', '#' + id); } catch (e) { location.hash = id; }
+    }
+    select(id, focus);
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { go(t.dataset.tab, 'push'); });
+    t.addEventListener('keydown', function (e) {
+      var n = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? i + 1
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1
+        : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (n === null) return;
+      e.preventDefault();
+      go(tabs[(n + tabs.length) % tabs.length].dataset.tab, 'replace', true);
+    });
+  });
+  function sync() { select(fromHash() || 'rent'); }
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
+  sync();
+
+  // ===== ปุ่ม i: ขยายใต้บรรทัด แตะอีกครั้งเพื่อปิด =====
+  [].forEach.call(document.querySelectorAll('.ib'), function (b, i) {
+    var p = b.closest('.sb').querySelector('.ip');
+    p.id = 'ip' + i;
+    b.setAttribute('aria-controls', p.id);
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', function () {
+      var open = p.hidden;
+      p.hidden = !open;
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
+  // ===== แชต LINE ของร้าน (แบบเดียวกับ lineChat ใน api.js): มือถือใส่ข้อความรอไว้ ลูกค้ากดส่งเอง =====
+  function lineChat(text) {
+    var oa = '@lloop', mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    return text && mobile ? 'https://line.me/R/oaMessage/' + encodeURIComponent(oa) + '/?' + encodeURIComponent(text) : 'https://line.me/R/ti/p/' + oa;
+  }
+  [].forEach.call(document.querySelectorAll('a[data-line]'), function (a) { a.href = lineChat(a.getAttribute('data-line')); });
+
+  // ===== ภาษา: ใช้ค่าเดียวกับหน้าหลัก (lloop_lang) =====
+  var lang = 'th';
+  try { lang = localStorage.getItem('lloop_lang') === 'en' ? 'en' : 'th'; } catch (e) {}
+  var I_LABEL = { th: 'รายละเอียดเพิ่ม', en: 'More detail' };
+  [].forEach.call(document.querySelectorAll('[data-en]'), function (el) { el.setAttribute('data-th', el.innerHTML); });
+  [].forEach.call(document.querySelectorAll('[data-en-label]'), function (el) { el.setAttribute('data-th-label', el.getAttribute('aria-label')); });
+  function setLang(l, save) {
+    lang = l;
+    document.documentElement.lang = l;
+    [].forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+      if (l === 'en') el.textContent = el.getAttribute('data-en'); else el.innerHTML = el.getAttribute('data-th');
+    });
+    [].forEach.call(document.querySelectorAll('[data-en-label]'), function (el) { el.setAttribute('aria-label', el.getAttribute('data-' + l + '-label')); });
+    [].forEach.call(document.querySelectorAll('.ib'), function (b) { b.setAttribute('aria-label', I_LABEL[l]); });
+    document.title = (l === 'en' ? 'How to use' : 'วิธีใช้งาน') + ' · LLOOP';
+    $('#langTH').className = l === 'th' ? 'on' : ''; $('#langTH').setAttribute('aria-pressed', l === 'th');
+    $('#langEN').className = l === 'en' ? 'on' : ''; $('#langEN').setAttribute('aria-pressed', l === 'en');
+    if (save) { try { localStorage.setItem('lloop_lang', l); } catch (e) {} }
+  }
+  $('#langTH').addEventListener('click', function () { setLang('th', true); });
+  $('#langEN').addEventListener('click', function () { setLang('en', true); });
+  setLang(lang, false);
+})();
+</script>
+</body>
+</html>
