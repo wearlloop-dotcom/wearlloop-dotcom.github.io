@@ -13,7 +13,7 @@ window.LLOOP_PHOTO_SEARCH = true;
   const MODEL_ID = 'Xenova/mobileclip_s0';   // ต้องตรงกับ scripts/build-photo-index.mjs
   const DTYPE = 'fp16';
   const INDEX_URL = 'data/photo-index.json?v=1';
-  const COLOR_W = 0.1;                        // น้ำหนักสี (ที่เหลือ = รูปทรง/ลาย จากโมเดล)
+  const COLOR_W = (typeof window.LLOOP_PHOTO_COLOR_W === 'number') ? window.LLOOP_PHOTO_COLOR_W : 0.15;                        // น้ำหนักสี (ที่เหลือ = รูปทรง/ลาย จากโมเดล)
   const MAX_SHOW = 6, MIN_SHOW = 3, KEEP_GAP = 0.12;
 
   const TH = () => (typeof lang === 'undefined' ? 'th' : lang) === 'th';
@@ -92,6 +92,15 @@ window.LLOOP_PHOTO_SEARCH = true;
     return v;
   }
 
+  // สีใกล้กันแค่ไหน 0-1: ถ้าทั้งสองรูปมีสีพอ เทียบเฉพาะเฉดสี (ไม่นับพื้นหลังเทา/ขาว) และให้เฉดข้างเคียงได้คะแนนบางส่วน
+  function colorSim(h, q) {
+    let sh = 0, sq = 0; for (let k = 0; k < 12; k++) { sh += h[k] || 0; sq += q[k] || 0; }
+    if (sh < 40 || sq < 40) { let x = 0; for (let k = 0; k < 15; k++) x += Math.min(h[k] || 0, q[k] || 0); return x / 255; }
+    const sm = (a, t) => { const o = new Array(12); for (let k = 0; k < 12; k++) o[k] = (0.5 * (a[k] || 0) + 0.25 * (a[(k + 11) % 12] || 0) + 0.25 * (a[(k + 1) % 12] || 0)) / t; return o; };
+    const A = sm(h, sh), B = sm(q, sq); let x = 0; for (let k = 0; k < 12; k++) x += Math.min(A[k], B[k]);
+    return x;
+  }
+
   // ---------- จัดอันดับ: เฉพาะชุดที่อยู่ในแคตตาล็อกตอนนี้ (กฎเดียวกับหน้าเว็บ) ----------
   function rank(q, hist) {
     const live = new Map((typeof GARMENTS !== 'undefined' ? GARMENTS : []).filter(g => g && g.code).map(g => [String(g.code).toUpperCase(), g]));
@@ -101,7 +110,7 @@ window.LLOOP_PHOTO_SEARCH = true;
       let best = -1;
       it.v.forEach((v, i) => {
         let c = 0; for (let k = 0; k < v.length; k++) c += v[k] * q[k];
-        let hi = 0; const h = it.h[i] || []; for (let k = 0; k < 15; k++) hi += Math.min(h[k] || 0, hist[k]); hi /= 255;
+        const hi = colorSim(it.h[i] || [], hist);
         const s = (1 - COLOR_W) * c + COLOR_W * hi; if (s > best) best = s;
       });
       out.push({ g, s: best });
