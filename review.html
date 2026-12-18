@@ -495,7 +495,7 @@
 <!-- Reward banner -->
 <div class="reward-banner">
   <div class="rb-text">แชร์รูปที่ใส่จริง รับเครดิตคืนทุกครั้ง</div>
-  <div class="rb-credit">+10 CREDIT</div>
+  <div class="rb-credit">+<span class="rv-cr">15</span> CREDIT</div>
 </div>
 
 <div class="wrap">
@@ -581,7 +581,7 @@
     <div class="section">
       <div class="upload-label">
         แชร์รูปที่ใส่จริง
-        <span class="credit-badge">+10 CREDIT</span>
+        <span class="credit-badge">+<span class="rv-cr">15</span> CREDIT</span>
       </div>
       <div class="upload-zone" id="uploadZone">
         <input type="file" id="imgFile" accept="image/*" capture="environment">
@@ -593,7 +593,7 @@
             </svg>
           </div>
           <div class="up-text">แตะเพื่อถ่ายหรือเลือกรูป</div>
-          <div class="up-sub">แนบรูป +10 เครดิต (ไม่บังคับ)</div>
+          <div class="up-sub">แนบรูป +<span class="rv-cr">15</span> เครดิต (ไม่บังคับ)</div>
         </div>
         <img id="imgPreview" alt="preview">
       </div>
@@ -744,6 +744,23 @@ async function uploadPhoto(file) {
   return `${SB_URL}/storage/v1/object/public/review-photos/${fileName}`;
 }
 
+// --- เครดิตรีวิวพร้อมรูป: ตัวเลขจากระบบ (ค่าเริ่มต้น 15 ตรงกับหน้าหลัก · โหลดไม่ได้ก็ใช้ค่าเริ่มต้น) ---
+let photoCredit = 15;
+async function loadPhotoCredit() {
+  try {
+    if (window.CONFIG && CONFIG.FLOW && CONFIG.FLOW.fix === false) return;
+    const r = await fetch(SB_URL + '/functions/v1/me-rpc', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id_token: liff.getIDToken(), fn: 'customer_flow_info', args: {} }),
+    });
+    const j = await r.json();
+    const n = Number(j && j.data && j.data.photo_review_credit);
+    if (!(r.ok && Number.isFinite(n) && n >= 0)) return;
+    photoCredit = Math.round(n);
+    document.querySelectorAll('.rv-cr').forEach(el => { el.textContent = photoCredit; });
+  } catch (_e) { /* ใช้ค่าเริ่มต้น */ }
+}
+
 // --- Load customer profile ---
 async function loadProfile() {
   if (!uid) return;
@@ -827,13 +844,13 @@ $('submitBtn').addEventListener('click', async () => {
 
   // Success
   if (photoUrl) {
-    showToast('ได้รับ +10 เครดิต', 'gold');
+    showToast('ได้รับ +' + photoCredit + ' เครดิต', 'gold');
   } else {
     showToast('ส่งรีวิวสำเร็จ');
   }
 
   $('successSub').textContent = photoUrl
-    ? '+10 เครดิตเข้ากระเป๋าแล้ว ขอบคุณที่แชร์รูป'
+    ? '+' + photoCredit + ' เครดิตเข้ากระเป๋าแล้ว ขอบคุณที่แชร์รูปนะคะ'
     : 'ขอบคุณที่บอกเรา ความเห็นของคุณมีค่ามากค่ะ';
 
   setTimeout(() => {
@@ -864,6 +881,7 @@ async function init() {
     }
 
     await loadProfile();
+    loadPhotoCredit();
   } catch (err) {
     showErr('LINE login ไม่สำเร็จ: ' + (err.message || err));
   }

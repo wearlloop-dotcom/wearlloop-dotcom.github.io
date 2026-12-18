@@ -392,7 +392,10 @@ window.API = (function () {
     if (off() || now.getUTCHours() * 60 + now.getUTCMinutes() >= h * 60 + (m || 0)) do { d += DAY; } while (off());
     d = Math.max(d, Date.parse((_dispatch && _dispatch.dispatch_date) || '') || 0);   // ระบบบอกวันที่ช้ากว่า (เช่นวันหยุดร้าน) ให้เชื่อระบบ
     const txt = String(address || '').trim(), zip = (txt.match(/\b\d{5}\b/g) || []).pop();
-    const zone = !txt ? '' : (zip ? /^1[0-2]/.test(zip) : /กรุงเทพ|นนทบุรี|ปทุมธานี|สมุทรปราการ|bangkok|nonthaburi|pathum|samut prakan/i.test(txt)) ? 'near' : 'far';
+    // ที่อยู่กรุงเทพฯ ที่ไม่ได้ใส่รหัสไปรษณีย์ (หรือมีเลข 5 หลักอื่นในที่อยู่) ก็นับเป็นกรุงเทพฯ · เขียนว่า กทม ก็ได้
+    const fix = !(CONFIG.FLOW && CONFIG.FLOW.fix === false);
+    const bkk = fix && /กรุงเทพ|กทม|ก\.ท\.ม|bangkok|\bbkk\b/i.test(txt);
+    const zone = !txt ? '' : (bkk || (zip ? /^1[0-2]/.test(zip) : /กรุงเทพ|นนทบุรี|ปทุมธานี|สมุทรปราการ|bangkok|nonthaburi|pathum|samut prakan/i.test(txt))) ? 'near' : 'far';
     const near = iso(d + PARCEL_DAYS.near * DAY), far = iso(d + PARCEL_DAYS.far * DAY);
     return { zone, near, far, parcel: zone === 'far' ? far : near, first: zone === 'far' ? far : iso(d) };
   }
@@ -404,12 +407,12 @@ window.API = (function () {
   // จอง — ชุดสำรองเป็นทางเลือกของลูกค้า:
   //   wantBackup=false → p_backups:[] (ไม่เตรียมสำรอง)  ·  true → null (ระบบเลือกชุดสำรองที่เข้ากันให้)
   // backupCodes = อาเรย์โค้ดชุดสำรองที่ "ลูกค้าเลือกเอง" ([] = ไม่เอาสำรอง)
-  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes) {
+  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes, remote) {
     const p_backups = Array.isArray(backupCodes) ? backupCodes : [];
     if (CONFIG.USE_MOCK) return { data: { primary: { code: primaryCode }, backups: p_backups.map(c => ({ code: c, name: c })) } };
     const c = client();
     if (lineUid) await c.from('customer_touchpoints').insert({ line_uid: lineUid, kind:'reserve', detail: { garment: primaryCode } });
-    const { data, error } = await window.meRpc('book_with_backups', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups });
+    const { data, error } = await window.meRpc('book_with_backups', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups, ...(remote ? { p_remote: true } : {}) });
     return { data, error };
   }
   // จ่ายค่าเช่าด้วยเครดิตในกระเป๋า (หักจากบัญชี + ยืนยันจองทันที ไม่ต้องแนบสลิป)
@@ -597,10 +600,12 @@ window.API = (function () {
     const { data } = await window.meRpc('ensure_referral_code', { p_customer: customer.id });
     return data || null;
   }
-  // ใส่โค้ดเพื่อนที่ชวนเรา → 'ok' | 'self' | 'used' | 'not_found'
+  // ใส่โค้ดเพื่อนที่ชวนเรา → 'ok' | 'self' | 'used' | 'not_found' | 'error'
   async function applyReferral(customer, code) {
     if (CONFIG.USE_MOCK || !customer || !customer.id) return 'not_found';
-    const { data } = await window.meRpc('apply_referral', { p_customer: customer.id, p_code: code });
+    const { data, error } = await window.meRpc('apply_referral', { p_customer: customer.id, p_code: code });
+    // ระบบตอบไม่ได้ (เช่น เซสชันหมดอายุ) ไม่ใช่ "ไม่พบโค้ด" → 'error' ให้หน้าเว็บชวนลองใหม่
+    if (error && !(CONFIG.FLOW && CONFIG.FLOW.fix === false)) return 'error';
     return data || 'not_found';
   }
   // คลิปรีวิว → บันทึก + ส่งให้ AI เช็ก (ได้เครดิตเมื่อรีวิวเป็นบวก)
@@ -660,7 +665,8 @@ window.API = (function () {
 
   // ===== สรุปยอด / มัดจำ / ยืนยันตัวตน / ตะกร้า / แก้ไซส์ =====
   // สรุปยอดเต็ม (ค่าเช่า+มัดจำ+ค่าส่ง+วันส่ง/คืน+total) ตามจำนวนวัน
-  async function quote(code, customer, fromStr, toStr, courier, remote) {
+  // remote = ที่อยู่จัดส่งอยู่ในพื้นที่ห่างไกล · addressId = ที่อยู่ที่เลือกในหน้าจอง (ระบบตรวจซ้ำเองและเป็นคนตัดสิน)
+  async function quote(code, customer, fromStr, toStr, courier, remote, addressId) {
     if (CONFIG.USE_MOCK) {
       const f = new Date(fromStr), t = new Date(toStr);
       const days = Math.max(1, Math.round((t - f) / 86400000) + 1);
@@ -672,9 +678,10 @@ window.API = (function () {
         ship_date: fromStr, use_date: fromStr, return_date: toStr,
         kyc_required: !(customer && customer.kyc_verified), free_shipping: ship===0 };
     }
-    const { data } = await window.meRpc('quote_rental', {
-      p_code: code, p_customer: (customer && customer.id) || null,
-      p_from: fromStr, p_to: toStr, p_courier: courier || 'flash', p_remote: !!remote });
+    const args = { p_code: code, p_customer: (customer && customer.id) || null,
+      p_from: fromStr, p_to: toStr, p_courier: courier || 'flash', p_remote: !!remote };
+    if (addressId) args.p_address_id = addressId;
+    const { data } = await window.meRpc('quote_rental', args);
     return data || null;
   }
   // สถานะยืนยันตัวตน → {verified, method, has_social}
