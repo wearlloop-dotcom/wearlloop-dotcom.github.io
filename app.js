@@ -68,6 +68,11 @@ function addDays(dateStr, n) {
 function durEnd(fromStr) { return addDays(fromStr, gDur - 1); }
 // รอบแก้ flow ลูกค้า (18 ธ.ค. 69) · CONFIG.FLOW.fix = false → ข้ามของใหม่รอบนี้ทั้งหมด
 function flowFix() { return !(window.CONFIG && CONFIG.FLOW && CONFIG.FLOW.fix === false); }
+// ร่าง 18 ธ.ค. 69 · CONFIG.TRUST (ดู config.js) · ปิดอยู่ = หน้าเว็บเหมือนเดิมทุกจุด
+function trustCfg() { return (window.CONFIG && CONFIG.TRUST) || {}; }
+function depHours() { const h = Number(trustCfg().depositHours); return h > 0 ? h : 0; }
+// คำสัญญาคืนมัดจำ ต่อท้ายประโยคเดิม · " ภายใน 24 ชม. หลังชุดถึงเรา"
+function depWhen(th) { const h = depHours(); return !h ? '' : th ? ` ภายใน ${h} ชม. หลังชุดถึงเรา` : ` within ${h} hours of the dress reaching us`; }
 let lang = (localStorage.getItem('lloop_lang') ||'th');
 const $ = s => document.querySelector(s);
 
@@ -243,6 +248,7 @@ function applyStatic() {
   document.documentElement.lang = lang;
   const set = (id, k, html) => { const e = document.getElementById(id); if (e) e[html?'innerHTML':'textContent'] = t(k); };
   set('promo','promo'); set('creditLabel','creditLabel');
+  if (depHours()) { const e = document.getElementById('promo'); if (e) e.textContent += lang === 'th' ? ` · คืนมัดจำใน ${depHours()} ชม.` : ` · deposit back in ${depHours()}h`; }
   set('heroKicker','heroKicker'); set('heroTitle','heroTitle', true); set('heroSub','heroSub'); set('heroCta','heroCta');
   set('loginLabel','login');
   set('stylistLabel','stylistLabel'); set('stylistBtn','stylistBtn');
@@ -931,6 +937,9 @@ function gridCardHtml(g) {
   const av = !gUseDate || !gAvailSet || vs.some(v => gAvailSet.has(v.id));
   const sizeList = [...new Set(vs.map(v => String(v.size||'').toUpperCase()).filter(Boolean))].sort((a,b)=> sizeRank(a)-sizeRank(b));
   const sizeLbl = sizeList.length ? `<div class="psizes">${lang==='th'?'ไซส์':'Size'} ${sizeList.map(sizeText).join(' · ')}</div>` : '';
+  // อก · เอว ของตัวจริงบนการ์ด (ไซส์เดียวเท่านั้น หลายไซส์ไปดูในหน้าชุด) · ไม่มีตัวเลขวัด = ไม่โชว์ ไม่เดาจากป้ายไซส์
+  const ms = trustCfg().cardMeasure && sizeList.length <= 1 ? [['bust', g.bust], ['waist', g.waist]].filter(([, r]) => r && r[0] != null) : [];
+  const measLbl = ms.length ? `<div class="pmeas">${ms.map(([k, r]) => `${t(k)} ${bodySpan(r)}`).join(' · ')} ${inUnit()}${sizeIsApprox(g) ? (lang === 'th' ? ' (โดยประมาณ)' : ' (approx.)') : ''}</div>` : '';
   const sv = savingsBaht(g);
   const sibs = g._colorSiblings || null;   // ทรงเดียวหลายสี → swatch กดสลับสีได้
   const dots = sibs
@@ -963,6 +972,7 @@ function gridCardHtml(g) {
         <div class="pname">${g.name}</div>
         <div class="pprice">${priceText(g)}${hasPrice(g) ? ` <span style="color:var(--muted);font-weight:400">/ ${t('perTime')}</span>` : ''}</div>
         ${sizeLbl}
+        ${measLbl}
         ${fit?`<div class="pfit">${fit}</div>`:''}
         <div class="pcolors">${dots}</div>
         ${fn?`<div class="fitnote ${fn.cls}">${fn.text}</div>`:''}
@@ -1824,7 +1834,7 @@ async function renderQuote(id, date) {
   box.innerHTML = `
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
-    ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อย`, `The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account once the dress is returned and checked`), baht(q.deposit)) : ''}
+    ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ${depWhen(true) || ' หลังได้รับชุดคืนและตรวจเรียบร้อย'}`, `The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account${depWhen(false) || ' once the dress is returned and checked'}`), baht(q.deposit)) : ''}
     ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
     ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
     ${remoteRow(sp.extra)}
@@ -1893,11 +1903,11 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
     <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due && late && fix ? (TH ? 'โอนเพื่อยืนยันได้เลยค่ะ' : 'Pay to confirm your booking') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
     <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}${shipTo && !ext ? ` · ${TH ? 'ส่งที่' : 'to'} ${esc(shipTo)}` : ''}</div>
     ${note ? `<div class="ps-note">${note}</div>` : ''}
-    ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}${q.deposit && fix ? infoI('มัดจำโอนคืนเข้าบัญชีของคุณ หลังเราตรวจชุดค่ะ', 'We transfer the deposit back to your bank account after we check the dress') : ''}</div>` : ''}
+    ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}${q.deposit && fix ? infoI(`มัดจำโอนคืนเข้าบัญชีของคุณ${depWhen(true) || ' หลังเราตรวจชุด'}ค่ะ`, `We transfer the deposit back to your bank account${depWhen(false) || ' after we check the dress'}`) : ''}</div>` : ''}
       ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วเราเช็กคิวชุด และยืนยันทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
       ${Number(others) > 0 && fix ? `<div class="ps-sub">${TH ? `ยังมีอีก ${Number(others)} รายการรอโอน` : `${Number(others)} more waiting`} <a href="#" onclick="event.preventDefault();Flow.goPay()" style="color:inherit">${TH ? 'เลือกรายการอื่น' : 'Choose another'}</a></div>` : ''}
       ${hold ? `<div class="ps-sub">${TH ? `เรากันชุดนี้ไว้ให้ ${holdFor}ค่ะ` : `We hold the dress for ${holdFor} while you pay`}</div>` : ''}
-      ${q.deposit && !(fix && parts) ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? 'มัดจำโอนคืนหลังเราตรวจชุดค่ะ' : 'The deposit is transferred back after we check the dress'}</div>` : ''}
+      ${q.deposit && !(fix && parts) ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? `มัดจำโอนคืน${depWhen(true) || 'หลังเราตรวจชุด'}ค่ะ` : `The deposit is transferred back${depWhen(false) || ' after we check the dress'}`}</div>` : ''}
       ${payChannels(pay)}` : ''}
     ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
     ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
@@ -2557,7 +2567,7 @@ async function renderCartTotal(date, to, anyBusy) {
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   box.innerHTML = `<div class="quotebox" style="margin:14px 0 4px">
     ${row(TH ? `ค่าเช่า ${gCart.length} ชุด` : `Rental, ${gCart.length} dresses`, baht(rate))}
-    ${dep > 0 ? row((TH ? 'มัดจำ' : 'Deposit') + infoI('มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ', 'We transfer the deposit back to your bank account once the dresses are returned and checked'), baht(dep)) : ''}
+    ${dep > 0 ? row((TH ? 'มัดจำ' : 'Deposit') + infoI(`มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ${depWhen(true) || ' หลังได้รับชุดคืนและตรวจเรียบร้อย'}ค่ะ`, `We transfer the deposit back to your bank account${depWhen(false) || ' once the dresses are returned and checked'}`), baht(dep)) : ''}
     ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : (TH ? 'ฟรี' : 'Free'))}
     ${remoteRow(sp.extra)}
     ${row((TH ? 'รวมโอนโดยประมาณ' : 'Estimated total') + infoI('ยอดจริงขึ้นให้หลังกดจองค่ะ', 'The exact amount appears after you book'), baht(rate + dep + ship), true)}
