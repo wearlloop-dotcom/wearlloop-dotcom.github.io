@@ -80,11 +80,23 @@ window.API = (function () {
     };
   }
 
-  async function init() {
+  // แคตตาล็อก (เฉพาะที่ data_status='ready') · เน็ตสะดุด = ลองซ้ำ 1 ครั้ง
+  async function loadCatalog(c) {
+    const get = async () => { try { return await c.from('garments_public').select('*').eq('data_status','ready'); } catch (e) { return { error: e }; } };
+    let res = await get();
+    if (res.error) res = await get();
+    if (res.error) throw res.error;
+    return (res.data || []).map(mapGarment);
+  }
+
+  // onCatalog(garments) = ได้ชุดแล้ว โชว์ได้เลยโดยไม่ต้องรอ LINE ตอบ
+  async function init(onCatalog) {
     if (CONFIG.USE_MOCK) {
       return {...window.MOCK, lineUid: null };
     }
     const c = client();
+    const catalog = loadCatalog(c).then(list => { try { onCatalog && onCatalog(list); } catch (e) { console.warn('early paint', e); } return list; });
+    catalog.catch(() => {});   // รอผลจริงด้านล่าง
     // 1) LINE login — ต้องไม่ทำให้แคตตาล็อกพัง (ถ้า LIFF/redirect error ก็โหลดชุดแบบ anon)
     let profile = null;
     try { profile = await window.LiffAuth.login({ allowRedirect: false }); } catch (e) { console.warn('LLOOP: LIFF login failed · catalog only', e); }
@@ -116,9 +128,8 @@ window.API = (function () {
     // login ผ่านแต่โหลดโปรไฟล์ไม่ได้ → ไม่ redirect อัตโนมัติเด็ดขาด (เคยพา loop login วนไม่จบ)
     // app.js จะโชว์ประตูเข้าสู่ระบบ ให้ผู้ใช้กดปุ่มเอง (signIn ล้าง session เก่าให้แล้ว)
 
-    // 3) แคตตาล็อก (เฉพาะที่ data_status='ready')
-    const { data: rows } = await c.from('garments_public').select('*').eq('data_status','ready');
-    const garments = (rows || []).map(mapGarment);
+    // 3) แคตตาล็อก โหลดคู่กับ LINE ตั้งแต่ต้นแล้ว
+    const garments = await catalog;
 
     // 4) event ใกล้สุดของลูกค้า
     let event = null;
