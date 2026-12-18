@@ -1273,6 +1273,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       <div class="fabric">${fabricTags}</div>` : ''}
       ${colorSel}
       <div class="sec">${lang ==='th'?'เลือกวันใช้ชุด':'Pick your date'}</div>
+      <div class="shippick" data-shippick>${shipPickHtml()}</div>
       <div id="availcal" class="availcal"></div>
     </div>
     <div class="datepick">
@@ -1670,7 +1671,7 @@ function fmtDate(s) {
 
 // ===== เลือกได้เฉพาะวันที่ส่งทัน (เกณฑ์อยู่ใน api.js · shipDates) =====
 const MESS_DAYS = 3;   // เมสเซนเจอร์เช่าตั้งแต่ 3 วัน · สั้นกว่านี้ยอดมีค่าพัสดุอยู่ด้วย ลูกค้าจะจ่ายซ้ำกับค่ารถ
-const shipDates = () => window.API.shipDates((CUSTOMER && CUSTOMER.address) || '');
+const shipDates = () => window.API.shipDates(shipAddress());   // ที่อยู่ที่เลือกสำหรับการจองนี้ (ไม่ได้เลือก = ที่อยู่ในโปรไฟล์)
 // 'ok' = พัสดุทัน · 'mess' = ต้องใช้เมสเซนเจอร์ · 'no' = เลือกไม่ได้
 function dateMode(ds) { const s = shipDates(); return !ds || ds < s.first ? 'no' : ds < s.parcel ? 'mess' : 'ok'; }
 const fmtDay = s => new Date(s + 'T00:00:00').toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { weekday:'short', day:'numeric', month:'short' });
@@ -1792,7 +1793,7 @@ async function renderQuote(id, date) {
   if (!date) { box.innerHTML = ''; return; }
   const to = durEnd(date);
   let q = null;
-  try { q = await window.API.quote(g.code || g.id, CUSTOMER, date, to); } catch (e) { /**/ }
+  try { q = await quoteShip(g.code || g.id, date, to); } catch (e) { /**/ }
   if (!q || q.error) {
     // โหลดสรุปยอดไม่สำเร็จ (เช่น เซสชัน LINE หมดอายุ) · อย่าให้หน้าจอว่างเงียบ ๆ
     box.innerHTML = `<div class="qdates" style="color:var(--muted,#8C8B86);text-align:center;padding:6px 0">${lang === 'th' ? 'โหลดยอดไม่สำเร็จ แตะวันที่อีกครั้งค่ะ' : "Couldn't load the summary · tap the date again or sign in"}</div>`;
@@ -1802,6 +1803,7 @@ async function renderQuote(id, date) {
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   const baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
   const mess = dateMode(date) === 'mess';
+  const sp = shipSplit(q.shipping, q._rm);
   // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
   const { credit: creditApplied, net: netTotal } = payParts(q);
@@ -1823,8 +1825,9 @@ async function renderQuote(id, date) {
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
     ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อย`, `The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account once the dress is returned and checked`), baht(q.deposit)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', q.shipping > 0 ? baht(q.shipping) : mess ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
-    ${mess || !(q.shipping > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
+    ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
+    ${remoteRow(sp.extra)}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
     ${q.deposit > 0 && !flowFix() ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
@@ -1863,7 +1866,7 @@ function payChannels(pay) {
 }
 // rentalId = การจองที่กำลังโอน (ส่งไปกับสลิป) · late = เลยเวลากันชุดแล้วแต่ยังโอนได้ · others = รายการอื่นที่ยังรอโอน
 // q.flat = รู้แค่ยอดรวมของการจองนั้นจากระบบ (ไม่แจกแจงรายการ)
-async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, rentalId, late, others }) {   // ext = จ่ายส่วนต่างต่อเวลา
+async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, rentalId, late, others, shipTo }) {   // ext = จ่ายส่วนต่างต่อเวลา
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
   const fix = flowFix();
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
@@ -1888,7 +1891,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
   ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
     <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
     <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due && late && fix ? (TH ? 'โอนเพื่อยืนยันได้เลยค่ะ' : 'Pay to confirm your booking') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
-    <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
+    <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}${shipTo && !ext ? ` · ${TH ? 'ส่งที่' : 'to'} ${esc(shipTo)}` : ''}</div>
     ${note ? `<div class="ps-note">${note}</div>` : ''}
     ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}${q.deposit && fix ? infoI('มัดจำโอนคืนเข้าบัญชีของคุณ หลังเราตรวจชุดค่ะ', 'We transfer the deposit back to your bank account after we check the dress') : ''}</div>` : ''}
       ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วเราเช็กคิวชุด และยืนยันทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
@@ -2164,8 +2167,10 @@ async function reserve(id, useCredit) {
   }
   const backupCodes = wantBackup ? _backupPicks.slice() : [];
   let ok = true, backups = [], rentalId = null, booked = {}, note = '';
+  await shipPickSend();   // ที่อยู่ที่เลือกไว้ ไปกับการจองนี้
   try {
-    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes);
+    const rm = await shipRemote().catch(() => null);
+    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes, !!(rm && rm.on && rm.remote));
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
     booked = res.data || {}; rentalId = booked.rental;
@@ -2191,7 +2196,7 @@ async function reserve(id, useCredit) {
       fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
       closeDetail();
       const depNote = (d.deposit_due > 0) ? (lang ==='th'?`มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:`deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
-      if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 }, rentalId }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
+      if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 }, rentalId, shipTo: shipTag() }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
       else toast((lang ==='th'?`จ่ายด้วยเครดิตสำเร็จ · ${g.name}`:`Paid with credit · ${g.name}`) + (depNote ? ` · ${depNote}` : ''));
       return;
     }
@@ -2204,7 +2209,7 @@ async function reserve(id, useCredit) {
   closeDetail();
   const q = payParts(booked);   // ยอดจริงที่ระบบจองให้ ไม่ถามราคาใหม่
   CUSTOMER.credit_balance = (CUSTOMER.credit_balance || 0) - q.credit;   // เครดิตส่วนนี้กันไว้กับออเดอร์นี้แล้ว จองตัวถัดไปไม่นับซ้ำ (เกณฑ์เดียวกับฐานข้อมูล)
-  openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length, rentalId }, note);
+  openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length, rentalId, shipTo: shipTag() }, note);
 }
 
 // จองด้วยสิทธิ์วันเกิด (ฟรีถึงเพดาน · เกินจ่ายส่วนต่าง · มัดจำตามปกติ)
@@ -2223,6 +2228,7 @@ async function bdayBook(id) {
   if (dateMode(date) !== 'ok') { toast(lang === 'th' ? `สิทธิ์วันเกิดใช้ได้ตั้งแต่ ${fmtDay(shipDates().parcel)} ค่ะ` : `Birthday gift works from ${fmtDay(shipDates().parcel)}`); return; }
   // ด่าน KYC · เต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์
   if (!(await kycGate(g.tier))) return;
+  await shipPickSend();
   const res = await window.API.birthdayReserve(id, CUSTOMER, date, durEnd(date));
   if (!res.ok) {
     toast(res.error === 'unavailable' ? (lang === 'th' ? 'ชุดนี้ไม่ว่างวันนั้นค่ะ ลองวันอื่นนะคะ' : 'Unavailable that date')
@@ -2262,7 +2268,7 @@ async function customerCanRent() {
 // ต้องมีที่อยู่จัดส่งก่อนจอง · ถ้ายังไม่มี เปิดฟอร์มสั้นให้กรอก แล้วค่อยกดจองอีกครั้ง
 function requireAddress() {
   if (!requireCustomer('rent')) return false;
-  if (CUSTOMER.address && CUSTOMER.address.trim()) return true;
+  if (shipAddress().trim()) return true;
   toast(lang === 'th' ? 'ใส่ที่อยู่จัดส่งก่อนนะคะ แล้วกดจองอีกครั้ง' : 'Add your delivery address first, then book again');
   openProfile(true);
   return false;
@@ -2483,6 +2489,7 @@ function openCart() {
       <div class="khd" style="margin-bottom:14px">${TH ? 'ตะกร้าของฉัน' : 'My cart'} · ${gCart.length} ${TH ? 'ชุด' : 'items'}${infoI('ทุกชุดส่งกล่องเดียว ค่าส่งครั้งเดียวค่ะ\nทุกชุดในตะกร้าใช้วันเดียวกัน', 'All dresses ship in one box with one delivery fee\nEvery dress in the cart shares one date')}</div>
       <div class="clist">${items}</div>
       <div class="cdate">
+        <div class="shippick" data-shippick>${shipPickHtml()}</div>
         <label>${TH ? 'วันที่ต้องใช้' : 'Date'}</label>
         <input type="date" id="cartDate" min="${shipDates().parcel}" value="${date}" onchange="revalidateCart()">
         <div class="shipnote">${TH ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
@@ -2540,17 +2547,19 @@ async function renderCartTotal(date, to, anyBusy) {
   const seq = ++_cartTotalSeq, TH = lang === 'th', baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
   if (anyBusy || !date || !_isLoggedIn() || !gCart.length) { box.innerHTML = ''; return; }
   let qs = [];
-  try { qs = await Promise.all(gCart.map(it => window.API.quote(it.code, CUSTOMER, date, to).catch(() => null))); } catch (e) { qs = []; }
+  try { qs = await Promise.all(gCart.map(it => quoteShip(it.code, date, to).catch(() => null))); } catch (e) { qs = []; }
   if (seq !== _cartTotalSeq || !$('#cartTotal')) return;   // ลูกค้าเปลี่ยนวันหรือจำนวนวันระหว่างรอ
   if (!qs.length || qs.some(q => !q || q.error || !(Number(q.rate) >= 0))) { box.innerHTML = ''; return; }
   const n = v => Math.round(Number(v) || 0);
   const rate = qs.reduce((s, q) => s + n(staffPrice(q.rate)), 0), dep = qs.reduce((s, q) => s + n(q.deposit), 0);
   const ship = Math.max(...qs.map(q => n(q.shipping)));
+  const sp = shipSplit(ship, Math.max(...qs.map(q => n(q._rm))));
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   box.innerHTML = `<div class="quotebox" style="margin:14px 0 4px">
     ${row(TH ? `ค่าเช่า ${gCart.length} ชุด` : `Rental, ${gCart.length} dresses`, baht(rate))}
     ${dep > 0 ? row((TH ? 'มัดจำ' : 'Deposit') + infoI('มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ', 'We transfer the deposit back to your bank account once the dresses are returned and checked'), baht(dep)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', ship > 0 ? baht(ship) : (TH ? 'ฟรี' : 'Free'))}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : (TH ? 'ฟรี' : 'Free'))}
+    ${remoteRow(sp.extra)}
     ${row((TH ? 'รวมโอนโดยประมาณ' : 'Estimated total') + infoI('ยอดจริงขึ้นให้หลังกดจองค่ะ', 'The exact amount appears after you book'), baht(rate + dep + ship), true)}
   </div>`;
 }
@@ -2571,7 +2580,9 @@ async function bookCartNow() {
   if (!(await ensureContract())) return;
   const btn = $('#cartSheet .ksubmit'); if (btn) { btn.disabled = true; btn.textContent = TH ? 'กำลังจอง…' : 'Booking…'; }
   const codes = gCart.map(x => x.code);
-  const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date));
+  await shipPickSend();
+  const rm = await shipRemote().catch(() => null);
+  const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date), undefined, !!(rm && rm.on && rm.remote));
   const data = res && res.data;
   if (res && !res.error && data && !data.error) {
     const unavail = (data.unavailable || []), got = data.items || [], n = v => Math.round(Number(v) || 0);
@@ -2580,7 +2591,7 @@ async function bookCartNow() {
     const title = got.length === 1 ? got[0].name : (TH ? `${got.length} ชุด` : `${got.length} dresses`);
     gCart = []; saveCart();
     renderCartBtn(); closeCart();
-    openPay({ codes: got.map(x => x.code), date, title, q },
+    openPay({ codes: got.map(x => x.code), date, title, q, shipTo: shipTag() },
       unavail.length ? (TH ? `อีก ${unavail.length} ชุดไม่ว่างวันนั้น จึงไม่ได้จองค่ะ` : `${unavail.length} more unavailable that day, not booked`) : '');
   } else {
     if (btn) { btn.disabled = false; btn.textContent = TH ? 'จองทั้งหมด' : 'Book all'; }
@@ -2776,6 +2787,7 @@ function openProfile(onboard) {
         <div class="field"><label>${lang === 'th' ? 'เบอร์โทร' : 'Phone'}</label><input id="pPhone" inputmode="tel" autocomplete="tel" value="${c.phone || ''}"></div>
         ${onboard ? '' : `<div class="field"><label>${!flowFix() ? (lang === 'th' ? 'วันเกิด (รับของขวัญเช่าฟรี)' : 'Birthday (free birthday rental)') : lang === 'th' ? 'วันเกิด' : 'Birthday'}</label><input id="pBirthday" type="date" value="${c.birthday || ''}"></div>`}
       </div>
+      ${onboard ? '' : '<div id="pAddrBox">'}
       <div class="field"><label>${lang === 'th' ? 'ที่อยู่จัดส่ง' : 'Delivery address'}</label>
         <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${lang === 'th' ? 'บ้านเลขที่ / หมู่บ้านหรือคอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${c.address || ''}</textarea>
       </div>
@@ -2787,6 +2799,7 @@ function openProfile(onboard) {
         <div class="field"><label>${lang === 'th' ? 'อำเภอ/เขต' : 'District'}</label><input id="pAmphoe" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
         <div class="field"><label>${lang === 'th' ? 'จังหวัด' : 'Province'}</label><input id="pProvince" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
       </div>
+      ${onboard ? '' : '</div>'}
       <div class="field"><label for="pSocial" data-irow>${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}${flowFix() ? infoI('ใช้เป็นช่องทางติดต่อเรื่องการเช่า ตามข้อตกลงการเช่าของ LLOOP ค่ะ', 'Our rental agreement uses this as a contact channel for your rentals') : ''}</label>
         <input id="pSocial" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" oninput="var m=document.getElementById('pSocialMsg');if(m)m.textContent=''" placeholder="${lang === 'th' ? 'ชื่อบัญชีหรือลิงก์' : 'Account name or link'}" value="${esc(c.social_url || '')}">
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;margin-top:8px"><input type="checkbox" id="pSocialOk" style="width:18px;height:18px;flex:none;margin-top:2px" ${socialOkFor(c.social_url) ? 'checked' : ''}><span>${lang === 'th' ? 'ให้ LLOOP ทักส่วนตัวเรื่องการเช่าและยอดค้างได้ เราไม่โพสต์และไม่บอกคนอื่น' : 'LLOOP may message me privately about rentals and unpaid amounts. Never posted or shared.'}</span></label>
@@ -2795,6 +2808,7 @@ function openProfile(onboard) {
       ${onboard ? '' : `<div class="field"><label>${t('pNotes')}</label><input id="pNotes" value="${c.notes ||''}"></div>
         </div>
       </details>
+      <div id="pRefundBox"></div>
       `}
       <div class="subhint pmsg" id="pSaveMsg" role="status" style="text-align:center"></div>
       <button class="savebtn" id="pSaveBtn" onclick="saveProfile()">${onboard ? (lang==='th'?'บันทึก & ไปต่อ':'Save & continue') : t('pSave')}</button>
@@ -2802,6 +2816,7 @@ function openProfile(onboard) {
   $('#pOverlay').classList.add('open');
   document.body.style.overflow ='hidden';
   setTimeout(() => animateCounts($('#pSheet')), 80);  // ตัวเลขนับขึ้นในการ์ดอิมแพกต์
+  if (!onboard) { profileExtras(); loadExtras(true).then(profileExtras); }   // บัญชีรับเงินคืน และรายการที่อยู่ (เมื่อระบบเปิดแล้ว)
   loadPcBookZone();    // จ่ายแล้ว → ให้เลือกสไตลิสต์/จองเวลา หรือโชว์นัด (async inject)
 }
 // ยอดเครดิตชวนเพื่อน และเครดิตรีวิวพร้อมรูป มาจากระบบ (ค่าเริ่มต้น 50 และ 15 เมื่อยังโหลดไม่ได้)
@@ -3623,7 +3638,9 @@ async function openOrders() {
   }
   loadMyBill().then(b => { const el = $('#ordersBill'); if (b && el) el.innerHTML = `<button class="billbar" onclick="openBill()"><span>${lang === 'th' ? 'ยอดรอโอน' : 'Amount due'} ฿${Number(b.due).toLocaleString('en-US')}</span><u>${lang === 'th' ? 'ดูและโอน' : 'Pay'}</u></button>`; });
   let rentals = [];
+  const xp = Promise.all([loadExtras(true), loadShips()]);   // บัญชีรับเงินคืน (บรรทัดโอนคืนมัดจำ) และที่อยู่ของแต่ละการจอง
   try { rentals = await window.API.myRentals(CUSTOMER) || []; } catch (e) { console.warn(e); }
+  try { await xp; } catch (e) { /**/ }
   renderOrders(rentals);
   if (window.Flow && Flow.syncReturns) Flow.syncReturns();   // สถานะแจ้งส่งคืนจากระบบ (ไม่ใช่แค่ที่จำไว้ในเครื่อง)
 }
@@ -3814,9 +3831,10 @@ function orderCard(r, spareList) {
     <div class="orow"><span>${lang ==='th'?'กำหนดคืน':'Due back'}</span>${r.due_at? fmtDate(r.due_at):'…'}</div>
     ${occLine}
     ${priceLine}
+    ${isSpare ? '' : orderShipRow(r)}
     ${ship}${(!isSpare && window.Flow) ? Flow.returnRow(r) : ''}
     ${sparesBox}
-    ${actions}
+    ${actions}${!isSpare && refundPending(r) ? refundLine() : ''}
   </div>`;
 }
 function toggleSpares(id) {
@@ -3850,7 +3868,7 @@ async function orderCancel(rentalId) {
   const TH = lang === 'th', baht = n => '฿' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const r = _myRentals.find(x => x.rental_id === rentalId) || {};
   let qc = null, qm = null;
-  try { [qc, qm] = await Promise.all([window.API.quoteCancellation(rentalId, true), window.API.quoteCancellation(rentalId, false)]); } catch (e) { console.warn(e); }
+  try { [qc, qm] = await Promise.all([window.API.quoteCancellation(rentalId, true), window.API.quoteCancellation(rentalId, false), loadExtras(true)]); } catch (e) { console.warn(e); }
   if (!qc || qc.error) return orderCancelOld(rentalId);   // ถามกติกาไม่ได้ → ใช้หน้ายืนยันแบบเดิม
   _cancel = { rentalId, code: r.code || '', name: r.name || '' };
   const unpaid = r.status === 'hold' || r.status === 'expired';
@@ -3863,7 +3881,9 @@ async function orderCancel(rentalId) {
     : early && cash > 0 ? (TH ? 'เลือกวิธีรับค่าเช่าคืนค่ะ' : 'Choose how to get your rental fee back')
     : credit > 0 ? (TH ? `ค่าเช่าคืนเป็นเครดิต ${baht(credit)}${pc(pct)}` : `Your rental fee comes back as ${baht(credit)}${pc(pct)} credit`)
     : (TH ? 'ยืนยันยกเลิกการเช่านี้ได้เลยค่ะ' : 'You can cancel this rental now');
-  const depLine = !unpaid && dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้าบัญชี` : `Your ${baht(dep)} deposit is transferred back`) + infoI('ส่งเลขบัญชีในแชต LINE หลังยกเลิก แล้วเราโอนคืนให้ค่ะ', 'Send a bank account in the LINE chat after cancelling and we transfer it back') : '';
+  const acct = refundText();   // มีบัญชีรับเงินคืนแล้ว บอกปลายทางเลย ไม่ต้องส่งเลขในแชต
+  const depLine = !unpaid && dep > 0 && acct ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้า ${esc(acct)}` : `Your ${baht(dep)} deposit goes back to ${esc(acct)}`)
+    : !unpaid && dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้าบัญชี` : `Your ${baht(dep)} deposit is transferred back`) + infoI('ส่งเลขบัญชีในแชต LINE หลังยกเลิก แล้วเราโอนคืนให้ค่ะ', 'Send a bank account in the LINE chat after cancelling and we transfer it back') : '';
   const twoWay = !unpaid && early && cash > 0 && credit > 0;
   closeOrders(); closePayConfirm();
   const ov = document.createElement('div');
@@ -3878,7 +3898,7 @@ async function orderCancel(rentalId) {
       ${twoWay ? `<button class="ps-go" onclick="confirmCancel(true)">${TH ? `ยกเลิก รับเครดิต ${baht(credit)}${pc(pct)}` : `Cancel, get ${baht(credit)}${pc(pct)} credit`}</button>
         <div class="ps-sub">${TH ? 'เครดิตเข้ากระเป๋าทันที' : 'Credit lands in your wallet right away'}</div>
         <button class="ps-go ps-go2" onclick="confirmCancel(false)">${TH ? `ยกเลิก รับเงินโอนคืน ${baht(cash)}${pc(cashPct)}` : `Cancel, get ${baht(cash)}${pc(cashPct)} by transfer`}</button>
-        <div class="ps-sub">${TH ? 'โอนคืนหลังส่งเลขบัญชีในแชต LINE' : 'Transferred once you send a bank account in the LINE chat'}</div>`
+        <div class="ps-sub">${acct ? (TH ? `โอนคืนเข้า ${esc(acct)}` : `Refund goes to ${esc(acct)}`) : TH ? 'โอนคืนหลังส่งเลขบัญชีในแชต LINE' : 'Transferred once you send a bank account in the LINE chat'}</div>`
       : `<button class="ps-go" onclick="confirmCancel(true)">${TH ? 'ยืนยันยกเลิก' : 'Confirm cancellation'}</button>`}
       <div class="ps-sub" id="cancelMsg"></div>
       <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ไม่ยกเลิก กลับไปออเดอร์ของฉัน' : 'Keep my booking'}</button>
@@ -3906,14 +3926,20 @@ async function confirmCancel(asCredit) {
     CUSTOMER.credit_balance = (Number(CUSTOMER.credit_balance) || 0) + refund;
     if ($('#credit')) $('#credit').textContent = '฿' + Math.round(CUSTOMER.credit_balance);
   }
-  const lines = [
+  const acct = refundText();
+  const lines = acct ? [
+    isCredit && refund > 0 ? (TH ? `เครดิต ${baht(refund)} เข้ากระเป๋าแล้วค่ะ` : `${baht(refund)} credit is in your wallet`) : '',
+    !isCredit && refund > 0 ? (TH ? `ค่าเช่า ${baht(refund)} โอนคืนเข้า ${esc(acct)}` : `${baht(refund)} rental fee goes back to ${esc(acct)}`) : '',
+    dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้า ${esc(acct)}` : `${baht(dep)} deposit goes back to ${esc(acct)}`) : '',
+  ].filter(Boolean) : [
     isCredit && refund > 0 ? (TH ? `เครดิต ${baht(refund)} เข้ากระเป๋าแล้วค่ะ` : `${baht(refund)} credit is in your wallet`) : '',
     !isCredit && refund > 0 ? (TH ? `ค่าเช่า ${baht(refund)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(refund)} rental fee is transferred once we have your bank account`) : '',
     dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(dep)} deposit is transferred once we have your bank account`) : '',
   ].filter(Boolean);
   const chat = window.API.lineChat(TH ? `ขอส่งเลขบัญชีรับเงินคืน ${_cancel.code || _cancel.name}`.trim() : `Bank account for my refund ${_cancel.code || _cancel.name}`.trim());
   if (body) body.innerHTML = `<div class="ps-done"><b>${TH ? 'ยกเลิกให้แล้วค่ะ' : 'Your rental is cancelled'}</b>${lines.map(x => `<span>${x}</span>`).join('')}</div>
-    ${needBank ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${TH ? 'ส่งเลขบัญชีในแชต LINE ของ LLOOP' : 'Send your bank account in the LLOOP LINE chat'}</a>` : ''}
+    ${needBank && _refund && !acct ? `<button class="ps-go" onclick="openRefundForm()">${TH ? 'กรอกบัญชีรับเงินคืน' : 'Add a refund account'}</button>` : ''}
+    ${needBank && !acct ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${TH ? 'ส่งเลขบัญชีในแชต LINE ของ LLOOP' : 'Send your bank account in the LLOOP LINE chat'}</a>` : ''}
     <div class="ps-done" style="margin-top:6px"><button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button></div>`;
   _cancel = null;
 }
@@ -4352,7 +4378,7 @@ function composeAddress() {
     .filter(Boolean).join(' ');
   return loc ? [detail, loc].filter(Boolean).join('\n') : detail;
 }
-function closeProfile() { $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
+function closeProfile() { refundPadClear(); $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
 // ติ๊กยินยอมไว้แล้วกับบัญชีเดิม → ไม่ต้องติ๊กซ้ำในเครื่องนี้
 function socialOkFor(v) { try { return !!v && localStorage.getItem('lloop_social_ok') === v; } catch (e) { return false; } }
 // ข้อความใต้ช่องที่ยังขาด: เปิดหมวดที่พับอยู่ เลื่อนให้เห็น แล้วบอกตรงช่องนั้น (toast อย่างเดียวหายเร็วและมองไม่เห็นช่อง)
@@ -4381,7 +4407,7 @@ async function saveProfile() {
   CUSTOMER.my_color_season = pSeason;
   if ($('#pNotes')) CUSTOMER.notes = $('#pNotes').value;
   CUSTOMER.phone = $('#pPhone') ? $('#pPhone').value : CUSTOMER.phone;
-  CUSTOMER.address = composeAddress();
+  CUSTOMER.address = $('#pAddrList') ? CUSTOMER.address : composeAddress();   // มีรายการที่อยู่แล้ว ที่อยู่แก้ในรายการ
   CUSTOMER.weight_kg = $('#pWeight') ? (+$('#pWeight').value || null) : CUSTOMER.weight_kg;
   CUSTOMER.size = $('#pSize') ? ($('#pSize').value || null) : CUSTOMER.size;
   CUSTOMER.birthday = $('#pBirthday') ? ($('#pBirthday').value || null) : CUSTOMER.birthday;
@@ -4423,7 +4449,7 @@ async function saveProfileChecked() {
   next.my_color_season = pSeason;
   if ($('#pNotes')) next.notes = $('#pNotes').value;
   if ($('#pPhone')) next.phone = $('#pPhone').value;
-  next.address = composeAddress();
+  next.address = $('#pAddrList') ? CUSTOMER.address : composeAddress();   // มีรายการที่อยู่แล้ว ที่อยู่แก้ในรายการ
   if ($('#pWeight')) next.weight_kg = +$('#pWeight').value || null;
   if ($('#pSize')) next.size = $('#pSize').value || null;
   if ($('#pBirthday')) next.birthday = $('#pBirthday').value || null;
@@ -4829,6 +4855,7 @@ async function boot() {
   if (creditEl) creditEl.hidden =!loggedIn;
   const bellBtn = $('#bellBtn'); if (bellBtn) bellBtn.hidden = !loggedIn;
   if (loggedIn) refreshUnread();
+  if (loggedIn) loadExtras();   // บัญชีรับเงินคืน และที่อยู่หลายที่ (ระบบยังไม่เปิด = ไม่มีอะไรขึ้น)
   if (loggedIn && window.Flow && Flow.loadInfo) Flow.loadInfo().catch(() => {});   // เวลากันชุด เครดิตรีวิว เครดิตชวนเพื่อน จากระบบ
   $('#credit').textContent ='฿'+ (CUSTOMER.credit_balance || 0);
   try { CUSTOMER._impact = await window.API.myImpact?.(CUSTOMER); } catch (e) { /**/ }
@@ -4908,6 +4935,457 @@ async function startVenueFromLink(pid, name) {
   if (typeof askVenue === 'function') askVenue();
 }
 
+// ===== บัญชีรับเงินคืน + ที่อยู่จัดส่งหลายที่ (ธ.ค. 69) =====
+// ถามระบบ 2 เรื่อง: customer_refund_account และ customer_address_list
+// ระบบยังไม่เปิด (on:false) หรือเรียกไม่ได้ → _refund / _addr เป็น null ของใหม่ไม่ขึ้นเลย หน้าเว็บทำงานแบบเดิมทุกจุด
+const REFUND_BANKS = [['kbank','กสิกรไทย','Kasikorn'],['scb','ไทยพาณิชย์','SCB'],['bbl','กรุงเทพ','Bangkok Bank'],['ktb','กรุงไทย','Krungthai'],['bay','กรุงศรี','Krungsri'],['ttb','ทีทีบี','ttb'],['gsb','ออมสิน','GSB'],['baac','ธ.ก.ส.','BAAC'],['uob','ยูโอบี','UOB'],['cimb','ซีไอเอ็มบี','CIMB'],['kkp','เกียรตินาคินภัทร','KKP'],['tisco','ทิสโก้','TISCO'],['lhb','แลนด์ แอนด์ เฮ้าส์','LH Bank'],['ghb','อาคารสงเคราะห์','GH Bank'],['other','อื่น ๆ','Other']];
+let _refund = null;      // { has, method, bank, last4, account_name } · null = ไม่แสดง
+let _addr = null;        // { max, items:[{id,label,address,is_default}] } · null = ไม่แสดง
+let _shipPick = null;    // id ที่อยู่ที่ลูกค้าเลือกสำหรับการจองครั้งนี้ · null = ที่อยู่หลัก
+let _xtraP = null, _xtraBusy = false;
+// ค่าส่งพื้นที่ห่างไกล: ถามระบบตามที่อยู่ที่จะใช้ส่ง จำคำตอบต่อที่อยู่ · ถามไม่ได้หรือปิดอยู่ = ไม่มีอะไรเปลี่ยน
+const _remoteMemo = {};
+async function shipRemote() {
+  const it = shipItem(), key = ((it && it.id) || 'main') + '|' + shipAddress();
+  if (!(key in _remoteMemo)) {
+    const d = await xRpc('customer_ship_remote', it && it.id ? { p_address_id: it.id } : {});
+    if (!d) return null;   // ยังถามไม่ได้ ครั้งหน้าถามใหม่
+    _remoteMemo[key] = d.on === true ? { on: true, remote: d.remote === true, fee: Math.round(Number(d.fee) || 0), id: (it && it.id) || null } : { on: false };
+  }
+  return _remoteMemo[key];
+}
+// ถามราคาโดยบอกระบบว่าที่อยู่ที่เลือกอยู่ห่างไกลไหม · rm ติดกลับไปกับคำตอบ ไว้แยกบรรทัดค่าส่ง
+async function quoteShip(code, date, to) {
+  let rm = null;
+  try { rm = await shipRemote(); } catch (e) { /**/ }
+  const on = !!(rm && rm.on);
+  const q = await window.API.quote(code, CUSTOMER, date, to, undefined, on && rm.remote, on ? rm.id : null);
+  if (q && !q.error) q._rm = on && rm.remote ? rm.fee : 0;
+  return q;
+}
+// ยอดค่าส่งที่ระบบคิดมา แยกเป็น ค่าส่งปกติ กับ ส่วนพื้นที่ห่างไกล (แยกเฉพาะเมื่อยอดของระบบรวมส่วนนี้จริง)
+function shipSplit(shipping, rmFee) {
+  const sh = Math.round(Number(shipping) || 0), extra = rmFee > 0 && sh >= rmFee ? rmFee : 0;
+  return { base: sh - extra, extra };
+}
+function remoteRow(extra) {
+  if (!(extra > 0)) return '';
+  return `<div class="qrow"><span>${lang === 'th' ? 'ค่าส่งพื้นที่ห่างไกล' : 'Remote area delivery'}${infoI('ขนส่งคิดเพิ่มสำหรับพื้นที่นี้ค่ะ', 'The courier adds this for your area')}</span><b>฿${extra.toLocaleString('en-US')}</b></div>`;
+}
+async function xRpc(fn, args) {
+  if ((window.CONFIG && CONFIG.USE_MOCK) || !window.meRpc || !_isLoggedIn()) return null;
+  try { const o = await window.meRpc(fn, args || {}); return o && !o.error && o.data && typeof o.data === 'object' ? o.data : null; }
+  catch (e) { return null; }
+}
+function setRefund(d) { _refund = d && d.on === true ? d : null; }
+function setAddr(d) {
+  _addr = d && d.on === true && Array.isArray(d.items)
+    ? { max: Number(d.max) || 5, items: d.items.filter(a => a && String(a.address || '').trim()) } : null;
+  if (_shipPick && !(_addr && _addr.items.some(a => a.id === _shipPick))) _shipPick = null;
+}
+// retry = ลองถามใหม่เมื่อรอบก่อนยังไม่ได้คำตอบ (เปิดโปรไฟล์หรือออเดอร์)
+function loadExtras(retry) {
+  if (!_isLoggedIn()) return Promise.resolve();
+  if (_xtraP && (_xtraBusy || !retry || (_refund && _addr))) return _xtraP;
+  _xtraBusy = true;
+  _xtraP = Promise.all([xRpc('customer_refund_account'), xRpc('customer_address_list')]).then(([r, a]) => {
+    _xtraBusy = false;
+    if (r || !_refund) setRefund(r);
+    if (a || !_addr) setAddr(a);
+    drawShipPick();
+  }).catch(() => { _xtraBusy = false; });
+  return _xtraP;
+}
+
+// ---------- บัญชีรับเงินคืน ----------
+// "กสิกรไทย •••• 1234" · ไม่เคยมีเลขเต็มในหน้าเว็บ
+function refundText() {
+  if (!_refund || !_refund.has) return '';
+  const th = lang === 'th', b = REFUND_BANKS.find(x => x[0] === _refund.bank);
+  const nm = _refund.method === 'promptpay' ? (th ? 'พร้อมเพย์' : 'PromptPay')
+    : b && b[0] !== 'other' ? (th ? b[1] : b[2]) : (th ? 'บัญชีธนาคาร' : 'Bank account');
+  return `${nm} •••• ${String(_refund.last4 || '').replace(/\D/g, '').slice(-4)}`;
+}
+// บรรทัดสั้นในจุดที่มีเงินรอโอนคืน: มีบัญชีแล้วบอกปลายทาง ยังไม่มีให้ปุ่มกรอก · ระบบปิดอยู่ = ว่าง
+function refundLine(cls) {
+  if (!_refund) return '';
+  const th = lang === 'th';
+  return _refund.has ? `<div class="${cls || 'ohint'}">${th ? 'โอนคืนเข้า' : 'Refund goes to'} ${esc(refundText())}</div>`
+    : `<div class="oactions"><button type="button" class="obtn ghost" onclick="openRefundForm()">${th ? 'กรอกบัญชีรับเงินคืน' : 'Add a refund account'}</button></div>`;
+}
+// การ์ดออเดอร์: ขึ้นเมื่อระบบบอกว่ามัดจำของรายการนี้ยังรอโอนคืน
+function refundPending(r) {
+  if (!_refund || !r || !(Number(r.deposit) > 0)) return false;
+  if (r.deposit_refund_pending === true) return true;
+  if (Array.isArray(_refund.waiting) && _refund.waiting.includes(r.rental_id || r.id)) return true;   // รายการที่ระบบบอกว่ามัดจำยังรอโอนคืน
+  return r.status === 'returned' && Object.prototype.hasOwnProperty.call(r, 'deposit_refunded_at') && !r.deposit_refunded_at;
+}
+function drawRefundBox(form) {
+  const box = $('#pRefundBox'); if (!box) return;
+  refundPadClear();
+  if (!_refund) { box.innerHTML = ''; return; }
+  const th = lang === 'th', has = !!_refund.has, pp = has && _refund.method === 'promptpay';
+  const head = `<div class="psec" id="pRefundSec">${th ? 'บัญชีรับเงินคืน' : 'Refund account'}${infoI('ใส่ไว้ก่อนได้ค่ะ ใช้โอนเงินคืน เช่น มัดจำ', 'Optional. We use it to transfer refunds such as your deposit')}</div>`;
+  if (!form) {
+    box.innerHTML = head + (has
+      ? `<div class="addrrow"><div class="addrtx" id="pRefundNow">${esc(refundText())}</div>
+          <div class="addract"><button type="button" onclick="drawRefundBox(true)">${th ? 'แก้ไข' : 'Edit'}</button><button type="button" onclick="refundDelete()">${th ? 'ลบ' : 'Delete'}</button></div></div>`
+      : `<button type="button" class="addradd" id="pRefundAdd" onclick="drawRefundBox(true)">${th ? 'กรอกบัญชีรับเงินคืน' : 'Add a refund account'}</button>`)
+      + `<div class="subhint pmsg" id="pRefundMsg" role="status"></div>`;
+    return;
+  }
+  // กรอกให้ง่ายที่สุด: แตะเลือกธนาคาร พิมพ์เลข กดบันทึก · ไม่มีช่องชื่อบัญชี ไม่มีช่องติ๊ก
+  const top = REFUND_TOP.map(k => REFUND_BANKS.find(b => b[0] === k)), rest = REFUND_BANKS.filter(b => !REFUND_TOP.includes(b[0]));
+  const cur = has && !pp ? _refund.bank : '', curRest = !!cur && !REFUND_TOP.includes(cur);
+  _rVals = { bank: '', promptpay: '' };
+  box.innerHTML = head + `<div class="addrrow" id="pRefundForm">
+      <div class="durchips" id="rMethod" style="margin-bottom:14px">
+        <button type="button" data-k="bank" onclick="refundMethod('bank',true)">${th ? 'บัญชีธนาคาร' : 'Bank account'}</button>
+        <button type="button" data-k="promptpay" onclick="refundMethod('promptpay',true)">${th ? 'พร้อมเพย์' : 'PromptPay'}</button>
+      </div>
+      <div class="field" id="rBankF"><label>${th ? 'ธนาคาร' : 'Bank'}</label>
+        <div class="durchips bankgrid" id="rBanks">
+          ${top.map(b => `<button type="button" data-k="${b[0]}" class="${cur === b[0] ? 'on' : ''}" onclick="refundBank(this)">${th ? b[1] : b[2]}</button>`).join('')}
+          <button type="button" data-k="" class="${curRest ? 'on' : ''}" onclick="refundBank(this)">${th ? 'อื่น ๆ' : 'Other'}</button>
+        </div>
+        <select id="rBank" style="margin-top:8px" ${curRest ? '' : 'hidden'} onchange="refundFocusNo()"><option value="">${th ? 'เลือกธนาคาร' : 'Choose a bank'}</option>${rest.map(b => `<option value="${b[0]}" ${cur === b[0] ? 'selected' : ''}>${th ? b[1] : b[2]}</option>`).join('')}</select>
+        <div class="subhint pmsg" id="rBankMsg" role="status"></div>
+      </div>
+      <div class="field"><label for="rNo" id="rNoL"></label><input id="rNo" inputmode="numeric" autocomplete="off" oninput="refundNoInput(this)">
+        <div class="subhint pmsg" id="pRefundMsg" role="status"></div>
+      </div>
+      <div class="addract" style="margin-top:0"><button type="button" class="on" id="rSave" onclick="refundSave()">${th ? 'บันทึกบัญชี' : 'Save account'}</button><button type="button" onclick="drawRefundBox(false)">${th ? 'ยกเลิก' : 'Cancel'}</button></div>
+      <div class="subhint" data-irow style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:12px;color:#6B6A65;line-height:1.6;text-align:center"><span style="text-wrap:balance">${th ? 'กดบันทึก คือยินยอมให้ LLOOP เก็บเลขนี้ไว้โอนเงินคืน' : 'Saving means you agree that LLOOP keeps this number to transfer refunds'}</span>${infoI('ใช้โอนเงินคืนเท่านั้น เช่น มัดจำ\nเจ้าของร้านเท่านั้นที่เห็นเลขเต็ม\nลบได้ทุกเมื่อค่ะ', 'Used only for refunds such as your deposit\nOnly the shop owner sees the full number\nYou can delete it any time')}</div>
+    </div>`;
+  refundMethod(pp ? 'promptpay' : 'bank');
+}
+const REFUND_TOP = ['kbank', 'scb', 'bbl', 'ktb', 'bay', 'gsb'];   // ธนาคารที่แตะเลือกได้เลย ที่เหลืออยู่หลังชิป "อื่น ๆ"
+let _rVals = { bank: '', promptpay: '' };   // เลขที่พิมพ์ค้างไว้ของแต่ละแบบ สลับไปมาไม่หาย
+function refundCurMethod() { const b = $('#rMethod button.on'); return b ? b.dataset.k : ''; }
+function refundFocusNo() { const n = $('#rNo'); if (n) { try { n.focus({ preventScroll: true }); } catch (e) { /**/ } } }
+function refundNoInput(el) { el.value = el.value.replace(/\D/g, '').slice(0, refundCurMethod() === 'promptpay' ? 13 : 15); refundMsgClear(); }   // วางเลขที่มีเว้นวรรคหรือขีดได้ เหลือแต่ตัวเลข
+function refundMsgClear() { ['pRefundMsg', 'rBankMsg'].forEach(id => { const m = $('#' + id); if (m) { m.textContent = ''; m.classList.remove('warn'); } }); }
+function refundMethod(k, tapped) {
+  const th = lang === 'th', pp = k === 'promptpay', n = $('#rNo'), was = refundCurMethod();
+  if (n && was) _rVals[was] = n.value;
+  document.querySelectorAll('#rMethod button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const f = $('#rBankF'); if (f) f.hidden = pp;
+  const l = $('#rNoL'); if (l) l.textContent = pp ? (th ? 'เบอร์มือถือ หรือเลขบัตรประชาชน' : 'Mobile number or national ID') : (th ? 'เลขบัญชี' : 'Account number');
+  // พร้อมเพย์: ใส่เบอร์ในโปรไฟล์ให้ก่อน กดบันทึกได้เลย (แก้ได้)
+  const phone = String((CUSTOMER && CUSTOMER.phone) || '').replace(/\D/g, '');
+  if (pp && !_rVals.promptpay && /^0\d{9}$/.test(phone)) _rVals.promptpay = phone;
+  if (n) n.value = _rVals[k] || '';
+  refundMsgClear();
+  if (tapped) refundFocusNo();
+}
+function refundBank(btn) {
+  document.querySelectorAll('#rBanks button').forEach(b => b.classList.toggle('on', b === btn));
+  const sel = $('#rBank'); if (sel) { sel.hidden = !!btn.dataset.k; if (btn.dataset.k) sel.value = ''; }
+  refundMsgClear();
+  if (btn.dataset.k) refundFocusNo();   // เลือก "อื่น ๆ" → เลือกธนาคารจากรายการก่อน แล้วค่อยไปช่องเลข
+}
+let _refundBusy = false;
+async function refundSave() {
+  if (_refundBusy || !_refund) return;
+  const th = lang === 'th', btn = $('#rSave');
+  const warn = (tx, el, id) => { const m = $('#' + (id || 'pRefundMsg')); if (m) { m.textContent = tx; m.classList.add('warn'); } if (el) { try { el.focus({ preventScroll: true }); } catch (e) { /**/ } } };
+  const method = refundCurMethod() || 'bank', chip = $('#rBanks button.on');
+  const bank = method === 'bank' ? ((chip && chip.dataset.k) || (chip ? $('#rBank').value : '')) : null;
+  const no = ($('#rNo').value || '').replace(/\D/g, '');
+  const tBank = th ? 'เลือกธนาคารก่อนนะคะ' : 'Please choose a bank';
+  const tNo = method === 'bank' ? (th ? 'เลขบัญชี 10 ถึง 15 หลักค่ะ' : 'Account numbers have 10 to 15 digits') : (th ? 'ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลักค่ะ' : 'Enter a 10 digit mobile number or a 13 digit ID');
+  refundMsgClear();
+  if (method === 'bank' && !bank) return warn(tBank, chip && !chip.dataset.k ? $('#rBank') : null, 'rBankMsg');
+  if (method === 'bank' ? !/^\d{10,15}$/.test(no) : !/^(0\d{9}|\d{13})$/.test(no)) return warn(tNo, $('#rNo'));
+  const label = btn ? btn.textContent : '';
+  _refundBusy = true; if (btn) { btn.disabled = true; btn.textContent = th ? 'กำลังบันทึก' : 'Saving'; }
+  const res = await xRpc('customer_refund_account_save', { p: { method, bank, account_no: no, consent: true } });   // กดบันทึก = ยินยอม (บอกไว้ใต้ปุ่ม)
+  _refundBusy = false; if (btn) { btn.disabled = false; btn.textContent = label; }
+  if (!res || res.ok !== true) {
+    const e = res && res.error;
+    return e === 'bad_bank' ? warn(tBank, null, 'rBankMsg') : warn(e === 'bad_number' ? tNo : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'), e === 'bad_number' ? $('#rNo') : null);
+  }
+  _refund = Object.assign({}, _refund, { on: true, has: true, method, bank, last4: String(res.last4 || no.slice(-4)), account_name: null });
+  drawRefundBox(false);
+  toast(th ? 'บันทึกบัญชีแล้วค่ะ' : 'Account saved');
+}
+async function refundDelete() {
+  if (_refundBusy || !_refund || !_refund.has) return;
+  const th = lang === 'th';
+  if (!confirm(th ? 'ลบบัญชีรับเงินคืนนี้ใช่ไหมคะ' : 'Delete this refund account?')) return;
+  _refundBusy = true;
+  const res = await xRpc('customer_refund_account_delete', {});
+  _refundBusy = false;
+  if (!res || res.ok !== true) { const m = $('#pRefundMsg'); if (m) { m.textContent = th ? 'ยังลบไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not go through. Please try again'; m.classList.add('warn'); } return; }
+  _refund = Object.assign({}, _refund, { has: false, method: null, bank: null, last4: null, account_name: null });
+  drawRefundBox(false);
+  toast(th ? 'ลบบัญชีแล้วค่ะ' : 'Account deleted');
+}
+// เปิดโปรไฟล์ตรงหมวดบัญชีรับเงินคืน พร้อมฟอร์ม (ลิงก์ ?go=refund และปุ่มในออเดอร์) · ระบบปิดอยู่ = เปิดโปรไฟล์ตามปกติ
+// ที่ว่างท้ายหน้าที่เติมไว้ตอนเปิดฟอร์มจากลิงก์ เอาออกเมื่อฟอร์มปิด บันทึก ลบ หรือปิดโปรไฟล์
+let _refundPad = null;
+function refundPadClear() { if (_refundPad) { _refundPad.style.paddingBottom = ''; _refundPad = null; } }
+async function openRefundForm() {
+  if (!requireCustomer('profile')) return;
+  closeOrders(); closePayConfirm();
+  openProfile();
+  try { await loadExtras(true); } catch (e) { /**/ }
+  if (!_refund || !$('#pRefundBox')) return;
+  drawRefundBox(true);
+  // ตัวเลือกแรกของฟอร์มอยู่บนสุดของจอ (เนื้อหาข้างล่างสั้นไป เติมที่ว่างท้ายหน้าให้เลื่อนถึง)
+  const el = $('#rMethod'), cont = el && el.closest('.sheet'), pf = el && el.closest('.pform');
+  if (!el || !cont) return;
+  const top = el.getBoundingClientRect().top - cont.getBoundingClientRect().top + cont.scrollTop - 12;
+  const short = top - (cont.scrollHeight - cont.clientHeight);
+  if (short > 0 && pf) {
+    pf.style.paddingBottom = (parseFloat(getComputedStyle(pf).paddingBottom) + short) + 'px';
+    _refundPad = pf;
+    // ลูกค้าเลื่อนกลับขึ้นไปจนที่ว่างพ้นจอ → เอาที่ว่างออก (หน้าไม่ขยับ)
+    const back = () => { if (_refundPad !== pf) { cont.removeEventListener('scroll', back); return; } if (cont.scrollTop + cont.clientHeight <= cont.scrollHeight - short) { cont.removeEventListener('scroll', back); refundPadClear(); } };
+    cont.addEventListener('scroll', back, { passive: true });
+  }
+  cont.scrollTo({ top });
+}
+
+// ---------- ที่อยู่จัดส่งหลายที่ ----------
+const ADDR_TAGS = [['บ้าน', 'Home'], ['ที่ทำงาน', 'Work']];
+function addrLabel(l) {
+  const s = String(l || '').trim() || 'บ้าน';
+  if (lang === 'th') return s;
+  const k = ADDR_TAGS.find(x => x[0] === s); return k ? k[1] : s === 'อื่น ๆ' ? 'Other' : s;
+}
+function addrMain() { return (_addr && (_addr.items.find(a => a.is_default) || _addr.items[0])) || null; }
+// ที่อยู่ของการจองครั้งนี้ · มีตัวเลือกเมื่อมีตั้งแต่ 2 ที่อยู่ ไม่งั้นใช้ที่อยู่ในโปรไฟล์ตามเดิม
+function shipItem() { return _addr && _addr.items.length > 1 ? (_addr.items.find(a => a.id && a.id === _shipPick) || addrMain()) : null; }
+function shipAddress() { const it = shipItem(); return (it && it.address) || (CUSTOMER && CUSTOMER.address) || ''; }
+function shipTag() { const it = shipItem(); return it ? addrLabel(it.label) : ''; }
+// หลังบันทึกหรือลบ: ที่อยู่หลักในรายการ = ที่อยู่ในโปรไฟล์ ที่ทุกหน้าใช้อยู่
+function addrApply(d) {
+  if (d && d.on === true && Array.isArray(d.items)) setAddr(d);
+  const m = addrMain(); if (m && m.address) CUSTOMER.address = m.address;
+  drawAddrList(); drawShipPick(); shipChanged();
+}
+function drawAddrList() {
+  const box = $('#pAddrBox'); if (!box || !_addr) return;
+  const th = lang === 'th', items = _addr.items, n = items.length;
+  box.innerHTML = `<div class="field" id="pAddrList"><label>${th ? 'ที่อยู่จัดส่ง' : 'Delivery address'}</label>
+    ${items.map((a, i) => `<div class="addrrow">
+      <div class="addrhd"><span class="addrtag">${esc(addrLabel(a.label))}</span>${a.is_default ? `<span class="addrmain">${th ? 'ที่อยู่หลัก' : 'Main address'}</span>` : ''}</div>
+      <div class="addrtx">${esc(a.address)}</div>
+      <div class="addract"><button type="button" onclick="openAddrSheet(${i})">${th ? 'แก้ไข' : 'Edit'}</button>${a.id && !a.is_default ? `<button type="button" onclick="addrSetMain(${i})">${th ? 'ตั้งเป็นหลัก' : 'Set as main'}</button>` : ''}${a.id && n > 1 ? `<button type="button" onclick="addrDelete(${i})">${th ? 'ลบ' : 'Delete'}</button>` : ''}</div>
+    </div>`).join('')}
+    ${n < _addr.max ? `<button type="button" class="addradd" id="pAddrAdd" onclick="openAddrSheet(-1)">${th ? 'เพิ่มที่อยู่' : 'Add an address'}</button>` : ''}
+    <div class="subhint pmsg" id="pAddrMsg" role="status"></div></div>`;
+}
+// โปรไฟล์ (ไม่ใช่ฟอร์มสั้นครั้งแรก): ช่องที่อยู่ช่องเดียวกลายเป็นรายการ เมื่อระบบเปิดแล้ว และลูกค้ายังไม่ได้พิมพ์แก้ในช่องเดิม
+function profileExtras() {
+  if (!$('#pRefundForm')) drawRefundBox(false);   // ฟอร์มที่เปิดค้างอยู่ไม่วาดทับ
+  const box = $('#pAddrBox'), ta = $('#pAddrDetail');
+  if (!box || !_addr || $('#pAddrList')) return;
+  if (ta && box.contains(ta) && ta.value !== (CUSTOMER.address || '')) return;
+  drawAddrList();
+}
+let _addrEdit = null, _addrBusy = false;
+function closeAddrSheet() { const o = document.getElementById('addrOverlay'); if (o) o.remove(); _addrEdit = null; }
+function openAddrSheet(i) {
+  if (!_addr) return;
+  const th = lang === 'th', a = i >= 0 ? _addr.items[i] : null;
+  if (i >= 0 && !a) return;
+  if (!a && _addr.items.length >= _addr.max) return;
+  closeAddrSheet();
+  const used = _addr.items.map(x => String(x.label || '').trim());
+  const lab = a ? (String(a.label || '').trim() || 'บ้าน') : (ADDR_TAGS.map(x => x[0]).find(x => !used.includes(x)) || '');
+  const kind = ADDR_TAGS.some(x => x[0] === lab) ? lab : 'other';
+  _addrEdit = { id: a ? a.id : null, legacy: !!(a && !a.id), main: !!(a && a.is_default) || !_addr.items.length };
+  const ov = document.createElement('div');
+  ov.id = 'addrOverlay'; ov.className = 'payov';
+  ov.onclick = (e) => { if (e.target === ov) closeAddrSheet(); };
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true" style="text-align:left">
+    <button class="psx" onclick="closeAddrSheet()" aria-label="${th ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok" style="text-align:center;margin-bottom:16px">${a ? (th ? 'แก้ไขที่อยู่' : 'Edit address') : (th ? 'เพิ่มที่อยู่' : 'Add an address')}</div>
+    <div class="field"><label>${th ? 'ชื่อที่อยู่' : 'Tag'}</label>
+      <div class="durchips" id="aTag">
+        ${ADDR_TAGS.map(x => `<button type="button" data-k="${x[0]}" class="${kind === x[0] ? 'on' : ''}" onclick="addrTag(this)">${th ? x[0] : x[1]}</button>`).join('')}
+        <button type="button" data-k="other" class="${kind === 'other' ? 'on' : ''}" onclick="addrTag(this)">${th ? 'อื่น ๆ' : 'Other'}</button>
+      </div>
+      <input id="aTagOther" maxlength="20" style="margin-top:8px" ${kind === 'other' ? '' : 'hidden'} placeholder="${th ? 'เช่น คอนโด' : 'e.g. Condo'}" value="${kind === 'other' && lab !== 'อื่น ๆ' ? esc(lab) : ''}">
+    </div>
+    <div class="field"><label>${th ? 'ที่อยู่จัดส่ง' : 'Delivery address'}</label>
+      <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${th ? 'บ้านเลขที่ / หมู่บ้านหรือคอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${a ? esc(a.address) : ''}</textarea>
+    </div>
+    <div class="frow">
+      <div class="field"><label>${th ? 'รหัสไปรษณีย์' : 'Postal code'}</label><input id="pZip" inputmode="numeric" autocomplete="postal-code" placeholder="${th ? 'เช่น 10310' : 'e.g. 10310'}" oninput="onZipInput()"></div>
+      <div class="field"><label>${th ? 'ตำบล/แขวง' : 'Subdistrict'}</label><select id="pTambon" onchange="onTambonPick()"><option value="">${th ? '  ใส่รหัสก่อน  ' : 'enter code first'}</option></select></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>${th ? 'อำเภอ/เขต' : 'District'}</label><input id="pAmphoe" readonly placeholder="${th ? 'เติมอัตโนมัติ' : 'auto'}"></div>
+      <div class="field"><label>${th ? 'จังหวัด' : 'Province'}</label><input id="pProvince" readonly placeholder="${th ? 'เติมอัตโนมัติ' : 'auto'}"></div>
+    </div>
+    ${_addrEdit.main ? '' : `<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;line-height:1.6;margin-bottom:6px"><input type="checkbox" id="aMain" style="width:18px;height:18px;flex:none">${th ? 'ตั้งเป็นที่อยู่หลัก' : 'Set as main'}</label>`}
+    <div class="subhint pmsg" id="aMsg" role="status"></div>
+    <button class="savebtn" id="aSave" onclick="saveAddr()">${th ? 'บันทึกที่อยู่' : 'Save address'}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  _zipEntries = [];
+}
+function addrTag(btn) {
+  document.querySelectorAll('#aTag button').forEach(b => b.classList.toggle('on', b === btn));
+  const o = $('#aTagOther'); if (o) { o.hidden = btn.dataset.k !== 'other'; if (!o.hidden) { try { o.focus({ preventScroll: true }); } catch (e) { /**/ } } }
+}
+function addrErrText(e) {
+  const th = lang === 'th';
+  return e === 'bad_address' ? (th ? 'กรอกที่อยู่ให้ครบก่อนนะคะ' : 'Please enter the full address')
+    : e === 'max' ? (th ? `เพิ่มได้สูงสุด ${(_addr && _addr.max) || 5} ที่อยู่ค่ะ` : `You can keep up to ${(_addr && _addr.max) || 5} addresses`)
+    : e === 'last' ? (th ? 'ที่อยู่นี้เป็นที่อยู่เดียว แก้ไขได้เลยค่ะ' : 'This is your only address. You can edit it')
+    : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again');
+}
+async function saveAddr() {
+  if (!_addrEdit || _addrBusy || !_addr) return;
+  const th = lang === 'th', m = $('#aMsg'), btn = $('#aSave');
+  const warn = (tx, el) => { if (m) { m.textContent = tx; m.classList.add('warn'); } if (el) { try { el.focus(); } catch (e) { /**/ } } };
+  if (m) { m.textContent = ''; m.classList.remove('warn'); }
+  const k = ($('#aTag button.on') || { dataset: {} }).dataset.k || 'other';
+  const label = (k === 'other' ? ($('#aTagOther').value || '').trim() || 'อื่น ๆ' : k).slice(0, 20);   // ไม่ได้ตั้งชื่อเอง = ป้าย "อื่น ๆ"
+  const address = composeAddress();
+  if (address.replace(/\s+/g, ' ').trim().length < 10) return warn(addrErrText('bad_address'), $('#pAddrDetail'));
+  const p = _addrEdit.legacy ? { legacy: true, label, address }
+    : { id: _addrEdit.id || null, label, address, is_default: _addrEdit.main || !!($('#aMain') && $('#aMain').checked) };
+  const txt = btn ? btn.textContent : '';
+  _addrBusy = true; if (btn) { btn.disabled = true; btn.textContent = th ? 'กำลังบันทึก' : 'Saving'; }
+  const res = await xRpc('customer_address_save', { p });
+  _addrBusy = false; if (btn) { btn.disabled = false; btn.textContent = txt; }
+  if (!res || res.ok !== true) return warn(addrErrText(res && res.error));
+  closeAddrSheet();
+  addrApply(res);
+  toast(th ? 'บันทึกที่อยู่แล้วค่ะ' : 'Address saved');
+}
+async function addrSetMain(i) {
+  const a = _addr && _addr.items[i]; if (!a || !a.id || _addrBusy) return;
+  _addrBusy = true;
+  const res = await xRpc('customer_address_save', { p: { id: a.id, label: a.label, address: a.address, is_default: true } });
+  _addrBusy = false;
+  if (!res || res.ok !== true) { const m = $('#pAddrMsg'); if (m) { m.textContent = addrErrText(res && res.error); m.classList.add('warn'); } return; }
+  addrApply(res);
+  toast(lang === 'th' ? 'ตั้งเป็นที่อยู่หลักแล้วค่ะ' : 'Main address updated');
+}
+async function addrDelete(i) {
+  const a = _addr && _addr.items[i]; if (!a || !a.id || _addrBusy) return;
+  const th = lang === 'th';
+  if (!confirm(th ? `ลบที่อยู่ ${addrLabel(a.label)} ใช่ไหมคะ` : `Delete the ${addrLabel(a.label)} address?`)) return;
+  _addrBusy = true;
+  const res = await xRpc('customer_address_delete', { p_id: a.id });
+  _addrBusy = false;
+  if (!res || res.ok !== true) { const m = $('#pAddrMsg'); if (m) { m.textContent = addrErrText(res && res.error); m.classList.add('warn'); } return; }
+  addrApply(res);
+  toast(th ? 'ลบที่อยู่แล้วค่ะ' : 'Address deleted');
+}
+
+// ---------- ที่อยู่ของการจองที่ยังไม่ส่ง: ดูและเปลี่ยนได้ในการ์ดออเดอร์ ----------
+// customer_rental_ships → { on, items:[{ rental_id, label, address, can_change }] } · ระบบปิดหรือเรียกไม่ได้ = _ships เป็น null
+let _ships = null;
+async function loadShips() {
+  const d = await xRpc('customer_rental_ships');
+  _ships = d && d.on === true && Array.isArray(d.items) ? d.items : null;
+}
+function shipOf(rentalId) { return (_ships && _ships.find(x => x.rental_id === rentalId)) || null; }
+function orderShipRow(r) {
+  if (!['hold', 'reserved'].includes(r.status)) return '';
+  const th = lang === 'th', sp = shipOf(r.rental_id), label = sp ? sp.label : (_ships ? '' : r.ship_label);
+  if (!label) return '';
+  const can = !!(sp && sp.can_change === true && _addr && _addr.items.filter(a => a.id).length > 1);
+  return `<div class="orow"><span>${th ? 'ส่งที่' : 'Deliver to'}</span>${can ? `<span class="oocc-wrap"><span class="oocc-val">${esc(addrLabel(label))}</span><button type="button" class="oocc-edit" style="margin-left:10px" onclick="openShipChange('${r.rental_id}')">${th ? 'เปลี่ยน' : 'Change'}</button></span>` : esc(addrLabel(label))}</div>`;
+}
+let _shipChange = null, _shipChangeBusy = false;
+function closeShipChange() { const o = document.getElementById('shipChangeOverlay'); if (o) o.remove(); _shipChange = null; document.body.style.overflow = $('#ordersOverlay') && $('#ordersOverlay').classList.contains('open') ? 'hidden' : ''; }
+function openShipChange(rentalId) {
+  const sp = shipOf(rentalId), r = _myRentals.find(x => x.rental_id === rentalId);
+  if (!sp || !r || !_addr) return;
+  closeShipChange();
+  _shipChange = rentalId;
+  const th = lang === 'th';
+  const cur = _addr.items.find(a => a.id && String(a.address || '').trim() === String(sp.address || '').trim());
+  const ov = document.createElement('div');
+  ov.id = 'shipChangeOverlay'; ov.className = 'payov';
+  ov.onclick = (e) => { if (e.target === ov) closeShipChange(); };
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
+    <button class="psx" onclick="closeShipChange()" aria-label="${th ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok">${th ? 'ส่งที่' : 'Deliver to'}</div>
+    <div class="ps-sub">${esc(r.name || '')}${r.use_date ? ` · ${th ? 'วันรับ' : 'Day 1'} ${fmtDay(r.use_date)}` : ''}</div>
+    <div class="shippick" style="margin:16px 0 0;text-align:left">
+      <div class="prefchips" style="justify-content:center">${_addr.items.map((a, i) => a.id ? `<button type="button" class="prefchip${a === cur ? ' on' : ''}" onclick="shipChangePick(${i})">${esc(addrLabel(a.label))}</button>` : '').join('')}</div>
+      <div class="spa" id="shipChangeAddr" style="text-align:center">${esc(String(sp.address || '').replace(/\s+/g, ' '))}</div>
+    </div>
+    <div class="ps-sub" id="shipChangeMsg" role="status"></div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+}
+// แตะที่อยู่ = บันทึกเลย · ที่อยู่ที่ส่งไม่ทันวันใช้ไม่บันทึก
+async function shipChangePick(i) {
+  const a = _addr && _addr.items[i], rentalId = _shipChange, sp = shipOf(rentalId), r = _myRentals.find(x => x.rental_id === rentalId);
+  if (!a || !a.id || !sp || !r || _shipChangeBusy) return;
+  const th = lang === 'th', m = $('#shipChangeMsg');
+  const say = tx => { if (m) { m.className = 'ps-sub ps-warn'; m.textContent = tx; } };
+  if ($('#shipChangeChat')) $('#shipChangeChat').remove();
+  if (String(a.address || '').trim() === String(sp.address || '').trim()) { closeShipChange(); return; }
+  if (r.use_date && window.API.shipDates(a.address).first > r.use_date) return say(th ? 'ที่อยู่นี้ส่งไม่ทันวันใช้ค่ะ' : 'This address is too far to arrive in time');
+  _shipChangeBusy = true;
+  document.querySelectorAll('#shipChangeOverlay .prefchip').forEach(b => { b.disabled = true; });
+  const res = await xRpc('customer_rental_address_set', { p_rental: rentalId, p_id: a.id });
+  _shipChangeBusy = false;
+  document.querySelectorAll('#shipChangeOverlay .prefchip').forEach(b => { b.disabled = false; });
+  if (res && res.error === 'fee_higher') {
+    say(th ? 'ที่อยู่นี้มีค่าส่งเพิ่ม ทักแชตให้ทีมช่วยเปลี่ยนได้เลยค่ะ' : 'This address has an extra delivery fee. Message us and we will change it for you');
+    if (m && !$('#shipChangeChat')) m.insertAdjacentHTML('afterend', `<a class="ps-line" id="shipChangeChat" href="${window.API.lineChat(th ? `ขอเปลี่ยนที่อยู่จัดส่ง ${r.name || r.code || ''} เป็น ${addrLabel(a.label)} ค่ะ` : `Please change the delivery address of ${r.name || r.code || ''} to ${addrLabel(a.label)}`)}" target="_blank" rel="noopener">${th ? 'เปิดแชต LINE ของ LLOOP' : 'Open the LLOOP LINE chat'}</a>`);
+    return;
+  }
+  if (!res || res.ok !== true) return say(res && res.error === 'shipped' ? (th ? 'ชุดนี้ส่งออกแล้วค่ะ' : 'This dress has already shipped') : (th ? 'ยังบันทึกไม่สำเร็จค่ะ กดอีกครั้งได้เลยนะคะ' : 'That did not save. Please try again'));
+  sp.label = res.label || a.label; sp.address = res.address || a.address;
+  closeShipChange();
+  try { await loadShips(); } catch (e) { /**/ }   // ชุดในตะกร้าเดียวกันเปลี่ยนพร้อมกัน
+  drawOrders();
+  toast(th ? 'เปลี่ยนที่อยู่แล้วค่ะ' : 'Address changed');
+}
+
+// ---------- เลือกที่อยู่ตอนจอง (ขึ้นเมื่อมีตั้งแต่ 2 ที่อยู่) ----------
+function shipPickHtml() {
+  const cur = shipItem(); if (!cur) return '';
+  const th = lang === 'th';
+  return `<div class="spl">${th ? 'ส่งที่' : 'Deliver to'}</div>
+    <div class="prefchips">${_addr.items.map((a, i) => `<button type="button" class="prefchip${a === cur ? ' on' : ''}" onclick="pickShip(${i})">${esc(addrLabel(a.label))}</button>`).join('')}</div>
+    <div class="spa">${esc(String(cur.address || '').replace(/\s+/g, ' '))}</div>`;
+}
+function drawShipPick() { document.querySelectorAll('[data-shippick]').forEach(el => { el.innerHTML = shipPickHtml(); }); }
+function pickShip(i) {
+  const a = _addr && _addr.items[i]; if (!a) return;
+  _shipPick = a.id || null;
+  drawShipPick(); shipChanged();
+}
+// ที่อยู่ปลายทางเปลี่ยน → วันที่ส่งทันเปลี่ยนตาม: วาดปฏิทินและตะกร้าใหม่ วันที่เลือกไว้ถ้าส่งไม่ทันแล้วให้เลือกใหม่
+function shipChanged() {
+  const id = window._detailId;
+  if (id && $('#overlay') && $('#overlay').classList.contains('open') && $('#availcal') && $('#useDate')) {
+    const date = $('#useDate').value;
+    if (date && dateMode(date) === 'no') {
+      tooSoon(); $('#useDate').value = ''; gCalSel = null;
+      const am = $('#availMsg'); if (am) am.textContent = '';
+      syncMess(id); if ($('#quotebox')) $('#quotebox').innerHTML = '';
+      gCalMo = calMonthOf(shipDates().first);
+    }
+    renderAvailCalendar(id);
+    if ($('#useDate').value) checkAvail(id);
+  }
+  if ($('#cartOverlay') && $('#cartOverlay').classList.contains('open') && gCart.length) openCart();
+}
+// ก่อนส่งคำสั่งจอง: บอกระบบว่าการจองนี้ส่งที่ไหน · เรียกไม่ได้ก็จองต่อ ไม่ขวางการจอง
+async function shipPickSend() {
+  try {
+    if (!_addr) return;
+    const it = shipItem() || addrMain();
+    if (it && it.id) await xRpc('customer_ship_pick_set', { p_id: it.id });
+  } catch (e) { /**/ }
+}
+
 // rich menu deep-link: เปิด LIFF ?go=menu|foryou|orders|impact|profile|stylist แล้วเด้งไปหน้านั้น
 function routeDeepLink() {
   try {
@@ -4964,6 +5442,7 @@ function routeDeepLink() {
       else if (go === 'membership') openMembership();
       else if (go === 'impact') openImpact();
       else if (go === 'profile') openProfile();
+      else if (go === 'refund') openRefundForm();   // การ์ด LINE: กรอกบัญชีรับเงินคืน
       else if (go === 'cart') openCart();
       else if (go === 'verify' || go === 'kyc') openKyc('');
       else if (go === 'stylist') {
