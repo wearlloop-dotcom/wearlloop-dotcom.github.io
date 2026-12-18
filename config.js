@@ -8,7 +8,8 @@ window.CONFIG = {
   FLOW:{ slip:true,        // แนบสลิปบนเว็บ (ปิด = ส่งสลิปในแชตแบบเดิม)
          friend:true,      // ชวนแอด LINE เมื่อยังไม่ได้แอด
          returnShip:true,  // แจ้งเลขพัสดุส่งคืนบนเว็บ
-         dateInterest:true },// จำวันที่ลูกค้าเลือกไว้ ใกล้ถึงวัน LINE เตือนมาเช่าชุด
+         dateInterest:true, // จำวันที่ลูกค้าเลือกไว้ ใกล้ถึงวัน LINE เตือนมาเช่าชุด
+         fix:true },        // รอบแก้ flow ลูกค้า 18 ธ.ค. 69 (ปิด = หน้าเว็บกลับเป็นแบบก่อนรอบนี้ทั้งชุด)
   META_PIXEL_ID:'1303659898642811', // LLOOP Pixel — เก็บ PageView / ViewContent / InitiateCheckout
   GA4_ID:'G-XXXXXXXXXX',           // TODO: แทนด้วย Measurement ID จาก GA4 > Admin > Data Streams
   N8N_BASE_URL:'',                 // TODO: ใส่ URL เมื่อ deploy n8n เช่น https://n8n.lloop.app

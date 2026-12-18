@@ -66,6 +66,8 @@ function addDays(dateStr, n) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function durEnd(fromStr) { return addDays(fromStr, gDur - 1); }
+// รอบแก้ flow ลูกค้า (18 ธ.ค. 69) · CONFIG.FLOW.fix = false → ข้ามของใหม่รอบนี้ทั้งหมด
+function flowFix() { return !(window.CONFIG && CONFIG.FLOW && CONFIG.FLOW.fix === false); }
 let lang = (localStorage.getItem('lloop_lang') ||'th');
 const $ = s => document.querySelector(s);
 
@@ -472,7 +474,7 @@ function renderChips() {}
 
 // ===== Discover — เลือกตามโอกาส + มู้ด (มู้ด = กลุ่มสไตล์จาก taxonomy แบรนด์) =====
 const MOOD_LABEL = {
-  th:{ minimal:'มินิมอล', feminine:'หวานเฟมินีน', statement:'ออกงาน-เปรี้ยว', party:'สดใสปาร์ตี้', korean:'เกาหลี', outer:'โค้ทเลเยอร์', swim:'ทะเล-บีช' },
+  th:{ minimal:'มินิมอล', feminine:'หวานเฟมินีน', statement:'ออกงาน เปรี้ยว', party:'สดใสปาร์ตี้', korean:'เกาหลี', outer:'โค้ทเลเยอร์', swim:'ทะเล บีช' },
   en:{ minimal:'Minimal', feminine:'Feminine', statement:'Statement', party:'Playful', korean:'Korean', outer:'Outerwear', swim:'Beachwear' }
 };
 const MOOD_ORDER = ['minimal','feminine','statement','party','korean','outer','swim'];
@@ -675,7 +677,7 @@ function openBrandDir() {
     html += [...extras.values()].map(e => `<button class="bd-b have" data-b="${esc(e.d)}" onclick="pickBrand(this.dataset.b)"><span class="bd-n">${esc(e.d)}<span class="bd-c">${e.n}</span></span></button>`).join('');
     html += `</div></div>`;
   }
-  html += `<div class="bd-note">${TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอก “อยากให้มี” เราจะหาเข้ามาให้' : 'Number = available now · tap others to request them'}</div></div>`;
+  html += `<div class="bd-note">${!flowFix() ? (TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอก “อยากให้มี” เราจะหาเข้ามาให้' : 'Number = available now · tap others to request them') : TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอกเราว่าอยากให้มี' : 'Number = available now · tap others to tell us you want them'}</div></div>`;
   $('#brandDirSheet').innerHTML = html;
   $('#brandDirOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
 }
@@ -686,6 +688,7 @@ function toggleCountry(){ gGroupByCountry = !gGroupByCountry; openBrandDir(); }
 function pickBrand(b) { closeBrandDir(); setBrand(b); window.scrollTo({ top: 380, behavior: 'smooth' }); }
 function notifyBrand(key, name) {
   window.track?.('brand_demand', key);
+  if (flowFix()) { toast(lang === 'th' ? `บันทึกความสนใจ ${name} ไว้แล้วค่ะ ขอบคุณที่บอกเรานะคะ` : `Noted your interest in ${name}. Thank you for telling us`); return; }
   toast(lang === 'th' ? `บันทึกแล้ว จะแจ้งเมื่อ ${name} เข้าคลัง` : `Saved we'll tell you when ${name} arrives`);
 }
 
@@ -1691,7 +1694,16 @@ async function checkAvail(id) {
   msg.textContent = lang ==='th'?'กำลังเช็ก…':'checking…';
   let free = true;
   try { free = await window.API.availableOn(id, date, CUSTOMER && CUSTOMER.id); } catch (e) { console.warn(e); }
-  if (free) {
+  // เช่าหลายวัน: วันแรกว่างแต่วันถัดไปมีคิวจองต่อ → บอกตรงนี้เลย ไม่รอให้กดจองแล้วเงียบ
+  let rangeFree = true;
+  if (free && flowFix() && gDur > 1 && dateMode(date) !== 'no') {
+    try { rangeFree = (await window.API.availableRange(id, date, durEnd(date))) !== false; } catch (e) { rangeFree = true; }
+    const ud = $('#useDate'); if (!ud || ud.value !== date) return free;   // ลูกค้าเปลี่ยนวันไปแล้วระหว่างรอ
+  }
+  if (free && !rangeFree) {
+    msg.className ='availmsg busy';
+    msg.textContent = rangeBusyText(date);
+  } else if (free) {
     msg.className ='availmsg ok';
     msg.textContent = lang ==='th'?`✓ ว่าง ${fmtDate(date)}`:`✓ Free on ${fmtDate(date)}`;
   } else {
@@ -1707,6 +1719,12 @@ async function checkAvail(id) {
   return free;
 }
 
+// วันแรกว่าง แต่ช่วงเช่าทั้งหมดไปชนคิวถัดไป
+function rangeBusyText(date) {
+  return lang === 'th'
+    ? `${fmtDate(date)} ว่างค่ะ แต่เช่า ${gDur} วันจะต่อกับคิวจองถัดไป ลองลดจำนวนวัน หรือเลือกวันอื่นนะคะ`
+    : `${fmtDate(date)} is free, but ${gDur} days runs into the next booking. Try fewer days or another date`;
+}
 // ต่อคิวชุดสำหรับ "วันที่เลือก" · พอวันนั้นเปิดจริง ได้สิทธิ์เลือกก่อนใคร
 async function joinQueue(id, date) {
   if (!CUSTOMER || !CUSTOMER.id) { toast(lang==='th'?'เข้าสู่ระบบก่อนนะคะ':'Please sign in first'); return; }
@@ -1727,7 +1745,8 @@ function setDur(id, d) {
   gDur = d;
   document.querySelectorAll('#durchips button').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
   const date = $('#useDate') && $('#useDate').value;
-  if (date) renderQuote(id, date);
+  if (date && flowFix()) checkAvail(id);   // เปลี่ยนจำนวนวัน = เช็กทั้งช่วงใหม่ (ในนั้นคิดยอดใหม่ให้ด้วย)
+  else if (date) renderQuote(id, date);
 }
 
 // สรุปยอดเต็ม: ค่าเช่า + มัดจำ + ค่าส่ง + วันส่ง/คืน (เรียก quote_rental)
@@ -1756,8 +1775,8 @@ async function renderQuote(id, date) {
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
   const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
-      <div class="kt">${TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit'}</div>
-      <div class="ks">${TH ? 'ส่งรูปบัตรประชาชนและเซลฟี่ครั้งเดียว' : 'Send your ID and a selfie, just once'}</div>
+      <div class="kt">${!flowFix() ? (TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit') : TH ? 'ยืนยันตัวตนไว้ได้เลยค่ะ' : 'Verify your identity'}</div>
+      <div class="ks">${!flowFix() ? (TH ? 'ส่งรูปบัตรประชาชนและเซลฟี่ครั้งเดียว' : 'Send your ID and a selfie, just once') : TH ? 'ยืนยันตัวตนแล้วและเคยเช่ากับเรา ครั้งต่อไปไม่ต้องวางมัดจำค่ะ' : 'Once verified and after your first rental, no deposit next time'}</div>
       <button class="kbtn" onclick="openKyc('${id}')">${TH ? 'ยืนยันตัวตน' : 'Verify identity'}</button>
     </div>` : '';
   // จ่ายด้วยเครดิตในกระเป๋า · ครอบค่าเช่า+ค่าส่ง (ไม่รวมมัดจำ) เมื่อยอดในกระเป๋าพอ
@@ -1772,12 +1791,12 @@ async function renderQuote(id, date) {
   box.innerHTML = `
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
-    ${q.deposit > 0 ? row(TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)', baht(q.deposit)) : ''}
+    ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : TH ? 'มัดจำ (โอนคืนหลังตรวจชุด)' : 'Deposit (transferred back)', baht(q.deposit)) : ''}
     ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', q.shipping > 0 ? baht(q.shipping) : mess ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
     ${mess ? '' : `<div class="qhint">${q.shipping > 0 ? (TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more') : (TH ? 'ส่งฟรี เพราะเช่า 3 วันขึ้นไป' : 'Free because you rent 3 days or more')}</div>`}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
-    ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
+    ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${!flowFix() ? (TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`) : TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ` : `Total includes a ฿${q.deposit} deposit. We transfer it back to your bank account once the dress is returned and checked`}</div>` : ''}
     <div class="qdates qspan">${TH ? 'วันรับชุด (นับเป็นวันแรก)' : 'Day 1 (you receive it)'}: <b>${fmtDate(q.use_date)}</b> · ${TH ? `เช่า ${q.days} วัน` : `${q.days} days`}</div>
     <div class="qdates">${TH ? 'กำหนดคืน' : 'Return by'} <b>${fmtDate(q.return_date)}${q.return_by ? (TH ? ` ก่อน ${q.return_by} น.` : ` by ${q.return_by}`) : ''}</b> ${TH ? `(วันที่ ${q.days} ของการเช่า)` : `(day ${q.days})`}</div>
     ${kyc}
@@ -1812,13 +1831,18 @@ function payChannels(pay) {
       ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์ สแกนได้ทุกแอปธนาคาร<span class="ps-ph">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</span>' : 'PromptPay works with every Thai bank app<span class="ps-ph">Hold the QR to save it, then open it in your bank app</span>'}</div>` : ''}
       ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}`;
 }
-async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }) {   // ext = จ่ายส่วนต่างต่อเวลา
+// rentalId = การจองที่กำลังโอน (ส่งไปกับสลิป) · late = เลยเวลากันชุดแล้วแต่ยังโอนได้ · others = รายการอื่นที่ยังรอโอน
+// q.flat = รู้แค่ยอดรวมของการจองนั้นจากระบบ (ไม่แจกแจงรายการ)
+async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, rentalId, late, others }) {   // ext = จ่ายส่วนต่างต่อเวลา
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
+  const fix = flowFix();
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
   pay = pay || {};
+  if (fix && window.Flow && Flow.loadInfo) { try { await Flow.loadInfo(); } catch (e) { /**/ } }
+  const holdFor = fix && window.Flow && Flow.holdText ? Flow.holdText() : (TH ? '30 นาที' : '30 minutes');
   closePayConfirm();
   const due = q.net > 0;
-  const parts = [
+  const parts = q.flat ? '' : [
     `${ext ? (TH ? 'ค่าเช่าเพิ่ม' : 'Extra rental') : TH ? 'ค่าเช่า' : 'Rental'} ${baht(q.rate)}`,
     q.deposit ? `${TH ? 'มัดจำ' : 'Deposit'} ${baht(q.deposit)}` : '',
     mess || ext ? '' : q.shipping ? `${TH ? 'ค่าส่ง' : 'Delivery'} ${baht(q.shipping)}` : (TH ? 'ส่งฟรี' : 'Free delivery'),
@@ -1826,20 +1850,24 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext }
   ].filter(Boolean).join(' · ');
   const chat = window.API.lineChat((ext ? (TH ? `ต่อเวลา ${title} ถึง ${fmtDate(date)}` : `Extend ${title} to ${fmtDate(date)}`) : TH ? `จอง ${title} วันที่ ${fmtDate(date)}` : `Booked ${title} for ${fmtDate(date)}`)
     + (mess ? (TH ? ' ขอส่งเมสเซนเจอร์ค่ะ' : ', messenger please') : '') + (due ? (TH ? ' ส่งสลิปค่ะ' : ', slip attached') : ''));
-  const slipUp = due && window.Flow ? Flow.slipBlock() : '';   // แนบสลิปบนเว็บ (ว่าง = ใช้ปุ่มแชตแบบเดิม)
+  const slipUp = due && window.Flow ? Flow.slipBlock(rentalId, others) : '';   // แนบสลิปบนเว็บ (ว่าง = ใช้ปุ่มแชตแบบเดิม)
+  const messChat = window.API.lineChat(TH ? `จอง ${title} วันที่ ${fmtDate(date)} ขอส่งเมสเซนเจอร์ค่ะ` : `Booked ${title} for ${fmtDate(date)}, messenger please`);
   const ov = document.createElement('div');
   ov.id = 'payConfirmOverlay'; ov.className = 'payov';
   ov.onclick = (e) => { if (e.target === ov) closePayConfirm(); };
   ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
     <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
-    <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
+    <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due && late && fix ? (TH ? 'โอนเพื่อยืนยันได้เลยค่ะ' : 'Pay to confirm your booking') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
     <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
     ${note ? `<div class="ps-note">${note}</div>` : ''}
-    ${due ? `<div class="ps-amt">${baht(q.net)}</div><div class="ps-sub">${parts}</div>
-      ${hold ? `<div class="ps-sub">${TH ? 'เรากันชุดนี้ไว้ให้ 30 นาทีค่ะ' : 'We hold the dress for 30 minutes while you pay'}</div>` : ''}
-      ${q.deposit ? `<div class="ps-sub">${TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress'}</div>` : ''}
+    ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}</div>` : ''}
+      ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วระบบเช็กคิวชุดให้อีกครั้ง แล้วยืนยันให้ทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
+      ${Number(others) > 0 && fix ? `<div class="ps-sub">${TH ? `ยอดนี้เฉพาะรายการนี้ค่ะ ยังมีอีก ${Number(others)} รายการรอโอน` : `This amount is for this booking only. ${Number(others)} more waiting`} <a href="#" onclick="event.preventDefault();Flow.goPay()" style="color:inherit">${TH ? 'เลือกรายการอื่น' : 'Choose another'}</a></div>` : ''}
+      ${hold ? `<div class="ps-sub">${TH ? `เรากันชุดนี้ไว้ให้ ${holdFor}ค่ะ` : `We hold the dress for ${holdFor} while you pay`}</div>` : ''}
+      ${q.deposit ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? 'มัดจำโอนคืนเข้าบัญชีของคุณ หลังเราตรวจชุดค่ะ' : 'We transfer the deposit back to your bank account after we check the dress'}</div>` : ''}
       ${payChannels(pay)}` : ''}
-    ${mess ? `<div class="ps-note">${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
+    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
+    ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
     ${slipUp}
     ${due || mess ? `<a class="${slipUp && !mess ? 'ps-alt' : 'ps-line'}" href="${chat}" target="_blank" rel="noopener">${due ? (slipUp ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
     ${due && !slipUp ? `<div class="ps-sub">${ext ? (TH ? 'แนบรูปสลิปในแชตนั้นได้เลยค่ะ' : 'Attach the slip there') : TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
@@ -2042,6 +2070,26 @@ function pickBackup(code) {
   }
   document.querySelectorAll('#backupPicker .bp-chip').forEach(b => b.classList.toggle('on', _backupPicks.includes(b.dataset.code)));
 }
+// จองไม่ผ่านเพราะอะไร → 'login' เซสชัน LINE หมดอายุ · 'busy' ชุดไม่ว่างจริง · 'retry' เหตุอื่น ลองใหม่ได้
+function bookFailKind(res) {
+  const em = String((res && res.error && (res.error.message || res.error)) || '');
+  const de = String((res && res.data && res.data.error) || '');
+  if (/เซสชันหมดอายุ|เข้าสู่ระบบ|idToken|redirecting_to_login|ยังไม่พบบัญชี|unauthorized|no_customer/i.test(em)) return 'login';
+  if (/unavailable/i.test(de)) return 'busy';
+  return 'retry';
+}
+// เซสชัน LINE หมดอายุกลางทาง → จำสิ่งที่เลือกไว้ แล้วชวนเข้าสู่ระบบอีกครั้ง (ลูกค้ากดจองเองอีกรอบ ไม่จองแทน)
+function reLogin(go, garmentId) {
+  const garment = GARMENTS.find(g => g.id === garmentId);
+  const date = (go === 'cart' ? $('#cartDate') : $('#useDate'))?.value || gUseDate || '';
+  try {
+    sessionStorage.setItem('lloop_login_return', JSON.stringify({ at: Date.now(), go, code: garment?.code || '', date, duration: gDur }));
+    sessionStorage.setItem('lloop_entered', '1');
+  } catch (_e) {}
+  saveCart();
+  toast(lang === 'th' ? 'เข้าสู่ระบบด้วย LINE อีกครั้งนะคะ แล้วกดจองต่อได้เลยค่ะ' : 'Please sign in with LINE again, then book');
+  showLoginGate();
+}
 async function reserve(id, useCredit) {
   if (!hasPrice(GARMENTS.find(x => x.id === id))) { toast(lang === 'th' ? 'ชุดนี้กำลังจะเปิดจองค่ะ' : 'This piece opens soon'); return; }
   if (!requireCustomer('rent', id)) return;
@@ -2067,7 +2115,16 @@ async function reserve(id, useCredit) {
   // กันจองชน · เช็กว่างตลอดช่วงเช่า (ไม่ใช่แค่วันแรก) ให้ตรงกับที่ server จองจริง
   let freeRange = true;
   try { freeRange = await window.API.availableRange(id, date, toDate); } catch (e) { console.warn(e); }
-  if (freeRange === false) { checkAvail(id); return; }
+  if (freeRange === false) {
+    if (flowFix()) {
+      const am = $('#availMsg'); await checkAvail(id);
+      if (am && gDur > 1) { am.className = 'availmsg busy'; am.textContent = rangeBusyText(date); }
+      toast(gDur > 1 ? (lang === 'th' ? 'ช่วงวันที่เลือกต่อกับคิวจองถัดไปค่ะ ลองลดจำนวนวัน หรือเลือกวันอื่นนะคะ' : 'These dates run into the next booking. Try fewer days or another date')
+        : (lang === 'th' ? 'วันนั้นมีคิวจองแล้วค่ะ ลองเลือกวันอื่นนะคะ' : 'That date is taken. Please try another'));
+      if (am) am.scrollIntoView({ behavior:'smooth', block:'center' });
+    } else checkAvail(id);
+    return;
+  }
   const wantBackup = !!($('#wantBackup') && $('#wantBackup').checked);
   // ชุดสำรอง = ลูกค้าเลือกเอง (ส่งเฉพาะโค้ดที่เลือก) · ไม่เลือก = ไม่มีสำรอง
   if (wantBackup && !_backupPicks.length) {
@@ -2082,8 +2139,15 @@ async function reserve(id, useCredit) {
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
     booked = res.data || {}; rentalId = booked.rental;
-    if (!ok) toast(lang ==='th'?'ชุดนี้เพิ่งถูกจองวันนั้นพอดี ลองวันอื่นนะคะ':'Just got booked for that date — try another');
-  } catch (e) { console.warn(e); }
+    if (!ok) {
+      const why = flowFix() ? bookFailKind(res) : 'busy';
+      if (why === 'login') { reLogin('rent', id); return; }
+      toast(why === 'retry' ? (lang === 'th' ? 'ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap Book again')
+        : flowFix() && gDur > 1 ? (lang === 'th' ? 'ช่วงวันที่เลือกต่อกับคิวจองอื่นค่ะ ลองลดจำนวนวัน หรือเลือกวันอื่นนะคะ' : 'These dates run into another booking. Try fewer days or another date')
+        : (lang ==='th'?'ชุดนี้เพิ่งถูกจองวันนั้นพอดี ลองวันอื่นนะคะ':'Just got booked for that date. Please try another'));
+      if (why === 'retry') return;   // ชุดยังว่างอยู่ ไม่ต้องล้างหน้าจอ
+    }
+  } catch (e) { console.warn(e); if (flowFix()) { toast(lang === 'th' ? 'ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap Book again'); return; } }
   if (!ok) { checkAvail(id); return; }
   // ทีมแพ็กเห็นใน ERP ว่าตัวนี้ห้ามส่งพัสดุ
   if (mess && rentalId) window.API.addAlteration(rentalId, `ส่งเมสเซนเจอร์ ไม่ส่งพัสดุ ให้ถึงวันที่ ${date} · ลูกค้าจ่ายค่ารถเอง`).catch(() => {});
@@ -2097,7 +2161,7 @@ async function reserve(id, useCredit) {
       fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
       closeDetail();
       const depNote = (d.deposit_due > 0) ? (lang ==='th'?`มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:`deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
-      if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 } }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
+      if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 }, rentalId }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
       else toast((lang ==='th'?`จ่ายด้วยเครดิตสำเร็จ · ${g.name}`:`Paid with credit · ${g.name}`) + (depNote ? ` · ${depNote}` : ''));
       return;
     }
@@ -2110,7 +2174,7 @@ async function reserve(id, useCredit) {
   closeDetail();
   const q = payParts(booked);   // ยอดจริงที่ระบบจองให้ ไม่ถามราคาใหม่
   CUSTOMER.credit_balance = (CUSTOMER.credit_balance || 0) - q.credit;   // เครดิตส่วนนี้กันไว้กับออเดอร์นี้แล้ว จองตัวถัดไปไม่นับซ้ำ (เกณฑ์เดียวกับฐานข้อมูล)
-  openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length }, note);
+  openPay({ codes: [g.code], date, title: g.name, q, mess, backups: backups.length, rentalId }, note);
 }
 
 // จองด้วยสิทธิ์วันเกิด (ฟรีถึงเพดาน · เกินจ่ายส่วนต่าง · มัดจำตามปกติ)
@@ -2219,7 +2283,7 @@ async function openKycRequired(toRent = true) {
       <label class="klabel">${TH ? 'รูปบัตรประชาชน (ถ่ายชัดเจน)' : 'ID card photo'}</label>
       <input type="file" id="kycIdImg" accept="image/*" capture="environment" onchange="kycOcr(this)">
       <label class="klabel">${TH ? 'เซลฟี่ถือบัตรประชาชน' : 'Selfie holding your ID'}</label>
-      <input type="file" id="kycSelfie" accept="image/*" capture="environment">
+      <input type="file" id="kycSelfie" accept="image/*" capture="${flowFix() ? 'user' : 'environment'}">
       <button class="ksubmit" onclick="submitKycRequired()">${TH ? 'ส่งยืนยันตัวตน' : 'Submit verification'}</button>
     </div>`;
   $('#kycOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
@@ -2399,6 +2463,7 @@ function openCart() {
           <button data-d="5" class="${gDur === 5 ? 'on' : ''}" onclick="setCartDur(5)">${TH ? '5 วัน' : '5d'}</button>
         </div>
       </div>
+      <div id="cartTotal"></div>
       <button class="ksubmit" id="cartBook" onclick="bookCartNow()">${TH ? 'จองทั้งหมด' : 'Book all'}</button>
     </div>`;
   $('#cartOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
@@ -2437,6 +2502,29 @@ async function revalidateCart() {
     book.disabled = anyBusy;
     book.textContent = anyBusy ? (TH ? 'มีชุดไม่ว่าง นำออกก่อนนะคะ' : 'Remove unavailable items') : (TH ? 'จองทั้งหมด' : 'Book all');
   }
+  if (flowFix()) renderCartTotal(date, to, anyBusy);
+}
+// ยอดของตะกร้าก่อนกดจอง: ค่าเช่ากับมัดจำรวมทุกชุด ค่าส่งคิดครั้งเดียว (กล่องเดียว) · ถามราคาไม่ได้ = ไม่โชว์ ตะกร้าใช้ได้ตามเดิม
+let _cartTotalSeq = 0;
+async function renderCartTotal(date, to, anyBusy) {
+  const box = $('#cartTotal'); if (!box) return;
+  const seq = ++_cartTotalSeq, TH = lang === 'th', baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
+  if (anyBusy || !date || !_isLoggedIn() || !gCart.length) { box.innerHTML = ''; return; }
+  let qs = [];
+  try { qs = await Promise.all(gCart.map(it => window.API.quote(it.code, CUSTOMER, date, to).catch(() => null))); } catch (e) { qs = []; }
+  if (seq !== _cartTotalSeq || !$('#cartTotal')) return;   // ลูกค้าเปลี่ยนวันหรือจำนวนวันระหว่างรอ
+  if (!qs.length || qs.some(q => !q || q.error || !(Number(q.rate) >= 0))) { box.innerHTML = ''; return; }
+  const n = v => Math.round(Number(v) || 0);
+  const rate = qs.reduce((s, q) => s + n(staffPrice(q.rate)), 0), dep = qs.reduce((s, q) => s + n(q.deposit), 0);
+  const ship = Math.max(...qs.map(q => n(q.shipping)));
+  const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
+  box.innerHTML = `<div class="quotebox" style="margin:14px 0 4px">
+    ${row(TH ? `ค่าเช่า ${gCart.length} ชุด` : `Rental, ${gCart.length} dresses`, baht(rate))}
+    ${dep > 0 ? row(TH ? 'มัดจำ (โอนคืนหลังตรวจชุด)' : 'Deposit (transferred back)', baht(dep)) : ''}
+    ${row(TH ? 'ค่าส่งขาไป กล่องเดียว' : 'Delivery, one box', ship > 0 ? baht(ship) : (TH ? 'ฟรี' : 'Free'))}
+    ${row(TH ? 'รวมโอนโดยประมาณ' : 'Estimated total', baht(rate + dep + ship), true)}
+    <div class="qdates">${TH ? 'ยอดจริงขึ้นให้หลังกดจองค่ะ' : 'The exact amount appears after you book'}</div>
+  </div>`;
 }
 function closeCart() { $('#cartOverlay').classList.remove('open'); document.body.style.overflow = ''; }
 // กดชุดในตะกร้า → กลับไปดูรายละเอียดชุดเต็ม (ปิดตะกร้าก่อน แล้วเปิด detail)
@@ -2468,6 +2556,9 @@ async function bookCartNow() {
       unavail.length ? (TH ? `อีก ${unavail.length} ชุดไม่ว่างวันนั้น จึงไม่ได้จองค่ะ` : `${unavail.length} more unavailable that day, not booked`) : '');
   } else {
     if (btn) { btn.disabled = false; btn.textContent = TH ? 'จองทั้งหมด' : 'Book all'; }
+    const why = flowFix() ? bookFailKind(res) : 'retry';
+    if (why === 'login') { reLogin('cart'); return; }
+    if (why === 'busy') { toast(TH ? 'มีชุดที่เพิ่งถูกจองวันนั้นค่ะ ลองเลือกวันอื่นนะคะ' : 'A dress was just booked for that date. Please try another'); revalidateCart(); return; }
     toast(TH ? 'จองไม่สำเร็จ ลองใหม่นะคะ' : 'Booking failed');
   }
 }
@@ -2585,7 +2676,7 @@ function openProfile(onboard) {
   const avatar = c.picture_url ?`<img class="pavatar" src="${c.picture_url}" alt="" referrerpolicy="no-referrer">`
     :`<div class="pavatar pavatar-x">${(dispName[0]||'L').toUpperCase()}</div>`;
   const head = onboard
-    ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'ยินดีต้อนรับ':'Welcome'}${dispName?' '+dispName:''}</div><div class="onbsub">${lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, and address — that’s all you need to start (sizes & style later)'}</div></div></div>`
+    ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'ยินดีต้อนรับ':'Welcome'}${dispName?' '+dispName:''}</div><div class="onbsub">${!flowFix() ? (lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, and address — that’s all you need to start (sizes & style later)') : lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง และ Instagram หรือ Facebook แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, address and your Instagram or Facebook. That is all you need to start'}</div></div></div>`
     : (c.line_uid || c.display_name || c.picture_url
       ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'สวัสดีคุณ':'Hi'} ${dispName||''}</div><div class="onbsub">${lang==='th'?'เข้าสู่ระบบด้วย LINE แล้ว':'Signed in with LINE'}</div></div></div>`
       :'');
@@ -2656,38 +2747,46 @@ function openProfile(onboard) {
         <div class="pdetbody">`}
       <div class="frow">
         <div class="field"><label>${lang === 'th' ? 'เบอร์โทร (ไว้พิมพ์ใบส่ง)' : 'Phone (for shipping)'}</label><input id="pPhone" inputmode="tel" autocomplete="tel" value="${c.phone || ''}"></div>
-        ${onboard ? '' : `<div class="field"><label>${lang === 'th' ? 'วันเกิด (รับของขวัญเช่าฟรี)' : 'Birthday (free birthday rental)'}</label><input id="pBirthday" type="date" value="${c.birthday || ''}"></div>`}
+        ${onboard ? '' : `<div class="field"><label>${!flowFix() ? (lang === 'th' ? 'วันเกิด (รับของขวัญเช่าฟรี)' : 'Birthday (free birthday rental)') : lang === 'th' ? 'วันเกิด' : 'Birthday'}</label><input id="pBirthday" type="date" value="${c.birthday || ''}"></div>`}
       </div>
-      <div class="field"><label>${lang === 'th' ? 'ที่อยู่จัดส่ง (กรอกครั้งเดียว ใช้พิมพ์ใบส่ง-รับคืนอัตโนมัติ)' : 'Delivery address (once — auto-fills labels)'}</label>
-        <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${lang === 'th' ? 'บ้านเลขที่ / หมู่บ้าน-คอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${c.address || ''}</textarea>
-        <div class="subhint">${lang === 'th' ? 'พิมพ์รหัสไปรษณีย์ 5 หลัก แล้วเลือกตำบล อำเภอ/จังหวัดเติมให้อัตโนมัติ' : 'Type the 5-digit postal code, pick a subdistrict — district & province auto-fill'}</div>
+      <div class="field"><label>${lang === 'th' ? 'ที่อยู่จัดส่ง (กรอกครั้งเดียว ใช้พิมพ์ใบส่งและใบรับคืนอัตโนมัติ)' : 'Delivery address (entered once, used for your labels)'}</label>
+        <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${lang === 'th' ? 'บ้านเลขที่ / หมู่บ้านหรือคอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${c.address || ''}</textarea>
+        <div class="subhint">${lang === 'th' ? 'พิมพ์รหัสไปรษณีย์ 5 หลัก แล้วเลือกตำบล อำเภอ/จังหวัดเติมให้อัตโนมัติ' : 'Type the 5 digit postal code and pick a subdistrict. District and province fill in for you'}</div>
       </div>
       <div class="frow">
         <div class="field"><label>${lang === 'th' ? 'รหัสไปรษณีย์' : 'Postal code'}</label><input id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="${lang === 'th' ? 'เช่น 10310' : 'e.g. 10310'}" oninput="onZipInput()"></div>
-        <div class="field"><label>${lang === 'th' ? 'ตำบล/แขวง' : 'Subdistrict'}</label><select id="pTambon" onchange="onTambonPick()"><option value="">${lang === 'th' ? '  ใส่รหัสก่อน  ' : '— enter code first —'}</option></select></div>
+        <div class="field"><label>${lang === 'th' ? 'ตำบล/แขวง' : 'Subdistrict'}</label><select id="pTambon" onchange="onTambonPick()"><option value="">${lang === 'th' ? '  ใส่รหัสก่อน  ' : 'enter code first'}</option></select></div>
       </div>
       <div class="frow">
         <div class="field"><label>${lang === 'th' ? 'อำเภอ/เขต' : 'District'}</label><input id="pAmphoe" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
         <div class="field"><label>${lang === 'th' ? 'จังหวัด' : 'Province'}</label><input id="pProvince" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
       </div>
-      <div class="field"><label for="pSocial">${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}</label><input id="pSocial" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" placeholder="${lang === 'th' ? 'ชื่อบัญชีหรือลิงก์' : 'Account name or link'}" value="${esc(c.social_url || '')}">
+      <div class="field"><label for="pSocial">${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}</label>
+        ${flowFix() ? `<div class="subhint" style="margin:0 0 6px">${lang === 'th' ? 'ใช้เป็นช่องทางติดต่อเรื่องการเช่า ตามข้อตกลงการเช่าของ LLOOP ค่ะ<br>กรอกบัญชีและติ๊กด้านล่าง แล้วกดบันทึกได้เลย' : 'Our rental agreement uses this as a contact channel for your rentals.<br>Add your account and tick the box below, then save'}</div>` : ''}
+        <input id="pSocial" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" oninput="var m=document.getElementById('pSocialMsg');if(m)m.textContent=''" placeholder="${lang === 'th' ? 'ชื่อบัญชีหรือลิงก์' : 'Account name or link'}" value="${esc(c.social_url || '')}">
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;margin-top:8px"><input type="checkbox" id="pSocialOk" style="width:18px;height:18px;flex:none;margin-top:2px" ${socialOkFor(c.social_url) ? 'checked' : ''}><span>${lang === 'th' ? 'ให้ LLOOP ทักส่วนตัวเรื่องการเช่าและยอดค้างได้ เราไม่โพสต์และไม่บอกคนอื่น' : 'LLOOP may message me privately about rentals and unpaid amounts. Never posted or shared.'}</span></label>
+        <div class="subhint pmsg" id="pSocialMsg" role="status"></div>
       </div>
       ${onboard ? '' : `<div class="field"><label>${t('pNotes')}</label><input id="pNotes" value="${c.notes ||''}"></div>
         </div>
       </details>
       `}
-      <button class="savebtn" onclick="saveProfile()">${onboard ? (lang==='th'?'บันทึก & ไปต่อ':'Save & continue') : t('pSave')}</button>
+      <div class="subhint pmsg" id="pSaveMsg" role="status" style="text-align:center"></div>
+      <button class="savebtn" id="pSaveBtn" onclick="saveProfile()">${onboard ? (lang==='th'?'บันทึก & ไปต่อ':'Save & continue') : t('pSave')}</button>
     </div>`;
   $('#pOverlay').classList.add('open');
   document.body.style.overflow ='hidden';
   setTimeout(() => animateCounts($('#pSheet')), 80);  // ตัวเลขนับขึ้นในการ์ดอิมแพกต์
   loadPcBookZone();    // จ่ายแล้ว → ให้เลือกสไตลิสต์/จองเวลา หรือโชว์นัด (async inject)
 }
+// ยอดเครดิตชวนเพื่อน และเครดิตรีวิวพร้อมรูป มาจากระบบ (ค่าเริ่มต้น 50 และ 15 เมื่อยังโหลดไม่ได้)
+function refCreditTxt() { return '฿' + Math.round(window.Flow && Flow.info ? Flow.info().referral_credit : 50); }
+function photoCreditTxt() { return '฿' + Math.round(window.Flow && Flow.info && flowFix() ? Flow.info().photo_review_credit : 15); }
 // การ์ดชวนเพื่อน · รับเครดิตทั้งคู่
 function renderReferralCard() {
   return`<div class="refcard">
-    <div class="refkick">${lang ==='th'?'ชวนเพื่อน รับเครดิตทั้งคู่':'invite a friend — credit for you both'}</div>
+    <div class="refkick">${lang ==='th'?'ชวนเพื่อน รับเครดิตทั้งคู่':'invite a friend, credit for you both'}</div>
+    ${flowFix() ? `<div class="refnote">${lang === 'th' ? `ทั้งคู่ได้เครดิต ${refCreditTxt()} หลังเพื่อนเช่าครั้งแรกค่ะ` : `You both get ${refCreditTxt()} credit after your friend's first rental`}</div>` : ''}
     <div class="refcode-wrap">
       <div class="reflbl">${lang ==='th'?'โค้ดชวนเพื่อนของคุณ':'your invite code'}</div>
       <div class="refcode" id="refCode">${CUSTOMER.id?'…':(lang ==='th'?'เข้าผ่าน LINE เพื่อรับโค้ด':'sign in via LINE')}</div>
@@ -2709,8 +2808,8 @@ async function shareQuizInvite() {
   const base = location.origin + location.pathname.replace(/[^/]*$/, '') + 'quiz.html';
   const url = base + (code ? '?ref=' + encodeURIComponent(code) : '');
   const text = lang === 'th'
-    ? 'งานนี้ใส่อะไรดี? ลองการ์ดสไตลิสต์ LLOOP เช่าผ่านลิงก์นี้ได้เครดิตทั้งคู่ค่ะ'
-    : 'What to wear? Try LLOOP’s stylist card game — rent via this link and we both get credit';
+    ? (flowFix() ? 'งานนี้ใส่อะไรดี? ลองการ์ดสไตลิสต์ LLOOP เช่าครั้งแรกผ่านลิงก์นี้ ได้เครดิตทั้งคู่ค่ะ' : 'งานนี้ใส่อะไรดี? ลองการ์ดสไตลิสต์ LLOOP เช่าผ่านลิงก์นี้ได้เครดิตทั้งคู่ค่ะ')
+    : 'What to wear? Try the LLOOP stylist card game. After your first rental via this link we both get credit';
   try {
     if (navigator.share) { await navigator.share({ title: lang==='th'?'งานนี้ใส่อะไรดี':'What to wear', text, url }); return; }
   } catch (e) { return; }
@@ -2723,7 +2822,7 @@ async function loadReferralCode() {
   let code = null;
   try { code = await window.API.ensureReferralCode(CUSTOMER); } catch (e) { /**/ }
   if (code) { CUSTOMER.referral_code = code; el.textContent = code; }
-  else el.textContent = lang ==='th'?'—':'—';
+  else el.textContent = '…';
 }
 // ใช้โค้ดที่ติดมากับลิงก์ (?ref=) อัตโนมัติเมื่อ login แล้ว · เงียบ ๆ ถ้าใช้ไปแล้ว/เป็นโค้ดตัวเอง
 async function applyPendingReferral() {
@@ -2732,8 +2831,9 @@ async function applyPendingReferral() {
   if (!code || !CUSTOMER.id) return;
   let res = 'not_found';
   try { res = await window.API.applyReferral(CUSTOMER, code); } catch (e) { return; }
-  if (res === 'ok') toast(lang === 'th' ? 'บันทึกโค้ดเพื่อนแล้ว · รับเครดิต ฿50 ทั้งคู่เมื่อเช่าครั้งแรก' : 'Friend code saved ฿50 credit for both on your first rental');
-  if (res !== 'not_found') { try { localStorage.removeItem('lloop_ref'); } catch (_e) {} }
+  if (res === 'ok') toast(!flowFix() ? (lang === 'th' ? 'บันทึกโค้ดเพื่อนแล้ว · รับเครดิต ฿50 ทั้งคู่เมื่อเช่าครั้งแรก' : 'Friend code saved ฿50 credit for both on your first rental')
+    : lang === 'th' ? `บันทึกโค้ดเพื่อนแล้วค่ะ ทั้งคู่ได้เครดิต ${refCreditTxt()} หลังคุณเช่าครั้งแรกนะคะ` : `Friend code saved. You both get ${refCreditTxt()} credit after your first rental`);
+  if (res !== 'not_found' && res !== 'error') { try { localStorage.removeItem('lloop_ref'); } catch (_e) {} }
 }
 async function applyReferralCode() {
   if (!CUSTOMER.id) { toast(lang ==='th'?'เข้าผ่าน LINE เพื่อใช้โค้ด':'Sign in via LINE to apply a code'); return; }
@@ -2742,10 +2842,12 @@ async function applyReferralCode() {
   let res = 'not_found';
   try { res = await window.API.applyReferral(CUSTOMER, code); } catch (e) { console.warn(e); }
   const msg = {
-    ok: lang ==='th'?'ใช้โค้ดสำเร็จ ได้รับเครดิตทั้งคู่แล้ว':'Code applied — credit added for you both',
+    ok: !flowFix() ? (lang ==='th'?'ใช้โค้ดสำเร็จ ได้รับเครดิตทั้งคู่แล้ว':'Code applied — credit added for you both')
+      : lang === 'th' ? `บันทึกโค้ดเพื่อนแล้วค่ะ ทั้งคู่ได้เครดิต ${refCreditTxt()} หลังคุณเช่าครั้งแรกนะคะ` : `Friend code saved. You both get ${refCreditTxt()} credit after your first rental`,
     self: lang ==='th'?'ใช้โค้ดตัวเองไม่ได้นะคะ':'You cannot use your own code',
     used: lang ==='th'?'คุณใช้โค้ดชวนเพื่อนไปแล้ว':'You have already used a referral code',
-    not_found: lang ==='th'?'ไม่พบโค้ดนี้ ลองตรวจอีกครั้ง':'Code not found — please check again',
+    not_found: lang ==='th'?'ไม่พบโค้ดนี้ ลองตรวจอีกครั้ง':'Code not found. Please check again',
+    error: lang === 'th' ? 'ยังใช้โค้ดไม่สำเร็จค่ะ กดใช้โค้ดอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap apply again',
   };
   toast(msg[res] || msg.not_found);
   if (res === 'ok' && inp) inp.value = '';
@@ -2768,7 +2870,8 @@ function renderTheLoop(c) {
   const progLine = nx
     ? (th ? `เช่าอีก ${nx[1]-r} ครั้ง ขึ้น${nx[2]}` : `${nx[1]-r} more rentals to ${nx[2]}`)
     : (th ? 'คุณอยู่ชั้นสูงสุดแล้ว' : 'Top tier reached');
-  const reward = nx ? ({
+  // สิทธิ์ตามชั้นยังไม่ได้ผูกกับการคิดเงินจริง จึงโชว์เฉพาะขั้นบันไดของชั้น ไม่โชว์สิทธิ์ที่ยังไม่ได้ให้
+  const reward = flowFix() ? '' : nx ? ({
     silver: th?'ชั้นเงิน: ส่งฟรีทุกครั้ง':'Silver: free shipping',
     gold:   th?'ชั้นทอง: ประกันชุดฟรี + จองก่อนใคร':'Gold: free protection + priority booking',
     platinum: th?'ชั้นแพลทินัม: สไตลิสต์ส่วนตัว + เปลี่ยนชุดกลางคันฟรี':'Platinum: personal stylist + free swaps'
@@ -3469,6 +3572,10 @@ function trackUrl(courier, no) {
 function rentalStatusLabel(s) {
   const th = { reserved:'จองแล้ว', hold:'รอโอนเพื่อยืนยัน', out:'จัดส่ง/กำลังใช้', returned:'คืนแล้ว', cancelled:'ยกเลิก', backup:'ชุดสำรอง'};
   const en = { reserved:'Reserved', hold:'Awaiting payment', out:'Shipped / In use', returned:'Returned', cancelled:'Cancelled', backup:'Spare'};
+  if (flowFix()) {   // ไม่โชว์คำสถานะดิบของระบบให้ลูกค้าเห็น
+    th.expired = 'ยังไม่ได้โอน'; en.expired = 'Not paid yet';
+    return (lang === 'th' ? th : en)[s] || (lang === 'th' ? 'กำลังดำเนินการ' : 'In progress');
+  }
   return (lang ==='th'? th : en)[s] || s;
 }
 // thumbnail ของออเดอร์ — ใช้รูปจริงถ้ามี ไม่งั้น fallback สีพื้น (เทียบกับ GARMENTS ที่โหลดไว้)
@@ -3499,6 +3606,7 @@ async function openOrders() {
   let rentals = [];
   try { rentals = await window.API.myRentals(CUSTOMER) || []; } catch (e) { console.warn(e); }
   renderOrders(rentals);
+  if (window.Flow && Flow.syncReturns) Flow.syncReturns();   // สถานะแจ้งส่งคืนจากระบบ (ไม่ใช่แค่ที่จำไว้ในเครื่อง)
 }
 function closeOrders() { $('#ordersOverlay').classList.remove('open'); document.body.style.overflow =''; }
 let _myRentals = [];
@@ -3608,7 +3716,7 @@ function orderCard(r, spareList) {
   const status = rentalStatusLabel(isSpare ? 'backup' : r.status);
   const stClass = isSpare ? 'spare'
     : r.status ==='returned'?'done' : r.status ==='cancelled'?'cancel' : r.status ==='out'?'out'
-    : r.status ==='hold'?'hold' :'res';
+    : r.status ==='hold'?'hold' : (r.status === 'expired' && flowFix()) ? 'hold' :'res';
   const url = (r.courier && r.tracking_no) ? trackUrl(r.courier, r.tracking_no) : null;
   const ship = (r.courier && r.tracking_no) ?`
     <div class="orow"><span>${lang ==='th'?'ขนส่ง':'Courier'}</span>${
@@ -3621,8 +3729,20 @@ function orderCard(r, spareList) {
   const durLine = r.rent_days ? `<div class="orow"><span>${lang==='th'?'ระยะเวลา':'Duration'}</span>${r.rent_days} ${lang==='th'?'วัน':'days'}</div>` : '';
   const reRent =`<button class="obtn" onclick="reRentByCode('${(r.code||'').replace(/'/g,"")}')">${lang ==='th'?'เช่าอีก':'Rent again'}</button>`;
   // ออเดอร์ที่ยังรอชำระ — ปุ่มหลักคือกลับไปจ่าย/ส่งสลิป (กันลูกค้าค้างสถานะ hold)
-  const payB = (!isSpare && r.status ==='hold')
-    ?`<button class="obtn" onclick="orderPay('${r.rental_id}')">${lang ==='th'?'โอนและแนบสลิป':'Pay / send slip'}</button>`:'';
+  // เลยเวลากันชุดแล้ว: ระบบยังรับโอนต่ออีก 48 ชั่วโมง (เช็กคิวซ้ำหลังโอน) และจองใหม่ได้เสมอ
+  const fixOn = flowFix();
+  const expired = fixOn && !isSpare && r.status === 'expired';
+  const holdEnd = r.hold_until ? new Date(r.hold_until).getTime() : NaN;
+  const canLatePay = expired && (isNaN(holdEnd) ? String(r.use_date || '') >= todayStr() : Date.now() < holdEnd + 48 * 36e5);
+  const payB = (!isSpare && (r.status ==='hold' || canLatePay))
+    ?`<button class="obtn" onclick="orderPay('${r.rental_id}')">${lang ==='th'?(canLatePay ? 'โอนตอนนี้' : 'โอนและแนบสลิป'):(canLatePay ? 'Pay now' : 'Pay / send slip')}</button>`:'';
+  const againB = expired ? `<button class="obtn ghost" onclick="reRentByCode('${(r.code||'').replace(/'/g,"")}')">${lang ==='th'?'จองใหม่':'Book again'}</button>` : '';
+  // ชุดอยู่กับลูกค้าแล้ว: แจ้งปัญหาชุดในแชต · ยกเลิกเองไม่ได้แล้ว บอกทางติดต่อไว้
+  const outNow = fixOn && !isSpare && r.status === 'out';
+  const issueB = outNow ? `<a class="obtn ghost olink" href="${window.API.lineChat(`แจ้งตำหนิชุด ${r.code || r.name || ''}`.trim())}" target="_blank" rel="noopener">${lang ==='th'?'แจ้งปัญหาชุด':'Report an issue'}</a>` : '';
+  const cardHint = canLatePay ? (lang ==='th'?'ยังโอนได้ค่ะ โอนแล้วระบบเช็กคิวชุดให้อีกครั้ง':'You can still pay. We recheck the dress after payment')
+    : expired ? (lang ==='th'?'กดจองใหม่เพื่อเลือกวันได้เลยค่ะ':'Tap Book again to pick your date')
+    : outNow ? (lang ==='th'?'พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ<br>ชุดจัดส่งแล้วค่ะ เรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยนะคะ':'Anything off with the dress? Tell us within 24 hours of receiving it<br>The dress has shipped, so cancelling or changes go through our team in chat') : '';
   const review = (!isSpare && r.status ==='returned')
     ?`<button class="obtn ghost" onclick="openReview('${r.rental_id}','${(r.name||'').replace(/'/g,"")}')">${lang ==='th'?'รีวิว':'Review'}</button>`:'';
   // ยืดหยุ่นกว่าคู่แข่ง: ลูกค้ายกเลิก/เลื่อน/ต่อเวลาเองได้ (ผ่าน me-rpc gateway) — เฉพาะชุดหลัก
@@ -3632,7 +3752,7 @@ function orderCard(r, spareList) {
   const extendB = canExtend ?`<button class="obtn ghost" onclick="orderExtend('${r.rental_id}')">${lang ==='th'?'ต่อเวลา':'Extend'}</button>`:'';
   const cancelB = canCancelResched ?`<button class="obtn ghost" onclick="orderCancel('${r.rental_id}')">${lang ==='th'?'ยกเลิก':'Cancel'}</button>`:'';
   const returnB = (!isSpare && window.Flow) ? Flow.returnBtn(r) : '';   // แจ้งเลขพัสดุส่งคืนบนเว็บ
-  const actions = isSpare ? '' : `<div class="oactions">${payB}${returnB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${review}</div>`;
+  const actions = isSpare ? '' : `<div class="oactions">${payB}${againB}${returnB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${issueB}${review}</div>${cardHint ? `<div class="ohint">${cardHint}</div>` : ''}`;
   // ชุดสำรองของวันนี้ — เปิด/ปิดเรียกดูได้ (ไม่รก แต่กดดูได้ว่าเตรียมตัวไหนไว้)
   const spId = 'sp-' + r.rental_id;
   const sparesBox = (spareList && spareList.length) ? `
@@ -3702,7 +3822,83 @@ async function editOrderOccasion(rentalId) {
 }
 // ===== ยกเลิก / เลื่อน / ต่อเวลา (ลูกค้าทำเอง — ผ่าน gateway ที่เช็ค ownership) =====
 function _isYmd(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+// ยกเลิก: บอกกติกาสั้น ๆ ก่อน · ยกเลิกทันเวลาเลือกได้ว่ารับเครดิตเต็ม หรือรับเงินโอนคืนบางส่วน
+// หลังยกเลิกบอกตามจริง: เครดิตเข้าทันที ส่วนเงินโอนคืนและมัดจำ โอนให้หลังลูกค้าส่งเลขบัญชีในแชต
+let _cancel = null;   // { rentalId, code, name }
 async function orderCancel(rentalId) {
+  if (!rentalId) return;
+  if (!flowFix()) return orderCancelOld(rentalId);
+  const TH = lang === 'th', baht = n => '฿' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const r = _myRentals.find(x => x.rental_id === rentalId) || {};
+  let qc = null, qm = null;
+  try { [qc, qm] = await Promise.all([window.API.quoteCancellation(rentalId, true), window.API.quoteCancellation(rentalId, false)]); } catch (e) { console.warn(e); }
+  if (!qc || qc.error) return orderCancelOld(rentalId);   // ถามกติกาไม่ได้ → ใช้หน้ายืนยันแบบเดิม
+  _cancel = { rentalId, code: r.code || '', name: r.name || '' };
+  const unpaid = r.status === 'hold' || r.status === 'expired';
+  const credit = Number(qc.rental_refund) || 0, pct = Number(qc.rental_refund_pct);
+  const cash = qm && !qm.error && qm.method === 'cash' ? (Number(qm.rental_refund) || 0) : 0, cashPct = qm ? Number(qm.rental_refund_pct) : NaN;
+  const dep = Number(qc.deposit_refund) || 0;
+  const early = Number(qc.notice_days) >= Number(qc.free_days);
+  const pc = v => (Number.isFinite(v) && v > 0 ? ` (${Math.round(v)}%)` : '');
+  const rule = unpaid ? (TH ? 'รายการนี้ยังไม่ได้โอน ยกเลิกได้เลยค่ะ' : 'Nothing has been paid yet. You can cancel right away')
+    : early && cash > 0 ? (TH ? 'ยกเลิกทันเวลาค่ะ เลือกรับค่าเช่าคืนได้ 2 แบบ' : 'You are cancelling in time. Choose how to get your rental fee back')
+    : credit > 0 ? (TH ? `ค่าเช่าคืนเป็นเครดิต ${baht(credit)}${pc(pct)} ใช้เช่าชุดครั้งต่อไปได้ค่ะ` : `Your rental fee comes back as ${baht(credit)}${pc(pct)} credit for your next rental`)
+    : (TH ? 'ยืนยันยกเลิกการเช่านี้ได้เลยค่ะ' : 'You can cancel this rental now');
+  const depLine = !unpaid && dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้าบัญชี หลังส่งเลขบัญชีในแชต LINE ค่ะ` : `Your ${baht(dep)} deposit is transferred back once you send a bank account in the LINE chat`) : '';
+  const twoWay = !unpaid && early && cash > 0 && credit > 0;
+  closeOrders(); closePayConfirm();
+  const ov = document.createElement('div');
+  ov.id = 'payConfirmOverlay'; ov.className = 'payov';
+  ov.onclick = (ev) => { if (ev.target === ov) closePayConfirm(); };
+  ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
+    <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
+    <div class="ps-ok">${TH ? 'ยกเลิกการเช่า' : 'Cancel this rental'}</div>
+    <div class="ps-sub">${esc(r.name || '')}${r.use_date ? ` · ${TH ? 'วันรับ' : 'Day 1'} ${fmtDay(r.use_date)}` : ''}</div>
+    <div id="cancelBody">
+      <div class="ps-note">${rule}${depLine ? `<br>${depLine}` : ''}</div>
+      ${twoWay ? `<button class="ps-go" onclick="confirmCancel(true)">${TH ? `ยกเลิก รับเครดิต ${baht(credit)}${pc(pct)}` : `Cancel, get ${baht(credit)}${pc(pct)} credit`}</button>
+        <div class="ps-sub">${TH ? 'เครดิตเข้ากระเป๋าทันที' : 'Credit lands in your wallet right away'}</div>
+        <button class="ps-go ps-go2" onclick="confirmCancel(false)">${TH ? `ยกเลิก รับเงินโอนคืน ${baht(cash)}${pc(cashPct)}` : `Cancel, get ${baht(cash)}${pc(cashPct)} by transfer`}</button>
+        <div class="ps-sub">${TH ? 'โอนคืนหลังส่งเลขบัญชีในแชต LINE' : 'Transferred once you send a bank account in the LINE chat'}</div>`
+      : `<button class="ps-go" onclick="confirmCancel(true)">${TH ? 'ยืนยันยกเลิก' : 'Confirm cancellation'}</button>`}
+      <div class="ps-sub" id="cancelMsg"></div>
+      <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ไม่ยกเลิก กลับไปออเดอร์ของฉัน' : 'Keep my booking'}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+}
+async function confirmCancel(asCredit) {
+  if (!_cancel) return;
+  const TH = lang === 'th', baht = n => '฿' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  const body = $('#cancelBody'), msg = $('#cancelMsg');
+  if (body) body.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  if (msg) { msg.className = 'ps-sub'; msg.textContent = TH ? 'กำลังยกเลิก' : 'Cancelling'; }
+  let res = null;
+  try { res = await window.API.cancelRental(_cancel.rentalId, asCredit); } catch (e) { console.warn(e); }
+  if (!res || !res.ok) {
+    if (body) body.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    if (msg) { msg.className = 'ps-sub ps-warn'; msg.textContent = TH ? 'ยังยกเลิกไม่สำเร็จค่ะ กดอีกครั้ง หรือทักทีมในแชตได้เลยนะคะ' : 'That did not go through. Please try again or message our team'; }
+    return;
+  }
+  const refund = Number(res.rental_refund) || 0, dep = Number(res.deposit_refund) || 0;
+  const isCredit = res.method === 'credit', needBank = (!isCredit && refund > 0) || dep > 0;
+  if (isCredit && refund > 0) {
+    CUSTOMER.credit_balance = (Number(CUSTOMER.credit_balance) || 0) + refund;
+    if ($('#credit')) $('#credit').textContent = '฿' + Math.round(CUSTOMER.credit_balance);
+  }
+  const lines = [
+    isCredit && refund > 0 ? (TH ? `เครดิต ${baht(refund)} เข้ากระเป๋าแล้ว ใช้เช่าชุดได้เลยค่ะ` : `${baht(refund)} credit is in your wallet`) : '',
+    !isCredit && refund > 0 ? (TH ? `ค่าเช่า ${baht(refund)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(refund)} rental fee is transferred once we have your bank account`) : '',
+    dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(dep)} deposit is transferred once we have your bank account`) : '',
+  ].filter(Boolean);
+  const chat = window.API.lineChat(TH ? `ขอส่งเลขบัญชีรับเงินคืน ${_cancel.code || _cancel.name}`.trim() : `Bank account for my refund ${_cancel.code || _cancel.name}`.trim());
+  if (body) body.innerHTML = `<div class="ps-done"><b>${TH ? 'ยกเลิกให้แล้วค่ะ' : 'Your rental is cancelled'}</b>${lines.map(x => `<span>${x}</span>`).join('')}</div>
+    ${needBank ? `<a class="ps-line" href="${chat}" target="_blank" rel="noopener">${TH ? 'ส่งเลขบัญชีในแชต LINE ของ LLOOP' : 'Send your bank account in the LLOOP LINE chat'}</a>` : ''}
+    <div class="ps-done" style="margin-top:6px"><button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button></div>`;
+  _cancel = null;
+}
+async function orderCancelOld(rentalId) {
   if (!rentalId) return;
   let msg = lang ==='th'?'ยืนยันยกเลิกการเช่านี้ใช่ไหมคะ':'Cancel this rental?';
   try {
@@ -3907,12 +4103,36 @@ function reRentByCode(code) {
 }
 
 // กลับไปจ่าย/ส่งสลิปสำหรับออเดอร์ที่ยังค้าง (hold)
-function orderPay(rentalId) {
-  const r = _myRentals.find(x => x.rental_id === rentalId); if (!r) return;
+// item = รายการจาก pending_payables (ยอดจริงของการจองนั้นจากระบบ) · others = จำนวนรายการอื่นที่ยังรอโอน
+async function orderPay(rentalId, item, others) {
+  const r = _myRentals.find(x => x.rental_id === rentalId);
+  if (!r && !item) return;
   const n = v => Math.round(Number(v) || 0);
   closeOrders();
-  showPayConfirm(savedPays().find(s => s.date === r.use_date && (s.codes || []).includes(r.code))
-    || { title: r.name || r.code, date: r.use_date, q: payParts({ rate: r.price, deposit: r.deposit, shipping: r.shipping, total: n(r.price) + n(r.deposit) + n(r.shipping) }) });
+  const fix = flowFix() && window.Flow && Flow.payables;
+  if (!fix) item = null;
+  if (fix && !item && r) {
+    // กดจากการ์ดออเดอร์: หายอดของการจองนี้จากระบบ (ตะกร้าเดียวกัน = ยอดเดียว) · ระบบยังไม่มี = ใช้ยอดแบบเดิม
+    try {
+      const items = await Flow.payables() || [];
+      item = items.find(x => x.rental_id === rentalId) || items.find(x => r.order_group && x.order_group === r.order_group)
+        || items.find(x => (x.codes || []).includes(r.code) && x.use_date === r.use_date) || null;
+      if (item) others = items.length - 1;
+    } catch (e) { item = null; }
+  }
+  const date = (item && item.use_date) || (r && r.use_date);
+  const codes = item && Array.isArray(item.codes) && item.codes.length ? item.codes : [r && r.code];
+  let o = savedPays().find(s => s.date === date && (s.codes || []).some(c => codes.includes(c)))
+    || (r ? { title: r.name || r.code, date: r.use_date, q: payParts({ rate: r.price, deposit: r.deposit, shipping: r.shipping, total: n(r.price) + n(r.deposit) + n(r.shipping) }) } : null);
+  if (item && n(item.amount) > 0 && (!o || n(o.q && o.q.net) !== n(item.amount))) {
+    // ยอดที่เครื่องจำไว้ไม่ตรงกับระบบ → เชื่อระบบ แสดงยอดรวมของการจองนั้น
+    const names = (item.names || []).filter(Boolean);
+    o = { title: names.length > 2 ? (lang === 'th' ? `${names.length} ชุด` : `${names.length} dresses`) : (names.join(lang === 'th' ? ' และ ' : ' and ') || (r && (r.name || r.code)) || ''),
+      date, q: { net: n(item.amount), flat: true }, mess: o && o.mess };
+  }
+  if (!o) { openOrders(); return; }
+  const late = !!(fix && ((item && item.expired) || (r && r.status === 'expired')));
+  showPayConfirm({ ...o, rentalId: (item && item.rental_id) || rentalId, late, others: fix ? (Number(others) || 0) : 0 });
 }
 
 // ===== ฟอร์มรีวิว (หลังคืนชุด) =====
@@ -3934,10 +4154,11 @@ function openReview(rentalId, name) {
     <div class="rvlabel">${lang ==='th'?'อยากเล่าเพิ่ม (ถ้ามี)':'Anything to add (optional)'}</div>
     <textarea id="rvComment" class="rvtext" rows="3" placeholder="${lang ==='th'?'ชอบตรงไหน ใส่ไปงานอะไร…':'What you loved, where you wore it…'}"></textarea>
     <div class="rvphotos">
-      <div class="rvvtitle">${lang ==='th'?'แนบรูปที่ใส่จริง รับเครดิต +฿15':'Add a photo wearing it earn ฿15'}</div>
+      <div class="rvvtitle">${lang ==='th'?`แนบรูปที่ใส่จริง รับเครดิต +${photoCreditTxt()}`:`Add a photo wearing it earn ${photoCreditTxt()}`}</div>
       <div class="rvvhint">${lang ==='th'?'รูปจริงของคุณจะไปโชว์ในหน้าชุด ช่วยให้เพื่อน ๆ ตัดสินใจง่ายขึ้น':'Your real photo appears on the dress page to help others'}</div>
       <input type="file" accept="image/*" multiple onchange="reviewPhotoUpload(this)">
       <div class="rvthumbs" id="rvThumbs"></div>
+      <div class="rvvhint" id="rvPhotoMsg" role="status"></div>
     </div>
     <div class="rvvideo">
       <div class="rvvtitle">${lang ==='th'?'ทำคลิปรีวิว รับเครดิตเพิ่ม ฿120':'Post a video review earn ฿120 credit'}</div>
@@ -3946,7 +4167,8 @@ function openReview(rentalId, name) {
       <input id="rvVideo" class="rvtext" placeholder="${lang ==='th'?'ลิงก์คลิปรีวิว https://...':'Video link https://...'}">
       <textarea id="rvVideoText" class="rvtext" rows="2" placeholder="${lang ==='th'?'เล่าสั้น ๆ ว่าในคลิปพูดถึงอะไร':'Summarize what you said in the clip'}"></textarea>
     </div>
-    <button class="rvsubmit" onclick="submitReview()">${lang ==='th'?'ส่งรีวิว':'Send review'}</button>`;
+    <div class="rvvhint" id="rvMsg" role="status" style="text-align:center"></div>
+    <button class="rvsubmit" id="rvSubmit" onclick="submitReview()">${lang ==='th'?'ส่งรีวิว':'Send review'}</button>`;
   $('#reviewOverlay').classList.add('open');
   document.body.style.overflow ='hidden';
   $('#reviewSheet').scrollTop = 0;
@@ -3961,7 +4183,44 @@ function setReviewFit(f) {
   document.querySelectorAll('#rvFit button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
 }
 // อัปรูปในรีวิว → เก็บ url + โชว์ thumb
+// ย่อรูปรีวิวเป็น JPEG ด้านยาวไม่เกิน 1600 (รูปจากกล้องมือถือมักเกิน 5 MB ที่คลังรูปรับได้) · ย่อไม่ได้ = ใช้ไฟล์เดิม
+function shrinkPhoto(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), im = new Image();
+    const done = out => { URL.revokeObjectURL(url); res(out || file); };
+    im.onload = () => {
+      try {
+        const k = Math.min(1, 1600 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(b => done(b ? new File([b], (file.name || 'photo').replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' }) : null), 'image/jpeg', 0.85);
+      } catch (e) { done(null); }
+    };
+    im.onerror = () => done(null);
+    im.src = url;
+  });
+}
+let _reviewUploads = 0;   // รูปที่กำลังอัปโหลดอยู่ (ส่งรีวิวรอให้เสร็จก่อน)
 async function reviewPhotoUpload(input) {
+  if (flowFix()) {
+    const picked = [...input.files]; input.value = '';
+    const TH = lang === 'th', box = $('#rvThumbs'), pm = $('#rvPhotoMsg');
+    if (!picked.length || !box) return;
+    if (pm) pm.textContent = TH ? 'กำลังอัปโหลดรูป' : 'Uploading';
+    let failed = 0;
+    for (const f of picked) {
+      const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.className = 'rvthumb'; im.style.opacity = '.5'; box.appendChild(im);
+      _reviewUploads++;
+      let urls = [];
+      try { urls = await window.API.uploadPhotos([await shrinkPhoto(f)]) || []; } catch (e) { urls = []; }
+      _reviewUploads--;
+      if (urls.length) { _reviewPhotos.push(...urls); im.style.opacity = ''; }
+      else { failed++; im.remove(); }
+    }
+    if (pm) pm.textContent = failed ? (TH ? 'มีรูปที่ยังอัปโหลดไม่สำเร็จค่ะ เลือกรูปนั้นอีกครั้งได้เลยนะคะ' : 'A photo did not upload. Please pick it again') : '';
+    return;
+  }
   const files = [...input.files]; if (!files.length) return;
   files.forEach(f => { const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.className = 'rvthumb'; $('#rvThumbs').appendChild(im); });
   try { const urls = await window.API.uploadPhotos(files); _reviewPhotos.push(...urls); } catch (e) { /**/ }
@@ -3971,6 +4230,36 @@ async function submitReview() {
   if (!_reviewRating) { toast(lang ==='th'?'ให้ดาวก่อนนะคะ':'Pick a star rating first'); return; }
   const comment = ($('#rvComment') && $('#rvComment').value || '').trim();
   const video = ($('#rvVideo') && $('#rvVideo').value || '').trim();
+  if (flowFix()) {
+    // ขอบคุณก็ต่อเมื่อระบบรับรีวิวจริง · ไม่สำเร็จ ฟอร์มยังอยู่ให้กดส่งอีกครั้ง
+    const TH = lang === 'th', btn = $('#rvSubmit'), m = $('#rvMsg');
+    const say = tx => { if (m) m.textContent = tx; };
+    if (btn) { btn.disabled = true; btn.textContent = TH ? 'กำลังส่ง' : 'Sending'; }
+    for (let i = 0; _reviewUploads > 0 && i < 150; i++) { say(TH ? 'รอรูปอัปโหลดสักครู่นะคะ' : 'Waiting for your photos'); await new Promise(r => setTimeout(r, 200)); }
+    say('');
+    let ok = false; const photos = !video && _reviewPhotos.length ? _reviewPhotos : null;
+    try {
+      if (video) {
+        const platform = $('#rvPlatform') ? $('#rvPlatform').value : '';
+        const vtext = ($('#rvVideoText') && $('#rvVideoText').value || '').trim();
+        ok = ((await window.API.submitVideoReview(_reviewRental, _reviewRating, _reviewFit, comment, video, platform, vtext)) || {}).ok === true;
+      } else {
+        const r = await window.API.addReview(_reviewRental, _reviewRating, _reviewFit, comment, photos);
+        ok = r != null && r !== 'not_found';
+      }
+    } catch (e) { console.warn(e); }
+    if (CONFIG.USE_MOCK) ok = true;
+    if (!ok) {
+      if (btn) { btn.disabled = false; btn.textContent = TH ? 'ส่งรีวิว' : 'Send review'; }
+      const tx = TH ? 'ยังส่งรีวิวไม่สำเร็จค่ะ กดส่งอีกครั้งได้เลยนะคะ' : 'That did not send. Please tap Send again';
+      say(tx); toast(tx); return;
+    }
+    closeReview();
+    toast(video ? (TH ? 'รับคลิปรีวิวแล้วค่ะ ตรวจเสร็จแล้วเพิ่มเครดิตให้นะคะ' : 'Got your video review. Credit is added once verified')
+      : photos ? (TH ? `ขอบคุณที่แชร์รูปจริงนะคะ เพิ่มเครดิต ${photoCreditTxt()} ให้แล้วค่ะ` : `Thank you for sharing. ${photoCreditTxt()} credit added`)
+      : (TH ? 'ขอบคุณสำหรับรีวิวนะคะ' : 'Thank you for your review'));
+    return;
+  }
   closeReview();
   if (video) {
     const platform = $('#rvPlatform') ? $('#rvPlatform').value : '';
@@ -4049,8 +4338,17 @@ function composeAddress() {
 function closeProfile() { $('#pOverlay').classList.remove('open'); document.body.style.overflow =''; }
 // ติ๊กยินยอมไว้แล้วกับบัญชีเดิม → ไม่ต้องติ๊กซ้ำในเครื่องนี้
 function socialOkFor(v) { try { return !!v && localStorage.getItem('lloop_social_ok') === v; } catch (e) { return false; } }
+// ข้อความใต้ช่องที่ยังขาด: เปิดหมวดที่พับอยู่ เลื่อนให้เห็น แล้วบอกตรงช่องนั้น (toast อย่างเดียวหายเร็วและมองไม่เห็นช่อง)
+function profileNeed(inputId, msgId, text) {
+  const el = $('#' + inputId), m = $('#' + msgId);
+  const det = el && el.closest('details'); if (det) det.open = true;
+  if (m) { m.textContent = text; m.classList.add('warn'); }
+  if (el) { try { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.focus({ preventScroll: true }); } catch (e) { /**/ } }
+  toast(text);
+}
 async function saveProfile() {
   if (!requireCustomer('profile')) return;
+  if (flowFix()) return saveProfileChecked();
   const TH = lang === 'th';
   const social = $('#pSocial') ? $('#pSocial').value.trim() : '';
   const socialOk = !!($('#pSocialOk') && $('#pSocialOk').checked);
@@ -4084,6 +4382,56 @@ async function saveProfile() {
     if (ok) { CUSTOMER.social_url = social; try { localStorage.setItem('lloop_social_ok', social); } catch (e) { /**/ } }
     else toast(TH ? 'บันทึก Instagram หรือ Facebook ไม่สำเร็จ ลองอีกครั้งนะคะ' : 'Could not save your social account, please try again');
   }
+}
+
+// บันทึกโปรไฟล์: บอกช่องที่ยังขาดตรงช่องนั้น · ขึ้นว่าบันทึกแล้วก็ต่อเมื่อระบบบันทึกสำเร็จจริง
+let _savingProfile = false;
+async function saveProfileChecked() {
+  if (_savingProfile) return;
+  const TH = lang === 'th';
+  const social = $('#pSocial') ? $('#pSocial').value.trim() : '';
+  const socialOk = !!($('#pSocialOk') && $('#pSocialOk').checked);
+  const sm = $('#pSocialMsg'), pm = $('#pSaveMsg'), btn = $('#pSaveBtn');
+  [sm, pm].forEach(m => { if (m) { m.textContent = ''; m.classList.remove('warn'); } });
+  if ($('#pSocial') && !social) return profileNeed('pSocial', 'pSocialMsg', TH ? 'กรอกชื่อบัญชี Instagram หรือ Facebook ตรงนี้ก่อนนะคะ' : 'Please add your Instagram or Facebook here');
+  if (social && !socialOk) return profileNeed('pSocialOk', 'pSocialMsg', TH ? 'ติ๊กช่องด้านบนนี้ก่อนนะคะ แล้วกดบันทึกได้เลยค่ะ' : 'Please tick the box above, then save');
+  // ค่าที่จะบันทึก (ยังไม่แตะ CUSTOMER จนกว่าระบบจะตอบว่าสำเร็จ) · null-safe เพราะฟอร์มสั้นไม่ได้ render ทุกช่อง
+  const next = Object.assign({}, CUSTOMER);
+  if ($('#pName')) next.name = $('#pName').value;
+  if ($('#pHeight')) next.height_cm = +$('#pHeight').value || null;
+  if ($('#pShoe')) next.shoe_size = $('#pShoe').value;
+  if ($('#pBust')) next.bust_in = +$('#pBust').value || null;
+  if ($('#pWaist')) next.waist_in = +$('#pWaist').value || null;
+  if ($('#pHip')) next.hip_in = +$('#pHip').value || null;
+  next.my_color_season = pSeason;
+  if ($('#pNotes')) next.notes = $('#pNotes').value;
+  if ($('#pPhone')) next.phone = $('#pPhone').value;
+  next.address = composeAddress();
+  if ($('#pWeight')) next.weight_kg = +$('#pWeight').value || null;
+  if ($('#pSize')) next.size = $('#pSize').value || null;
+  if ($('#pBirthday')) next.birthday = $('#pBirthday').value || null;
+  next.prefs = { styles: [...pStyles], occasions: [...pOccasions], fav_colors: $('#pFav') ? $('#pFav').value : '', avoid_colors: $('#pAvoid') ? $('#pAvoid').value : '' };
+  const label = btn ? btn.textContent : '';
+  const busy = on => { _savingProfile = on; if (btn) { btn.disabled = on; btn.textContent = on ? (TH ? 'กำลังบันทึก' : 'Saving') : label; } };
+  const fail = (m, text) => { busy(false); if (m) { m.textContent = text; m.classList.add('warn'); try { m.scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) { /**/ } } toast(text); };
+  busy(true);
+  let res = null;
+  try { res = window.API.saveProfile ? await window.API.saveProfile(next) : { ok: true }; } catch (e) { console.warn(e); }
+  if (!res || res.ok !== true) {
+    const login = res && bookFailKind(res) === 'login';
+    return fail(pm, login ? (TH ? 'เข้าสู่ระบบด้วย LINE อีกครั้งนะคะ แล้วกดบันทึกได้เลยค่ะ' : 'Please sign in with LINE again, then save')
+      : (TH ? 'ยังบันทึกไม่สำเร็จค่ะ กดบันทึกอีกครั้งได้เลยนะคะ' : 'That did not save. Please tap Save again'));
+  }
+  Object.assign(CUSTOMER, next);
+  if (social) {
+    let ok = false; try { ok = (await window.API.saveSocial?.(social, socialOk))?.ok === true; } catch (e) { console.warn(e); }
+    if (!ok) { const det = sm && sm.closest('details'); if (det) det.open = true; return fail(sm, TH ? 'ข้อมูลอื่นบันทึกแล้วค่ะ บัญชี Instagram หรือ Facebook ยังบันทึกไม่สำเร็จ กดบันทึกอีกครั้งนะคะ' : 'Everything else is saved. Your social account did not save, please tap Save again'); }
+    CUSTOMER.social_url = social; try { localStorage.setItem('lloop_social_ok', social); } catch (e) { /**/ }
+  }
+  busy(false);
+  closeProfile();
+  renderFilters(); renderGrid();
+  toast(t('saved'));
 }
 
 function toast(msg) {
@@ -4308,6 +4656,46 @@ function notifText(n) {
   };
   // fallback: อย่างน้อยดึงชื่อชุดจาก payload มาโชว์ แทนการ์ดเปล่า (กัน kind ใหม่ที่ยังไม่ map)
   const name = p.name || p.garment || '';
+  if (flowFix()) {
+    // ช่องที่ 4 = แตะแล้วไปไหน: 'orders' ออเดอร์ของฉัน · 'date:YYYY-MM-DD' ชุดที่ว่างวันนั้น · ว่าง = ใช้รหัสชุดในช่องที่ 3 (ถ้ามี)
+    const q = name ? `"${name}" ` : '', k = String(n.kind || '');
+    const amt = v => (Number(v) > 0 ? '฿' + Math.round(Number(v)).toLocaleString('en-US') : '');
+    const O = 'orders';
+    const F = {
+      due_soon:        p.today ? [th?'ถึงกำหนดคืนวันนี้':'Return is due today', th?`${q}ส่งคืนวันนี้นะคะ`:`${q}is due back today`, null, O]
+                               : [M.due_soon[0], M.due_soon[1], null, O],
+      late:            [M.late[0], th?`${q}ส่งคืนแล้วแจ้งเลขพัสดุได้เลยนะคะ`:`${q}please send it back and add the tracking number`, null, O],
+      abandon_checkout:[M.abandon_checkout[0], th?`${q}โอนเพื่อยืนยันได้เลยค่ะ`:`${q}pay to confirm`, null, O],
+      shipped:         [th?'จัดส่งชุดแล้ว':'Your dress is on its way', th?`${q}กำลังเดินทางไปหาคุณค่ะ`:`${q}has shipped`, null, O],
+      shipping_update: [th?'อัปเดตการจัดส่ง':'Delivery update', th?`${q}ดูสถานะพัสดุได้ที่ออเดอร์ของฉันค่ะ`:`${q}see tracking in My Rentals`, null, O],
+      delivered:       [th?'ชุดถึงแล้ว':'Your dress has arrived', th?`${q}ขอให้สนุกกับลุคนี้นะคะ`:`${q}enjoy your look`, null, O],
+      returned:        [th?'ได้รับชุดคืนแล้ว':'We received your return', th?`${q}ขอบคุณที่ส่งคืนค่ะ`:`${q}thank you`, null, O],
+      return_shipped:  [th?'รับแจ้งส่งคืนแล้ว':'Return noted', th?`${q}พอชุดถึงร้าน เราตรวจและแจ้งผลให้ค่ะ`:`${q}we will check it and update you`, null, O],
+      rental_bill:     [th?'มียอดรอโอน':'Amount due', th?`${amt(p.amount || p.due || p.total) ? 'ยอด ' + amt(p.amount || p.due || p.total) + ' ' : ''}ดูรายละเอียดได้ที่ออเดอร์ของฉันค่ะ`:`${amt(p.amount || p.due || p.total)} see details in My Rentals`, null, O],
+      bill_settled:    [th?'รับชำระครบแล้ว':'All settled', th?'เรียบร้อยค่ะ จองชุดต่อไปได้เลย':'You can book again', null, O],
+      deposit_refund_request:[th?'เตรียมโอนคืนมัดจำ':'Deposit refund', th?'ส่งเลขบัญชีในแชต LINE ของ LLOOP ได้เลยค่ะ':'Please send your bank account in the LLOOP LINE chat', null, O],
+      deposit_refunded:[th?'โอนคืนมัดจำแล้ว':'Deposit refunded', th?`${amt(p.amount || p.deposit_refund) ? amt(p.amount || p.deposit_refund) + ' ' : ''}โอนเข้าบัญชีของคุณแล้วค่ะ`:`${amt(p.amount || p.deposit_refund)} sent to your bank account`, null, O],
+      rental_cancelled:[th?'ยกเลิกการเช่าแล้ว':'Rental cancelled', th?`${q}ดูรายละเอียดได้ที่ออเดอร์ของฉันค่ะ`:`${q}see details in My Rentals`, null, O],
+      rental_rescheduled:[th?'เลื่อนวันให้แล้ว':'Rental rescheduled', th?`${q}ดูวันใหม่ได้ที่ออเดอร์ของฉันค่ะ`:`${q}see the new dates in My Rentals`, null, O],
+      extend_pending:  [th?'รอโอนค่าต่อเวลา':'Extension awaiting payment', th?`${q}โอนแล้ววันคืนใหม่มีผลค่ะ`:`${q}the new return date starts once paid`, null, O],
+      booking_confirmed:[th?'ยืนยันการจองแล้ว':'Booking confirmed', th?`${q}เตรียมจัดส่งให้นะคะ`:`${q}we are getting it ready`, null, O],
+      payment_confirmed:[th?'รับชำระแล้ว':'Payment received', th?`${q}ยืนยันการจองให้แล้วค่ะ`:`${q}your booking is confirmed`, null, O],
+      cart_confirmed:  [th?'จองชุดให้แล้ว':'Booked', th?'โอนเพื่อยืนยันได้ที่ออเดอร์ของฉันค่ะ':'Pay to confirm in My Rentals', null, O],
+      hold_expiring:   [th?'ชุดรอคุณอยู่':'Your pick is waiting', th?`${q}โอนเพื่อยืนยันได้เลยค่ะ`:`${q}pay to confirm`, null, O],
+      waitlist_open:   [th?'ถึงคิวของคุณแล้ว':'It is your turn', th?`${q}ว่างแล้ว จองได้เลยค่ะ`:`${q}is free. Book now`, p.code || p.garment],
+      date_interest:   [th?'ใกล้ถึงวันที่คุณเลือกไว้':'Your date is coming up', th?'เปิดดูชุดที่ว่างวันนั้นได้เลยค่ะ':'See what is free that day', null, /^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? 'date:' + p.date : ''],
+      streak_reward:   [th?'ของขวัญจากการกลับมาต่อเนื่อง':'A thank you for coming back', amt(p.amount || p.credit) ? (th?`เครดิต ${amt(p.amount || p.credit)} เข้ากระเป๋าแล้วค่ะ`:`${amt(p.amount || p.credit)} credit added`) : ''],
+    };
+    if (F[k]) return F[k];
+    if (M[k]) return M[k];
+    // ตระกูลที่ขึ้นต้นเหมือนกัน
+    if (/^subscription_/.test(k)) return [th?'สมาชิกรายเดือน':'Membership', th?'มีอัปเดตเรื่องสมาชิกของคุณค่ะ':'There is an update on your membership'];
+    if (/^pc_/.test(k)) return ['Personal Color', th?'มีอัปเดตเรื่องนัดวิเคราะห์สีของคุณค่ะ':'There is an update on your colour session'];
+    if (/^look_/.test(k)) return [th?'ลุคของคุณ':'Your look', th?'มีความเคลื่อนไหวในลุคที่คุณแชร์ค่ะ':'There is activity on a look you shared'];
+    if (/^group_/.test(k)) return [th?'ครอบครัวและกลุ่ม':'Family and groups', th?'มีอัปเดตจากกลุ่มของคุณค่ะ':'There is an update from your group'];
+    // ชนิดที่ยังไม่รู้จัก: เกี่ยวกับการเช่า (มีเลขการเช่า) → ไปออเดอร์ของฉัน · ไม่เดาเปิดหน้าชุด
+    return [th?'ข่าวจาก LLOOP':'News from LLOOP', name ? `"${name}"` : '', null, p.rental_id || p.rental ? O : ''];
+  }
   return M[n.kind] || [th?'การแจ้งเตือน':'Notification', name?`"${name}"`:'', p.code];
 }
 function relTime(ts) {
@@ -4336,9 +4724,11 @@ async function openInbox() {
     if (list) list.innerHTML = `<div class="ix-empty">${lang==='th'?'ยังไม่มีการแจ้งเตือน':'No notifications yet'}</div>`;
   } else if (list) {
     list.innerHTML = items.map(n => {
-      const [title, sub, code] = notifText(n);
+      const [title, sub, code, go] = notifText(n);
       const unread = !n.read_at;
-      const tap = code ? ` ix-tap" onclick="openNotifGarment('${esc(code)}')"` : '"';
+      const tap = go === 'orders' ? ` ix-tap" onclick="closeInbox();openOrders()"`
+        : /^date:/.test(go || '') && window.Flow ? ` ix-tap" onclick="closeInbox();Flow.goDate('${esc(go.slice(5))}')"`
+        : code ? ` ix-tap" onclick="openNotifGarment('${esc(code)}')"` : '"';
       return `<div class="ix-item ${unread?'unread':''}${tap}><i class="ix-dot ${unread?'':'read'}"></i>`
         + `<div class="ix-body"><div class="ix-title">${title}</div>`
         + `${sub?`<div class="ix-sub">${sub}</div>`:''}<div class="ix-time">${relTime(n.created_at)}</div></div></div>`;
@@ -4353,6 +4743,18 @@ function closeInbox() { $('#inboxMask')?.classList.remove('open'); }
 function openNotifGarment(code) { if (!code) return; closeInbox(); reRentByCode(code); }
 async function markAllRead() { await window.API.notifMarkRead?.(null); refreshUnread(); $('#inboxList')?.querySelectorAll('.ix-item.unread').forEach(el => { el.classList.remove('unread'); el.querySelector('.ix-dot')?.classList.add('read'); }); }
 async function setNotifPref(on) {
+  if (flowFix() && !CONFIG.USE_MOCK) {
+    // เปลี่ยนสวิตช์ได้ก็ต่อเมื่อระบบบันทึกสำเร็จ
+    let r = null; try { r = await window.API.notifSetPref?.(on); } catch (e) { r = null; }
+    if (r == null) {
+      const pref = $('#prefMarketing'); if (pref) pref.checked = !on;
+      toast(lang === 'th' ? 'ยังบันทึกไม่สำเร็จค่ะ ลองอีกครั้งนะคะ' : 'That did not save. Please try again');
+      return;
+    }
+    CUSTOMER.marketing_opt_in = on;
+    toast(lang==='th' ? (on?'เปิดรับข่าวสารแล้วค่ะ':'ปิดรับข่าวสารแล้วค่ะ ยังได้รับแจ้งเตือนสำคัญตามเดิมนะคะ') : (on?'Marketing on':'Marketing off. You still get important alerts'));
+    return;
+  }
   await window.API.notifSetPref?.(on);
   CUSTOMER.marketing_opt_in = on;
   toast(lang==='th' ? (on?'เปิดรับข่าวสารแล้วค่ะ':'ปิดรับข่าวสารแล้ว ยังได้รับแจ้งเตือนสำคัญอยู่') : (on?'Marketing on':'Marketing off · you still get important alerts'));
@@ -4410,6 +4812,7 @@ async function boot() {
   if (creditEl) creditEl.hidden =!loggedIn;
   const bellBtn = $('#bellBtn'); if (bellBtn) bellBtn.hidden = !loggedIn;
   if (loggedIn) refreshUnread();
+  if (loggedIn && window.Flow && Flow.loadInfo) Flow.loadInfo().catch(() => {});   // เวลากันชุด เครดิตรีวิว เครดิตชวนเพื่อน จากระบบ
   $('#credit').textContent ='฿'+ (CUSTOMER.credit_balance || 0);
   try { CUSTOMER._impact = await window.API.myImpact?.(CUSTOMER); } catch (e) { /**/ }
   // โหลดรายการที่หมายตา (wishlist) — guard กรณีไม่ได้ล็อกอิน
@@ -4559,7 +4962,8 @@ function routeDeepLink() {
             const body = th ? 'พิมพ์สถานที่ที่จะไป แล้วเลือกวันที่ สไตลิสต์จะเลือกชุดที่ว่างวันนั้นให้' : 'Type where you’re headed and pick a date · we’ll style you with what’s free that day';
             let quota;
             if (n == null) quota = th ? 'เข้าผ่าน LINE เพื่อใช้สิทธิ์สไตลิสต์' : 'Sign in via LINE to use the stylist';
-            else if (n <= 0) quota = th ? 'สิทธิ์สไตลิสต์รอบนี้หมดแล้ว ดูชุดในคลังเองได้เลย หรือรอรอบสิทธิ์ถัดไป' : 'No stylist credits left this round · browse freely or wait for the next cycle';
+            else if (n <= 0) quota = !flowFix() ? (th ? 'สิทธิ์สไตลิสต์รอบนี้หมดแล้ว ดูชุดในคลังเองได้เลย หรือรอรอบสิทธิ์ถัดไป' : 'No stylist credits left this round · browse freely or wait for the next cycle')
+              : th ? 'สิทธิ์สไตลิสต์ฟรี 5 ครั้งใช้ครบแล้วค่ะ เช่าชุด 1 ครั้ง รับเพิ่มอีก 3 ครั้ง ระหว่างนี้ดูชุดในคลังได้เลยนะคะ' : 'Your 5 free stylist sessions are used. Each rental adds 3 more. You can still browse every dress';
             else quota = th ? `ขั้นนี้ใช้สิทธิ์สไตลิสต์ 1 ครั้ง · คุณเหลืออีก <b style="color:var(--ok)">${n}</b> ครั้ง` : `This uses 1 stylist credit · you have <b style="color:var(--ok)">${n}</b> left`;
             r.className = 'vresult show';
             r.innerHTML = `<div class="note"><b style="color:var(--ink)">${head}</b><br>${body}<br><span style="color:var(--clay,#A75F3A)">${quota}</span></div>`;
