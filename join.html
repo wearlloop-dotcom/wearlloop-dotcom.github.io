@@ -174,21 +174,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="config.js?v=38"></script>
+<script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
-<script src="api.js?v=74"></script>
+<script src="api.js?v=75"></script>
+<script src="group-ui.js?v=1"></script>
 <script>
 // ===== state =====
-let LIVE = false;            // LIVE=true → Supabase จริง (CUSTOMER จาก LINE login) · false → mock พรีวิว
+let LIVE = false;            // LIVE=true เมื่อเข้า LINE แล้ว (CUSTOMER จาก LINE login)
 let CUSTOMER = null;         // {id, ...}
 let TOKEN = null;            // token จากลิงก์
 let PREVIEW = null;          // ข้อมูลกลุ่มจาก groupInvitePreview
-
-// mock fallback ให้ reviewer เห็นหน้า welcome โดยไม่ต้อง LINE login
-const MOCK_PREVIEW = {
-  name:'ครอบครัวของฉัน', kind:'family', member_count:3, valid:true,
-  inviter_name:'น้ำหวาน', inviter_picture:'https://i.pravatar.cc/120?img=32', owner_name:'น้ำหวาน'
-};
 
 const KIND_TH = { family:'ครอบครัว', friends:'แก๊งเพื่อน', couple:'คู่รัก' };
 const AVA_COLORS = ['#6FB3A6','#C9A86A','#B0857A','#7E8FB0','#A88BB0','#8AA37B'];
@@ -303,7 +299,7 @@ async function doJoin(){
     btn.disabled=true; btn.innerHTML='<span class="spin"></span>กำลังพาไปยืนยันด้วย LINE…';
     try{ await window.LiffAuth.signIn(); }
     catch(_e){ btn.disabled=false; btn.textContent='เข้าร่วมกลุ่ม';
-      alert('กรุณาเปิดลิงก์นี้ในแอป LINE เพื่อยืนยันตัวตนก่อนเข้าร่วมกลุ่มนะคะ'); }
+      window.G2.toast('เปิดลิงก์นี้ในแอป LINE นะคะ'); }
     return; // signIn จะ redirect ไป LINE login แล้วโหลดหน้านี้ใหม่ พร้อม CUSTOMER
   }
   btn.disabled=true; btn.innerHTML='<span class="spin"></span>กำลังเข้าร่วม…';
@@ -313,7 +309,7 @@ async function doJoin(){
     show('doneView');
     const gname=(r && r.group_name) || (PREVIEW && PREVIEW.name) || 'กลุ่ม';
     $('#doneMsg').textContent='ยินดีต้อนรับสู่ “'+gname+'” · กำลังพาเข้ากลุ่ม…';
-    setTimeout(()=>{ location.href='family.html'; }, 1200);
+    setTimeout(()=>{ location.href='family.html?g=1'; }, 1200);
   }catch(e){
     btn.disabled=false; btn.textContent='เข้าร่วมกลุ่ม';
     const code=(e && e.message) || '';
@@ -326,7 +322,7 @@ async function doJoin(){
     } else if(code==='guardian_not_member'){
       showEdge('เข้าร่วมยังไม่ได้','ต้องให้ผู้ปกครองอยู่ในกลุ่มนี้ก่อนถึงจะเพิ่มได้ ลองทักเพื่อนที่ชวนนะคะ');
     } else {
-      alert('เข้าร่วมกลุ่มไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
+      window.G2.toast('เข้าร่วมกลุ่มไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
     }
   }
 }
@@ -335,7 +331,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   $('#joinBtn').onclick=doJoin;
   TOKEN=readToken();
 
-  // ===== ลอง bootstrap LIVE (Supabase + LINE) · ล้มเหลว/ไม่ login ก็ตกไป mock =====
+  // ===== เข้า LINE แล้วต่อ Supabase =====
   try{
     if(window.API && window.CONFIG && !window.CONFIG.USE_MOCK){
       const s=await window.API.init();
@@ -344,7 +340,7 @@ document.addEventListener('DOMContentLoaded', async ()=>{
         LIVE=true;
       }
     }
-  }catch(e){ LIVE=false; console.warn('join LIVE bootstrap failed, fallback mock:', e); }
+  }catch(e){ LIVE=false; console.warn('join: not signed in', e); }
 
   $('#demoNote').innerHTML = LIVE
     ? ''
@@ -356,8 +352,8 @@ document.addEventListener('DOMContentLoaded', async ()=>{
     return;
   }
 
-  // ===== โหลด preview =====
-  if(LIVE){
+  // ===== โหลด preview (อ่านได้โดยยังไม่เข้า LINE · ไม่มีกลุ่มตัวอย่าง) =====
+  {
     try{
       const p=unwrap(await window.API.groupInvitePreview(TOKEN));
       if(!p || p.error==='bad_token' || p.valid===false){
@@ -376,9 +372,6 @@ document.addEventListener('DOMContentLoaded', async ()=>{
     }catch(e){
       showEdge('เปิดคำเชิญไม่สำเร็จ','ลองใหม่อีกครั้ง หรือขอลิงก์ใหม่จากเพื่อนที่ชวนนะคะ');
     }
-  } else {
-    // mock · โชว์ welcome ให้ reviewer เห็นดีไซน์
-    PREVIEW=MOCK_PREVIEW; renderWelcome(MOCK_PREVIEW);
   }
 });
 </script>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เลือกชุดของคุณ · LLOOP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBFAF7; --ink:#1A1A1A; --soft:#F5F4F2; --soft2:#EFEDE9; --line:#E7E5E1;
+    --muted:#8C8B86; --sage:#6FB3A6; --sage-bg:#E4F0EC; --ok:#0F6E56;
+    --gold:#C9A86A; --sand:#F2ECDD;
+    --display:'Poppins','Prompt',sans-serif;
+    --sans:'Inter','Prompt',-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+  .contain{max-width:560px;margin:0 auto;padding:0 18px}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  header{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
+  .hbar{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .logo{font-family:var(--display);font-size:23px;font-weight:700;letter-spacing:1px}
+  .back{font-size:12.5px;color:var(--muted);text-decoration:none}
+  .hero{padding:26px 0 2px;text-align:center}
+  .eyebrow{font-size:11px;letter-spacing:3px;color:var(--gold);font-weight:600}
+  .htitle{font-family:var(--display);font-size:25px;font-weight:600;margin-top:6px}
+  .hsub{color:var(--muted);margin-top:4px}
+  .tones{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .tone{background:var(--sand);color:#7a6433;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:500}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+  .who{font-family:var(--display);font-size:15px;font-weight:600;text-align:center;margin-bottom:12px}
+  .btn{background:var(--ink);color:#fff;border:1px solid transparent;border-radius:10px;padding:14px 12px;font-size:14px;font-weight:600;width:100%;text-align:center;text-decoration:none;display:block}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.sage{background:var(--sage)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .sug{text-align:center}
+  .sug img{width:100%;max-width:280px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--soft2);display:block;margin:0 auto}
+  .sug .nm{font-weight:600;font-size:15px;margin-top:12px}
+  .sug .mt{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .two{display:flex;gap:10px;margin-top:16px}
+  .two > *{flex:1 1 0;min-width:0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+  .card{border:2px solid transparent;border-radius:12px;background:var(--bg);padding:0;text-align:left;overflow:hidden;position:relative;color:inherit;font:inherit;min-width:0}
+  .card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--soft2)}
+  .card .ci{padding:8px 10px 10px}
+  .card .cn{font-size:12.5px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .cm{font-size:11.5px;color:var(--muted)}
+  .card.sel{border-color:var(--sage);background:var(--sage-bg)}
+  .card.taken{opacity:.45;cursor:not-allowed}
+  .card .tk{position:absolute;top:8px;left:8px;background:rgba(26,26,26,.78);color:#fff;font-size:10.5px;border-radius:20px;padding:3px 9px}
+  .card .ck{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--sage);display:none;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700}
+  .card.sel .ck{display:flex}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:30}
+  .bar .in{max-width:524px;margin:0 auto}
+  .daterow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .daterow input{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;background:#fff;min-width:0;flex:1}
+  .state{text-align:center;padding:26px 12px}
+  .state h4{font-family:var(--display);font-size:18px;font-weight:600;margin-bottom:6px}
+  .state p{color:var(--muted);margin-bottom:16px}
+  .state.ok h4{color:var(--ok)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header><div class="contain hbar">
+  <div class="logo">LLOOP</div>
+  <a class="back" href="index.html">หน้าหลัก</a>
+</div></header>
+
+<div class="contain">
+  <div class="hero">
+    <div class="eyebrow" id="eb">จัดชุดเป็นกลุ่ม</div>
+    <h1 class="htitle" id="ttl">เลือกชุดของคุณ</h1>
+    <p class="hsub" id="sub"></p>
+    <div class="tones" id="tones"></div>
+  </div>
+  <div id="root"><div class="sec"><div class="state"><p>กำลังโหลด…</p></div></div></div>
+</div>
+<div class="bar hide" id="bar"><div class="in"><button class="btn sage" id="go" disabled>ยืนยันชุดนี้</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=38"></script>
+<script src="data.js?v=39"></script>
+<script src="liffAuth.js?v=56"></script>
+<script src="me-api.js?v=56"></script>
+<script src="api.js?v=75"></script>
+<script src="group-ui.js?v=1"></script>
+<script>
+// ============================================================
+//  pick.html · คนในงานเลือกหรือยืนยันชุดของตัวเอง (group_flow2_2026_12.sql)
+//  เปิดด้วย ?t=<ลิงก์ชวนของงาน> หรือ ?event=<งาน> · ยืนยันแล้วไปหน้าจ่ายทันที (แยกจ่าย)
+//  สวิตช์ group_flow2 ปิด หรือเรียกไม่สำเร็จ = พาไปหน้าสถานะงานแบบเดิม
+// ============================================================
+const $ = s => document.querySelector(s);
+const G = window.G2, esc = G.esc;
+const TOKEN = G.param('t');
+let EVENT = G.param('event');
+let INFO = null, DATE = null;
+const SEL = {};          // wearer → code ที่เลือกอยู่
+const OPEN = {};         // wearer → เปิดรายการชุดอื่นอยู่
+
+function state(title, body, btn, href, ok){
+  $('#bar').classList.add('hide');
+  $('#root').innerHTML = `<div class="sec"><div class="state ${ok?'ok':''}"><h4>${esc(title)}</h4>${body?`<p>${esc(body)}</p>`:''}
+    ${btn?`<a class="btn ${ok?'sage':'ghost'}" href="${href}">${esc(btn)}</a>`:''}</div></div>`;
+}
+
+async function boot(){
+  if(!TOKEN && !EVENT){ state('ยังไม่มีงานให้เลือกชุด', 'เปิดจากลิงก์ที่เพื่อนส่งให้นะคะ', 'ไปหน้าหลัก', 'index.html'); return; }
+  let live = false;
+  try{
+    if(window.API && window.CONFIG && !window.CONFIG.USE_MOCK){
+      const r = await window.API.init();
+      live = !!(r && r.CUSTOMER && r.CUSTOMER.id && r.lineUid);
+    }
+  }catch(e){}
+  if(!live){
+    try{ history.replaceState(null, '', TOKEN ? '?t=' + encodeURIComponent(TOKEN) : '?event=' + encodeURIComponent(EVENT)); }catch(_e){}
+    G.loginState('#root', 'เข้าสู่ระบบเพื่อเลือกชุด', 'ใช้ LINE ของคุณ แตะครั้งเดียวค่ะ');
+    return;
+  }
+  if(TOKEN){
+    const j = await window.API.group2Join(TOKEN);
+    if(!j.on){ state('ลิงก์นี้ยังเปิดไม่ได้ค่ะ', 'ลองใหม่อีกครั้ง หรือทักแอดมินได้เลย', 'ไปหน้าหลัก', 'index.html'); return; }
+    if(j.error){
+      const msg = { bad_token:['ลิงก์นี้ใช้ไม่ได้แล้ว','ขอลิงก์ใหม่จากเจ้าของงานนะคะ'], past:['งานนี้ผ่านไปแล้วค่ะ',''], full:['งานนี้คนครบแล้วค่ะ','ทักเจ้าของงานได้เลย'],
+                    rent_paused:['มีรายการค้างอยู่ค่ะ','ทักแอดมินได้เลยนะคะ'] }[j.error] || ['เข้างานไม่สำเร็จ','ลองใหม่อีกครั้งนะคะ'];
+      state(msg[0], msg[1], 'ไปหน้าหลัก', 'index.html'); return;
+    }
+    EVENT = j.event;
+    if(j.host){ location.replace('event.html?event=' + encodeURIComponent(EVENT)); return; }
+  }
+  await load();
+}
+
+async function load(){
+  const r = await window.API.group2PickInfo(EVENT, DATE);
+  if(!r.on){ location.replace('event.html?event=' + encodeURIComponent(EVENT)); return; }   // สวิตช์ปิด = หน้าเดิม
+  if(r.error){
+    if(r.error==='not_mine'){ location.replace('event.html?event=' + encodeURIComponent(EVENT)); return; }
+    state(r.error==='denied' ? 'เห็นได้เฉพาะคนในงานค่ะ' : 'ไม่พบงานนี้', 'ขอลิงก์จากเจ้าของงานได้เลยนะคะ', 'ไปหน้าหลัก', 'index.html'); return;
+  }
+  INFO = r;
+  render();
+}
+
+function dressLine(d, withPrice){
+  return [d.color_name, d.size ? 'ไซส์ ' + d.size : '', withPrice ? G.baht(d.rate) : ''].filter(Boolean).join(' · ');
+}
+
+function render(){
+  const ev = INFO.event, k = G.kind(ev.kind), people = INFO.people || [], each = ev.pay_mode === 'each';
+  $('#eb').textContent = k.name;
+  $('#ttl').textContent = ev.title || 'เลือกชุดของคุณ';
+  $('#sub').textContent = k.date + ' ' + G.thaiDate(ev.use_date) + ' · จัดโดย ' + (ev.leader || '');
+  $('#tones').innerHTML = (ev.tones||[]).map(t=>`<span class="tone">${esc(G.tone(t))}</span>`).join('');
+
+  // ยืนยันครบแล้วและมีบิลรอจ่าย → ไปหน้าจ่ายทันที
+  const todo = people.filter(p=>p.state==='choosing' || (p.state==='picked' && OPEN[p.wearer]));
+  const bill = people.find(p=>p.state==='confirmed' && p.order_group);
+  if(!todo.length && bill){ location.replace('pay.html?order=' + encodeURIComponent(bill.order_group)); return; }
+
+  let h = '';
+  if(ev.date_mode==='range' && ev.range && todo.length){
+    const cur = DATE || (people[0] && people[0].use_date) || ev.range.from;
+    h += `<div class="sec"><div class="daterow"><span>วันที่ใช้ของคุณ</span>
+      <input type="date" id="myDate" min="${esc(ev.range.from)}" max="${esc(ev.range.to)}" value="${esc(cur)}"></div></div>`;
+  }
+  people.forEach(p=>{
+    const many = people.length > 1;
+    h += `<div class="sec" data-w="${esc(p.wearer)}">`;
+    if(many) h += `<div class="who">${p.me ? 'ชุดของคุณ' : 'ชุดของ ' + esc(p.name)}</div>`;
+    if(p.state==='paid'){
+      h += `<div class="state ok"><h4>จ่ายแล้วค่ะ</h4><p>${esc(p.chosen ? p.chosen.name : '')}</p></div>`;
+    } else if(p.state==='confirmed'){
+      h += `<div class="state"><h4>เลือกแล้วค่ะ</h4><p>${esc(p.chosen ? p.chosen.name : '')}</p></div>`;
+    } else if(p.state==='picked' && !OPEN[p.wearer]){
+      const d = p.chosen || {};
+      h += `<div class="sug">${d.photo?`<img src="${esc(d.photo)}" alt="">`:''}
+        <div class="nm">${esc(d.name||'')}</div><div class="mt">${esc(dressLine(d, false))}</div>
+        <div class="state ok" style="padding:14px 0 0"><h4>เลือกแล้วค่ะ</h4></div>
+        <div class="two"><button class="btn ghost" data-other="${esc(p.wearer)}">เปลี่ยนชุด</button>
+          <a class="btn" href="event.html?event=${encodeURIComponent(ev.id)}">ดูชุดของทั้งกลุ่ม</a></div></div>`;
+    } else {
+      const s = p.suggested, showGrid = OPEN[p.wearer] || !s;
+      if(s && !showGrid){
+        h += `<div class="sug"><img src="${esc(s.photo||'')}" alt="">
+          <div class="nm">${esc(s.name)}</div><div class="mt">${esc(dressLine(s, each))}</div>
+          <div class="two"><button class="btn ghost" data-other="${esc(p.wearer)}">เลือกชุดอื่น</button>
+            <button class="btn sage" data-take="${esc(p.wearer)}" data-code="${esc(s.code)}">ใส่ชุดนี้</button></div></div>`;
+      } else {
+        const opts = (p.options||[]).slice();
+        if(s && !opts.some(o=>o.code===s.code)) opts.unshift(Object.assign({ taken:false }, s));
+        h += opts.length ? `<div class="grid">` + opts.map(o=>`
+          <button type="button" class="card ${o.taken?'taken':''} ${SEL[p.wearer]===o.code?'sel':''}" ${o.taken?'disabled':''} data-pick="${esc(p.wearer)}" data-code="${esc(o.code)}">
+            <img src="${esc(o.photo||'')}" alt="" loading="lazy">
+            ${o.taken?'<span class="tk">มีคนเลือกแล้ว</span>':''}<span class="ck">✓</span>
+            <div class="ci"><div class="cn">${esc(o.name)}</div><div class="cm">${esc(dressLine(o, each))}</div></div>
+          </button>`).join('') + `</div>`
+          : `<div class="state"><h4>ชุดวันนี้เต็มแล้วค่ะ</h4><p>ทักเจ้าของงานเพื่อเปลี่ยนโทนสีหรือวันได้เลย</p></div>`;
+      }
+    }
+    h += `</div>`;
+  });
+  $('#root').innerHTML = h;
+  syncBar();
+  const md = $('#myDate');
+  if(md) md.onchange = () => { DATE = md.value || null; Object.keys(SEL).forEach(k=>delete SEL[k]); load(); };
+}
+
+// แถบยืนยันด้านล่าง: ขึ้นเมื่อมีรายการชุดเปิดอยู่ และกดได้เมื่อเลือกครบ
+function syncBar(){
+  const ev = INFO.event, each = ev.pay_mode === 'each';
+  const need = (INFO.people||[]).filter(p=>p.state==='choosing' || (p.state==='picked' && OPEN[p.wearer]));
+  const grid = !!document.querySelector('.grid');
+  $('#bar').classList.toggle('hide', !grid);
+  const ready = each ? need.every(p=>SEL[p.wearer]) && need.length > 0 : need.some(p=>SEL[p.wearer]);
+  $('#go').disabled = !ready;
+  $('#go').textContent = each ? 'ยืนยันและไปจ่าย' : 'ยืนยันชุดนี้';
+}
+
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-other]');
+  if(o){ OPEN[o.dataset.other] = true; render(); window.scrollTo({ top: 0 }); return; }
+  const t = e.target.closest('[data-take]');
+  if(t){
+    SEL[t.dataset.take] = t.dataset.code;
+    const need = (INFO.people||[]).filter(p=>p.state==='choosing');
+    if(INFO.event.pay_mode !== 'each' || need.every(p=>SEL[p.wearer])) return confirmPick(t);
+    G.toast('เลือกชุดของอีกคนต่อได้เลยค่ะ');
+    return;
+  }
+  const c = e.target.closest('[data-pick]');
+  if(c && !c.disabled){
+    SEL[c.dataset.pick] = c.dataset.code;
+    document.querySelectorAll(`[data-pick="${CSS.escape(c.dataset.pick)}"]`).forEach(x=>x.classList.toggle('sel', x === c));
+    syncBar();
+  }
+});
+$('#go').onclick = () => confirmPick($('#go'));
+
+async function confirmPick(btn){
+  const picks = Object.keys(SEL).map(w=>({ wearer:w, code:SEL[w] }));
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังจองชุด…';
+  const r = await window.API.group2PickConfirm(INFO.event.id, picks, DATE);
+  if(r.on && r.ok && r.order_group){ location.replace('pay.html?order=' + encodeURIComponent(r.order_group)); return; }
+  btn.disabled = false; btn.textContent = label;
+  if(r.on && r.ok){
+    Object.keys(SEL).forEach(k=>{ delete SEL[k]; delete OPEN[k]; });
+    G.toast('เลือกชุดแล้วค่ะ เจ้าของงานเห็นแล้ว');
+    return load();
+  }
+  const err = r.error || '';
+  if(err==='taken' || err==='not_allowed'){
+    Object.keys(SEL).forEach(k=>{ delete SEL[k]; OPEN[k] = true; });
+    G.toast('ชุดนี้มีคนเลือกไปแล้วค่ะ เลือกชุดอื่นได้เลย'); return load();
+  }
+  if(err==='kyc_required'){
+    const v = await G.sheet({ title:'ยืนยันตัวตนก่อนนะคะ', text:'ทำครั้งเดียว แล้วกลับมาเลือกชุดได้เลยค่ะ', actions:[{ label:'ยืนยันตัวตน', primary:true, value:true }] });
+    if(v) location.href = 'index.html?go=verify';
+    return;
+  }
+  if(err==='rent_paused'){ G.toast('มีรายการค้างอยู่ค่ะ ทักแอดมินได้เลย'); return; }
+  if(err==='incomplete'){ G.toast('เลือกชุดให้ครบทุกคนก่อนนะคะ'); return; }
+  G.toast('ยังจองไม่สำเร็จ ลองอีกครั้งนะคะ');
+  load();
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
