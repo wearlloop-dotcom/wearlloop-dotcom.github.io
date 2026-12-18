@@ -97,6 +97,29 @@
   .demo{font-size:11px;color:var(--muted);text-align:center;margin-top:26px;letter-spacing:.3px}
   .demo b{color:var(--sage)}
   .hide{display:none}
+  /* สรุปงาน (ทางใหม่) */
+  .g2top{display:flex;gap:10px;margin-top:14px}
+  .g2top .btn{flex:1 1 0;min-width:0;padding:13px 8px;font-size:13px;text-align:center;text-decoration:none;border:1px solid transparent}
+  .g2top .btn.ghost,.g2ra .btn.ghost{border-color:var(--line)}
+  .g2line{display:flex;align-items:center;justify-content:center;gap:2px;background:var(--sand);color:#7a6433;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;margin-top:10px;text-align:center}
+  .g2line.ok{background:var(--sage-bg);color:var(--ok)}
+  .g2count{display:flex;gap:10px;margin-top:14px}
+  .g2count div{flex:1 1 0;background:var(--soft);border-radius:10px;padding:10px 6px;text-align:center;font-size:11.5px;color:var(--muted)}
+  .g2count b{display:block;font-family:var(--display);font-size:20px;color:var(--ink);font-weight:600}
+  .g2row{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .g2row:last-child{border-bottom:none}
+  .g2ph{width:54px;height:72px;border-radius:8px;object-fit:cover;background:var(--soft2);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+  .g2mid{flex:1;min-width:0}
+  .g2nm{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .g2tag{font-size:10px;font-weight:600;background:var(--sand);color:#7a6433;border-radius:20px;padding:2px 8px}
+  .g2dr{font-size:12.5px;color:var(--ink);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .g2mt{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .g2ra{display:flex;gap:8px;margin-top:9px}
+  .g2ra .btn{flex:1 1 0;min-width:0;padding:10px 6px;font-size:12px;text-align:center;text-decoration:none}
+  .g2ra input[type=date]{flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:12px;background:#fff}
+  .g2bless{text-align:center;padding:8px 6px 2px}
+  .g2bless h4{font-family:var(--display);font-size:19px;color:var(--ok);font-weight:600}
+  .g2bless p{color:var(--ink);margin-top:6px}
 </style>
 </head>
 <body>
@@ -107,9 +130,9 @@
 
 <div class="contain">
   <div class="hero">
-    <div class="eyebrow">split pay</div>
-    <h1 class="htitle">สถานะการจ่าย · จองตีมกับเพื่อน</h1>
-    <p class="hsub">เช็กได้ว่าใครจ่ายแล้ว ใครยังรอ พร้อมยอดรวมทั้งตีมค่ะ</p>
+    <div class="eyebrow" id="evEyebrow">split pay</div>
+    <h1 class="htitle" id="evTitle">สถานะการจ่าย · จองตีมกับเพื่อน</h1>
+    <p class="hsub" id="evSub">เช็กได้ว่าใครจ่ายแล้ว ใครยังรอ พร้อมยอดรวมทั้งตีมค่ะ</p>
     <div class="palette" id="themePill" style="display:none"><span class="pdot"></span><span id="themeName">ตีมร่วม</span></div>
   </div>
 
@@ -149,23 +172,28 @@
     </div>
   </div>
 
+  <!-- สรุปงานแบบใหม่ (สวิตช์ group_flow2) -->
+  <div class="hide" id="g2root"></div>
+
   <!-- edge / empty state -->
   <div class="sec hide" id="edgeSec"><div id="edgeBody"></div></div>
 
-  <div class="demo" id="demoNote">หน้าสถานะการจ่าย LLOOP · ของจริงต่อกับ Supabase ผ่าน <b>liff/api.js</b> (group_event_status คืนสถานะจ่ายของทั้งอีเวนต์)</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="config.js?v=50"></script>
+<script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
-<script src="api.js?v=74"></script>
+<script src="api.js?v=76"></script>
+<script src="group-ui.js?v=1"></script>
 <script>
 // ============================================================
 //  event.html — Dashboard หัวหน้ากลุ่ม (split pay)
 //  เปิดด้วย ?event=<event_group> → ดูว่าใครจ่ายแล้ว/ยังในตีม
-//  LIVE = ต่อ Supabase จริงผ่าน window.API · ไม่งั้นวิ่งบน MOCK ในไฟล์นี้
+//  ต่อ Supabase จริงผ่าน window.API เท่านั้น · ยังไม่ได้เข้า LINE = ขึ้นปุ่มเข้าสู่ระบบ
+//  สวิตช์ group_flow2 เปิดและเป็นงานแบบใหม่ = หน้าสรุปงาน (ใครเลือกอะไร วันไหน จ่ายหรือยัง) · ไม่งั้น = หน้าสถานะจ่ายแบบเดิม
 // ============================================================
 const $ = s => document.querySelector(s);
 const AVA = ['#6FB3A6','#C9A86A','#B0857A','#7E8FB0','#A88BB0','#8AA37B'];
@@ -199,19 +227,6 @@ const EVENT_GROUP = readEvent();
 let POLL = null;        // ตัวจับเวลา auto-refresh
 
 // ============================================================
-//  MOCK (พรีวิวได้โดยไม่ต้องล็อกอิน LINE)
-// ============================================================
-const MOCK_STATUS = {
-  event_group:'EVT-204517', theme:'ทริปทะเลโทนซัมเมอร์',
-  paid_count:2, member_count:3, grand_total:1151,
-  members:[
-    { name:'พลอย',        order_group:'OG-9001', items:1, total:430, paid:true,  shipped:true  },
-    { name:'น้องเป่าเปา',  order_group:'OG-9002', items:1, total:291, paid:false, shipped:false },
-    { name:'คุณยายสมร',    order_group:'OG-9003', items:1, total:430, paid:true,  shipped:false },
-  ]
-};
-
-// ============================================================
 //  BOOTSTRAP
 // ============================================================
 async function boot(){
@@ -232,10 +247,13 @@ async function boot(){
       const cust = r && r.CUSTOMER;
       if(cust && cust.id && r.lineUid){ CUSTOMER = cust; LIVE = true; }
     }
-  }catch(e){ /* ตกไป mock */ }
+  }catch(e){ /* ยังไม่ได้เข้า LINE */ }
 
   if(!LIVE){
-    $('#demoNote').innerHTML = 'โหมดพรีวิว (mock) · เข้าผ่าน LINE จริงเพื่อดึงสถานะจาก Supabase';
+    showDash(false);
+    try{ history.replaceState(null, '', '?event=' + encodeURIComponent(EVENT_GROUP)); }catch(_e){}
+    window.G2.loginState('#edgeBody', 'เข้าสู่ระบบเพื่อดูงานนี้', 'เห็นได้เฉพาะคนในงานค่ะ');
+    return;
   }
 
   await load(false);
@@ -256,13 +274,15 @@ async function load(isRefresh){
 
   let st = null;
   try{
-    if(LIVE){
-      const r = await window.API.groupEventStatus(EVENT_GROUP, CUSTOMER);
-      if(r && r.error){ st = { error:(r.error.message||String(r.error)) }; }
-      else st = (r && r.data) || { error:'not_found' };
-    } else {
-      st = JSON.parse(JSON.stringify(MOCK_STATUS));
+    // ทางใหม่ก่อน: ปิดอยู่ ยังไม่รัน SQL เรียกไม่สำเร็จ หรือเป็นงานที่จองแบบเดิม = { on:false } แล้วใช้หน้าจอเดิมด้านล่าง
+    const v2 = await window.API.group2Status(EVENT_GROUP);
+    if(v2 && v2.on && !v2.error){
+      if(isRefresh){ btn.disabled=false; btn.textContent='รีเฟรช'; }
+      renderG2(v2); return;
     }
+    const r = await window.API.groupEventStatus(EVENT_GROUP, CUSTOMER);
+    if(r && r.error){ st = { error:(r.error.message||String(r.error)) }; }
+    else st = (r && r.data) || { error:'not_found' };
   }catch(e){ st = { error:'network' }; }
   finally{ if(isRefresh){ btn.disabled=false; btn.textContent='รีเฟรช'; } }
 
@@ -270,6 +290,7 @@ async function load(isRefresh){
 }
 
 function showDash(on){
+  $('#g2root').classList.add('hide');
   $('#summarySec').classList.toggle('hide', !on);
   $('#rosterSec').classList.toggle('hide', !on);
   $('#edgeSec').classList.toggle('hide', on);
@@ -331,7 +352,7 @@ function renderStatus(st){
   const rb = $('#remindBtn'), rh = $('#remindHint');
   if(unpaid>0){
     rb.disabled = false;
-    rb.onclick = () => alert('ระบบเตือนอัตโนมัติให้แล้วค่ะ — คุณช่วยทักเพื่อนใน LINE กลุ่มได้อีกแรงค่ะ');
+    rb.onclick = () => window.G2.toast('ระบบเตือนให้แล้วค่ะ ทักเพื่อนใน LINE กลุ่มได้อีกแรงนะคะ');
     rh.textContent = 'ยังเหลือ ' + unpaid + ' คนที่รอชำระ · ระบบเตือนอัตโนมัติให้อยู่แล้ว';
   } else {
     rb.disabled = true;
@@ -369,6 +390,148 @@ function renderStatus(st){
       ${unpaid>0?`<div class="trow"><span class="muted">รอชำระ ${unpaid} คน</span><span style="color:#8a6d2f">${baht(members.filter(m=>!m.paid).reduce((s,m)=>s+Number(m.total||0),0))}</span></div>`:''}
       <div class="trow hl"><span>ยอดรวมทั้งกลุ่ม</span><span>${baht(grand)}</span></div>
     </div>`;
+}
+
+// ============================================================
+//  สรุปงานแบบใหม่ (group_flow2): ใครเลือกชุดอะไร วันไหน จ่ายหรือยัง + เตือน / ส่งลิงก์
+//  เห็นแค่ชื่อเล่น ชุด วัน และสถานะ ไม่มีที่อยู่ เบอร์ หรือยอดเงินของคนอื่น
+// ============================================================
+const G = window.G2;
+const STATE_TXT = { choosing:'ยังไม่เลือก', picked:'เลือกแล้ว', confirmed:'เลือกแล้ว รอจ่าย', paid:'จ่ายแล้ว' };
+let G2ST = null;
+const BLESS = { family:'ขอให้สนุกกับงานนี้นะคะ ได้ใส่ชุดสวยพร้อมกันทั้งกลุ่มแล้ว',
+                bride:'ขอให้วันแต่งงานเต็มไปด้วยความสุข และสวยพร้อมกันทุกคนนะคะ',
+                brand:'ชุดพร้อมสำหรับวันถ่ายแล้วค่ะ ขอให้งานออกมาสวยทุกภาพ' };
+const shareUrl = st => G.liffUrl('pick.html?t=' + encodeURIComponent(st.token));
+const shareText = st => (st.title ? st.title + ' ' : '') + G.thaiDate(st.use_date) + ' เลือกชุดของคุณได้ที่ลิงก์นี้ค่ะ';
+
+function summaryText(st){
+  const lines = [ (st.title || G.kind(st.kind).name) + ' ' + G.thaiDate(st.use_date) ];
+  (st.members||[]).forEach((m,i)=>{
+    const d = m.dress ? [m.dress.name, m.dress.color_name, m.dress.size ? 'ไซส์ ' + m.dress.size : ''].filter(Boolean).join(' ') : 'ยังไม่เลือกชุด';
+    lines.push(`${i+1}. ${m.name} : ${d} : ${G.thaiDate(m.use_date)} : ${STATE_TXT[m.state]||''}`);
+  });
+  lines.push(`เลือกแล้ว ${st.picked_count} จาก ${st.member_count} คน จ่ายแล้ว ${st.paid_count} คน`);
+  return lines.join('\n');
+}
+
+function renderG2(st){
+  G2ST = st;
+  $('#summarySec').classList.add('hide'); $('#rosterSec').classList.add('hide'); $('#edgeSec').classList.add('hide');
+  $('#themePill').style.display = 'none';
+  const k = G.kind(st.kind), lead = !!st.is_leader, members = st.members || [];
+  $('#evEyebrow').textContent = k.name;
+  $('#evTitle').textContent = st.title || 'งานของเรา';
+  $('#evSub').textContent = k.date + ' ' + G.thaiDate(st.use_date) + (lead ? '' : ' · จัดโดย ' + (st.leader||''));
+
+  const dLine = G.discountLine(st.discount), hLine = lead ? G.hostFreeLine(st.discount) : '';
+  const tones = (st.tones||[]).map(G.tone).join(' ');
+  const mine = members.filter(m=>m.mine && m.state==='choosing');
+  const myPay = members.find(m=>m.order_group && m.state==='confirmed');
+  let h = '<div class="sec">';
+  if(st.all_paid){
+    h += `<div class="g2bless"><h4>ครบทุกคนแล้วค่ะ</h4><p>${esc(BLESS[st.kind]||BLESS.family)}</p></div>`;
+  }
+  h += `<div class="g2count"><div><b>${st.member_count}</b>คนในงาน</div><div><b>${st.picked_count}</b>เลือกชุดแล้ว</div><div><b>${st.paid_count}</b>จ่ายแล้ว</div></div>`;
+  if(tones) h += `<div class="seccap" style="text-align:center;margin-top:10px">${esc(k.tone)} ${esc(tones)}</div>`;
+  if(dLine) h += `<div class="g2line ${st.discount.pct>0?'ok':''}"><span>${esc(dLine)}</span>${G.iBtn('discount')}</div>`;
+  if(hLine) h += `<div class="g2line ${st.discount.host_free.done?'ok':''}"><span>${esc(hLine)}</span>${G.iBtn('hostfree')}</div>`;
+  // ปุ่มหลักของฉัน: ขั้นต่อไปขั้นเดียว
+  if(mine.length) h += `<div class="g2top"><a class="btn sage" href="pick.html?event=${encodeURIComponent(st.event_group)}">เลือกชุดของฉัน</a></div>`;
+  else if(lead && st.can_checkout) h += `<div class="g2top"><button class="btn sage" id="g2pay">สรุปและจ่าย</button></div>`;
+  else if((st.open_orders||[]).length) h += `<div class="g2top"><a class="btn sage" href="pay.html?order=${encodeURIComponent(st.open_orders[0])}">จ่ายเลย</a></div>`;
+  else if(myPay) h += `<div class="g2top"><a class="btn sage" href="pay.html?order=${encodeURIComponent(myPay.order_group)}">จ่ายเลย</a></div>`;
+  if(lead) h += `<div class="g2top"><button class="btn ghost" id="g2share">ส่งลิงก์ให้เพื่อน</button><button class="btn ghost" id="g2copy">คัดลอกสรุป</button></div>`;
+  h += '</div>';
+
+  h += `<div class="sec"><div class="sechead"><div><div class="sectitle">ใครเลือกอะไร</div>
+    <div class="seccap">${lead && !members.length ? 'ส่งลิงก์ให้เพื่อนกดก่อนนะคะ' : 'ชุด วันที่ใช้ และสถานะของแต่ละคน'}</div></div>
+    <button class="btn ghost sm" id="g2refresh">รีเฟรช</button></div>`;
+  h += members.map(m=>{
+    const d = m.dress;
+    const ph = d && d.photo ? `<img class="g2ph" src="${esc(d.photo)}" alt="" loading="lazy">` : `<div class="g2ph">รอเลือก</div>`;
+    const dr = d ? esc([d.name, d.color_name, d.size ? 'ไซส์ ' + d.size : ''].filter(Boolean).join(' · ')) : '';
+    const bd = m.state==='paid' ? 'ok' : m.state==='choosing' ? 'warn' : 'ship';
+    let acts = '';
+    if(lead && !m.mine && m.reachable !== undefined){
+      acts += m.reachable
+        ? `<button class="btn ghost" data-remind="${esc(m.wearer)}" data-name="${esc(m.name)}">เตือนเพื่อน</button><button class="btn ghost" data-share="1">ส่งลิงก์</button>`
+        : `<button class="btn ghost" data-share="1">ส่งลิงก์ให้เพื่อน</button>`;
+    }
+    if(lead && st.date_mode==='host' && (m.state==='choosing' || m.state==='picked'))
+      acts += `<input type="date" data-date="${esc(m.wearer)}" value="${esc(m.use_date||'')}" aria-label="วันของ ${esc(m.name)}">`;
+    return `<div class="g2row">${ph}<div class="g2mid">
+      <div class="g2nm">${esc(m.name)}${m.host?'<span class="g2tag">เจ้าของงาน</span>':''}<span class="bdg ${bd}">${STATE_TXT[m.state]||''}</span></div>
+      ${dr?`<div class="g2dr">${dr}</div>`:''}
+      <div class="g2mt">${esc(G.thaiDate(m.use_date))}${m.by?' · '+esc(m.by)+' ดูแล':''}${lead && m.reachable===false?' · ยังไม่ได้เพิ่มเพื่อน LLOOP':''}</div>
+      ${acts?`<div class="g2ra">${acts}</div>`:''}
+    </div></div>`;
+  }).join('') || '<div class="empty"><p>ยังไม่มีใครเข้างานค่ะ</p></div>';
+  h += '</div>';
+
+  const root = $('#g2root'); root.innerHTML = h; root.classList.remove('hide');
+  $('#g2refresh').onclick = () => load(false);
+  if($('#g2share')) $('#g2share').onclick = () => G.share(shareUrl(st), shareText(st));
+  if($('#g2copy')) $('#g2copy').onclick = async () => G.toast((await G.copy(summaryText(st))) ? 'คัดลอกสรุปแล้วค่ะ' : 'คัดลอกไม่ได้ค่ะ');
+  if($('#g2pay')) $('#g2pay').onclick = onHostPay;
+  root.onclick = async (e) => {
+    const i = e.target.closest('[data-info]');
+    if(i) return i.dataset.info==='discount' ? discountInfo(st) : hostFreeInfo(st);
+    if(e.target.closest('[data-share]')) return G.share(shareUrl(st), shareText(st));
+    const rb = e.target.closest('[data-remind]');
+    if(rb) return onRemind(rb);
+  };
+  root.onchange = async (e) => {
+    const di = e.target.closest('[data-date]'); if(!di || !di.value) return;
+    const r = await window.API.group2SetDate(st.event_group, di.dataset.date, di.value);
+    G.toast(r && r.ok ? (r.cleared ? 'เปลี่ยนวันแล้วค่ะ ชุดเดิมไม่ว่างวันนั้น ให้เพื่อนเลือกใหม่นะคะ' : 'เปลี่ยนวันแล้วค่ะ') : 'เปลี่ยนวันไม่ได้ค่ะ');
+    load(false);
+  };
+}
+function discountInfo(st){
+  const d = st.discount || {};
+  window.API.group2Info().then(info=>{
+    const tiers = (info && info.tiers || []).map(t=>`<p>${t.min} คนขึ้นไป ลด ${t.pct}%</p>`).join('');
+    G.info('ส่วนลดกลุ่ม', tiers
+      + `<p>ลดเฉพาะค่าเช่า ไม่รวมมัดจำและค่าส่ง</p>`
+      + `<p>${st.pay_mode==='host' ? 'นับคนที่เลือกชุดแล้ว' : 'นับคนที่จ่ายแล้ว รวมเจ้าของงาน'}</p>`
+      + (st.pay_mode==='each' ? '<p>คนที่จ่ายก่อนครบ ได้ส่วนต่างคืนเป็นเครดิตให้เองค่ะ</p>' : '')
+      + (d.one_address_pct>0 ? `<p>ส่งที่เดียวทั้งกลุ่ม ลดเพิ่ม ${d.one_address_pct}%</p>` : ''));
+  });
+}
+function hostFreeInfo(st){
+  const h = (st.discount||{}).host_free || {};
+  G.info('ชุดของเจ้าของงาน', `<p>ครบ ${h.min} คน เจ้าของงานเช่าชุดของตัวเองฟรี 1 ชุด</p><p>${h.clean===false ? 'จ่ายเฉพาะมัดจำและค่าส่งค่ะ' : 'จ่ายเฉพาะมัดจำ ค่าส่ง และค่าทำความสะอาดค่ะ'}</p>`);
+}
+async function onRemind(btn){
+  btn.disabled = true;
+  const r = await window.API.group2Remind(G2ST.event_group, btn.dataset.remind);
+  btn.disabled = false;
+  if(r && r.ok){ G.toast('เตือน ' + btn.dataset.name + ' แล้วค่ะ'); return; }
+  if(r && r.reason==='wait'){
+    const hrs = Math.max(1, Math.ceil(Number(r.wait_min||0)/60));
+    G.toast('เตือนไปแล้วค่ะ เตือนอีกครั้งได้ในอีก ' + hrs + ' ชั่วโมง'); return;
+  }
+  if(r && r.reason==='done'){ G.toast('เพื่อนเลือกชุดแล้วค่ะ'); load(false); return; }
+  // ส่งการ์ดไม่ถึง (ยังไม่ได้เพิ่มเพื่อน LLOOP) หรือเรียกไม่สำเร็จ: ส่งลิงก์ให้เพื่อนกดแทน
+  G.share(shareUrl(G2ST), shareText(G2ST));
+}
+async function onHostPay(){
+  const st = G2ST, left = st.member_count - st.picked_count;
+  if(left > 0){
+    const go = await G.sheet({ title:'ยังเหลือ ' + left + ' คนที่ยังไม่เลือก', text:'จ่ายเฉพาะคนที่เลือกแล้วก่อนได้ค่ะ',
+      actions:[{ label:'รอก่อน', value:false }, { label:'จ่ายเลย', primary:true, value:true }] });
+    if(!go) return;
+  }
+  const b = $('#g2pay'); b.disabled = true; b.textContent = 'กำลังจองชุด…';
+  const r = await window.API.group2Checkout(st.event_group);
+  if(r && r.ok && r.orders && r.orders[0]){ location.href = 'pay.html?order=' + encodeURIComponent(r.orders[0].order_group); return; }
+  b.disabled = false; b.textContent = 'สรุปและจ่าย';
+  if(r && r.error==='repick') G.toast('ชุดของ ' + (r.names||[]).join(' ') + ' ไม่ว่างแล้ว เลือกใหม่ได้เลยค่ะ');
+  else if(r && r.error==='kyc_required') G.sheet({ title:'ยืนยันตัวตนก่อนนะคะ', text:'ทำครั้งเดียว แล้วจ่ายได้เลยค่ะ', actions:[{ label:'ยืนยันตัวตน', primary:true, value:true }] }).then(v=>{ if(v) location.href='index.html?go=verify'; });
+  else if(r && r.error==='rent_paused') G.toast('มีรายการค้างอยู่ค่ะ ทักแอดมินได้เลย');
+  else G.toast('ยังจองไม่สำเร็จ ลองอีกครั้งนะคะ');
+  load(false);
 }
 
 function edgeState(title, body, btnLabel, href){

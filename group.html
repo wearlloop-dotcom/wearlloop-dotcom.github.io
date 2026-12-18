@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดชุดเป็นกลุ่ม · LLOOP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBFAF7; --ink:#1A1A1A; --soft:#F5F4F2; --soft2:#EFEDE9; --line:#E7E5E1;
+    --muted:#8C8B86; --sage:#6FB3A6; --sage-bg:#E4F0EC; --ok:#0F6E56;
+    --gold:#C9A86A; --sand:#F2ECDD;
+    --display:'Poppins','Prompt',sans-serif;
+    --sans:'Inter','Prompt',-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:110px}
+  .contain{max-width:560px;margin:0 auto;padding:0 18px}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  header{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
+  .hbar{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .logo{font-family:var(--display);font-size:23px;font-weight:700;letter-spacing:1px}
+  .back{font-size:12.5px;color:var(--muted);text-decoration:none;background:none;border:none}
+  .hero{padding:26px 0 4px;text-align:center}
+  .eyebrow{font-size:11px;letter-spacing:3px;color:var(--gold);font-weight:600}
+  .htitle{font-family:var(--display);font-size:25px;font-weight:600;margin-top:6px}
+  .hsub{color:var(--muted);margin-top:4px}
+  .kind{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 18px;margin-top:14px;text-align:center;color:inherit;font:inherit;text-decoration:none}
+  .kind b{display:block;font-family:var(--display);font-size:17px;font-weight:600}
+  .kind span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+  .lab{font-weight:600;font-size:13.5px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;text-align:center}
+  .in{width:100%;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;font-size:16px;background:#fff;text-align:center}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:13.5px;color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+  .chip i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.12);display:inline-block}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .seg{display:flex;gap:10px}
+  .seg button{flex:1 1 0;min-width:0;border:1px solid var(--line);background:#fff;border-radius:10px;padding:13px 8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .hearts{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .heart{flex:0 0 84px;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--bg);padding:0;position:relative}
+  .heart img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--soft2)}
+  .heart.on{border-color:var(--sage)}
+  .line{background:var(--sand);color:#7a6433;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:500;margin-top:14px;text-align:center;display:flex;align-items:center;justify-content:center}
+  .btn{background:var(--ink);color:#fff;border:1px solid transparent;border-radius:10px;padding:14px 12px;font-size:14px;font-weight:600;width:100%;text-align:center;text-decoration:none;display:block}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.sage{background:var(--sage)}
+  .btn:disabled{opacity:.45}
+  .two{display:flex;gap:10px;margin-top:16px}
+  .two > *{flex:1 1 0;min-width:0}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));z-index:30}
+  .bar .inr{max-width:524px;margin:0 auto}
+  .mine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
+  .mine:last-child{border-bottom:none}
+  .mine b{font-weight:600;display:block}
+  .mine span{color:var(--muted);font-size:12px}
+  .mine em{font-style:normal;font-size:12px;color:var(--ok);background:var(--sage-bg);border-radius:20px;padding:3px 10px;flex-shrink:0}
+  .state{text-align:center;padding:24px 10px}
+  .state h4{font-family:var(--display);font-size:19px;font-weight:600;color:var(--ok)}
+  .state p{color:var(--muted);margin-top:6px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header><div class="contain hbar">
+  <div class="logo">LLOOP</div>
+  <a class="back" id="backLink" href="index.html">หน้าหลัก</a>
+</div></header>
+
+<div class="contain">
+  <div class="hero">
+    <div class="eyebrow" id="eb">LLOOP</div>
+    <h1 class="htitle" id="ttl">จัดชุดเป็นกลุ่ม</h1>
+    <p class="hsub" id="sub">เลือกแบบงานของคุณค่ะ</p>
+  </div>
+  <div id="root"><div class="sec"><div class="state"><p>กำลังโหลด…</p></div></div></div>
+</div>
+<div class="bar hide" id="bar"><div class="inr"><button class="btn sage" id="go">สร้างงานและรับลิงก์</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=50"></script>
+<script src="data.js?v=39"></script>
+<script src="liffAuth.js?v=56"></script>
+<script src="me-api.js?v=56"></script>
+<script src="api.js?v=76"></script>
+<script src="group-ui.js?v=1"></script>
+<script>
+// ============================================================
+//  group.html · ทางเข้าเดียว "จัดชุดเป็นกลุ่ม" (group_flow2_2026_12.sql)
+//  เลือกแบบงาน 3 แบบ → เปิดงาน → ได้ลิงก์เดียวส่งให้เพื่อน → เพื่อนเลือกชุดเองที่ pick.html
+//  สวิตช์ group_flow2 ปิด หรือเรียกไม่สำเร็จ = ไปหน้า family.html แบบเดิม
+// ============================================================
+const $ = s => document.querySelector(s);
+const G = window.G2, esc = G.esc;
+let INFO = null, LOOK = null;
+const F = { kind:null, title:'', date:'', tones:[], moods:[], shortlist:[], pay:'each', ship:'each', wear:false, dup:false, dmode:'event', rangeTo:'' };
+const DEF = { bride:{ title:'งานแต่งของเรา', pay:'each' }, brand:{ title:'งานถ่ายของแบรนด์', pay:'host' } };
+const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+
+async function boot(){
+  let live = false;
+  try{
+    if(window.API && window.CONFIG && !window.CONFIG.USE_MOCK){
+      const r = await window.API.init();
+      live = !!(r && r.CUSTOMER && r.CUSTOMER.id && r.lineUid);
+    }
+  }catch(e){}
+  if(!live){ G.loginState('#root', 'เข้าสู่ระบบเพื่อจัดชุดเป็นกลุ่ม', 'ใช้ LINE ของคุณ แตะครั้งเดียวค่ะ'); return; }
+  INFO = await window.API.group2Info();
+  if(!INFO || !INFO.on){ location.replace('family.html'); return; }      // สวิตช์ปิด = ทางเดิม
+  renderKinds();
+  const mine = await window.API.group2Mine();
+  if(mine.on && (mine.events||[]).length && !F.kind) renderMine(mine.events);
+}
+
+function renderKinds(){
+  F.kind = null;
+  $('#bar').classList.add('hide');
+  $('#eb').textContent = 'LLOOP'; $('#ttl').textContent = 'จัดชุดเป็นกลุ่ม'; $('#sub').textContent = 'เลือกแบบงานของคุณค่ะ';
+  $('#backLink').textContent = 'หน้าหลัก'; $('#backLink').onclick = null;
+  $('#root').innerHTML = `
+    <a class="kind" href="family.html?g=1"><b>ครอบครัวและเพื่อน</b><span>ชวนคนในบ้านหรือเพื่อน ใส่ชุดเข้ากัน</span></a>
+    <button class="kind" data-kind="bride"><b>เพื่อนเจ้าสาว</b><span>ส่งลิงก์เดียว เพื่อนเลือกชุดเองได้เลย</span></button>
+    <button class="kind" data-kind="brand"><b>แบรนด์และอีเวนต์</b><span>ชุดเข้ากับร้านหรืองาน ให้ทีมใส่ถ่ายคอนเทนต์</span></button>
+    <div id="mineBox"></div>`;
+}
+function renderMine(list){
+  const box = $('#mineBox'); if(!box) return;
+  box.innerHTML = `<div class="sec"><div class="lab">งานของคุณ</div>` + list.map(e=>`
+    <a class="mine" href="${e.is_leader ? 'event.html' : 'pick.html'}?event=${encodeURIComponent(e.id)}">
+      <div><b>${esc(e.title || G.kind(e.kind).name)}</b><span>${esc(G.thaiDate(e.use_date))} · ${esc(G.kind(e.kind).name)}</span></div>
+      <em>เลือกแล้ว ${e.picked_count} จาก ${e.member_count}</em></a>`).join('') + `</div>`;
+}
+
+async function openForm(kind){
+  F.kind = kind; F.title = DEF[kind].title; F.pay = DEF[kind].pay; F.ship = 'each'; F.wear = false; F.dup = false; F.dmode = 'event';
+  F.tones = []; F.moods = []; F.shortlist = [];
+  let near = '';
+  try{ near = window.API.shipDates('').near || ''; }catch(e){}
+  F.date = iso(Date.now() + 14*864e5); if(near && F.date < near) F.date = near;
+  F.near = near;
+  if(!LOOK){ LOOK = await window.API.group2Look(); }
+  renderForm();
+  window.scrollTo({ top: 0 });
+}
+
+function renderForm(){
+  const k = G.kind(F.kind), tones = (LOOK && LOOK.tones) || [], moods = (LOOK && LOOK.moods) || [], hearts = (LOOK && LOOK.hearts) || [];
+  $('#eb').textContent = k.name; $('#ttl').textContent = 'เปิดงานใหม่';
+  $('#sub').textContent = 'แตะเลือก แล้วรับลิงก์ส่งให้' + k.who;
+  $('#backLink').textContent = 'ย้อนกลับ'; $('#backLink').onclick = (e) => { e.preventDefault(); renderKinds(); window.API.group2Mine().then(m=>{ if(m.on && (m.events||[]).length) renderMine(m.events); }); };
+  const seg = (name, val, opts) => `<div class="seg" data-seg="${name}">${opts.map(o=>`<button type="button" data-v="${o[0]}" class="${val===o[0]?'on':''}">${o[1]}</button>`).join('')}</div>`;
+  const tier = (INFO.tiers||[]).slice().sort((a,b)=>a.min-b.min)[0];
+  let h = `
+    <div class="sec"><div class="lab">ชื่องาน</div>
+      <input class="in" id="f_title" maxlength="60" value="${esc(F.title)}"></div>
+    <div class="sec"><div class="lab">${esc(k.date)}</div>
+      <input class="in" id="f_date" type="date" value="${esc(F.date)}" ${F.near?`min="${esc(F.near)}"`:''}></div>`;
+  if(tones.length) h += `<div class="sec"><div class="lab">${esc(k.tone)}${G.iBtn('tone')}</div>
+      <div class="chips" data-multi="tones">${tones.map(t=>`<button type="button" class="chip ${F.tones.includes(t.key)?'on':''}" data-v="${esc(t.key)}"><i style="background:${esc(t.hex||'#ddd')}"></i>${esc(G.tone(t.key))}</button>`).join('')}</div></div>`;
+  if(moods.length) h += `<div class="sec"><div class="lab">แนวงาน</div>
+      <div class="chips" data-multi="moods">${moods.map(t=>`<button type="button" class="chip ${F.moods.includes(t.key)?'on':''}" data-v="${esc(t.key)}">${esc(G.mood(t.key))}</button>`).join('')}</div></div>`;
+  if(hearts.length) h += `<div class="sec"><div class="lab">ชุดที่คุณกดหัวใจไว้${G.iBtn('short')}</div>
+      <div class="hearts" data-multi="shortlist">${hearts.map(t=>`<button type="button" class="heart ${F.shortlist.includes(t.code)?'on':''}" data-v="${esc(t.code)}" aria-label="${esc(t.name)}"><img src="${esc(t.photo||'')}" alt="" loading="lazy"></button>`).join('')}</div></div>`;
+  h += `<div class="sec"><div class="lab">ใครจ่าย${G.iBtn('pay')}</div>
+      ${seg('pay', F.pay, [['each','ต่างคนต่างจ่าย'],['host','ฉันจ่ายทั้งหมด']])}
+      ${F.pay==='host' ? `<div class="lab" style="margin-top:16px">ส่งชุด</div>${seg('ship', F.ship, [['each','ส่งถึงแต่ละคน'],['one','ส่งที่เดียว']])}` : ''}
+      ${tier ? `<div class="line"><span>ครบ ${tier.min} คน ทั้งกลุ่มลด ${tier.pct}%</span>${G.iBtn('discount')}</div>` : ''}</div>`;
+  if(F.kind==='brand') h += `<div class="sec"><div class="lab">วันของแต่ละคน</div>
+      ${seg('dmode', F.dmode, [['event','วันเดียวกัน'],['host','ฉันกำหนดให้'],['range','เลือกเองในช่วง']])}
+      ${F.dmode==='range' ? `<div class="lab" style="margin-top:16px">ถึงวันที่</div><input class="in" id="f_range" type="date" value="${esc(F.rangeTo||F.date)}" min="${esc(F.date)}">` : ''}</div>`;
+  h += `<div class="sec"><div class="lab">ตัวเลือกเพิ่ม</div>
+      <div class="chips"><button type="button" class="chip ${F.wear?'on':''}" data-flag="wear">ฉันเช่าชุดด้วย</button>
+      <button type="button" class="chip ${F.dup?'on':''}" data-flag="dup">ใส่ชุดซ้ำกันได้</button></div>
+      ${F.wear && INFO.host_free ? `<div class="line"><span>ครบ ${INFO.host_free_min} คน ชุดของคุณเช่าฟรี</span>${G.iBtn('hostfree')}</div>` : ''}</div>`;
+  $('#root').innerHTML = h;
+  $('#bar').classList.remove('hide');
+  $('#f_title').oninput = e => { F.title = e.target.value; };
+  $('#f_date').onchange = e => { F.date = e.target.value; };
+  if($('#f_range')) $('#f_range').onchange = e => { F.rangeTo = e.target.value; };
+}
+
+document.addEventListener('click', (e) => {
+  const kb = e.target.closest('[data-kind]');
+  if(kb) return openForm(kb.dataset.kind);
+  const ib = e.target.closest('[data-info]');
+  if(ib) return showInfo(ib.dataset.info);
+  const fb = e.target.closest('[data-flag]');
+  if(fb){ F[fb.dataset.flag] = !F[fb.dataset.flag]; return renderForm(); }
+  const sb = e.target.closest('[data-seg] button');
+  if(sb){ F[sb.parentElement.dataset.seg] = sb.dataset.v; if(F.pay !== 'host') F.ship = 'each'; return renderForm(); }
+  const mb = e.target.closest('[data-multi] button');
+  if(mb){
+    const arr = F[mb.parentElement.dataset.multi], v = mb.dataset.v, i = arr.indexOf(v);
+    if(i >= 0) arr.splice(i, 1); else arr.push(v);
+    mb.classList.toggle('on', i < 0);
+  }
+});
+
+function showInfo(key){
+  const k = G.kind(F.kind);
+  if(key==='tone') return G.info(k.tone, '<p>เพื่อนจะเห็นเฉพาะชุดในโทนที่คุณเลือก</p><p>ไม่เลือก = ทุกโทนค่ะ</p>');
+  if(key==='short') return G.info('ชุดที่คัดไว้', '<p>แตะชุดที่อยากให้ใส่ เพื่อนจะเลือกได้เฉพาะชุดเหล่านี้</p><p>ไม่แตะ = เลือกตามโทนสีค่ะ</p>');
+  if(key==='pay') return G.info('ใครจ่าย', '<p>ต่างคนต่างจ่าย แต่ละคนได้บิลของตัวเองหลังเลือกชุด</p><p>ฉันจ่ายทั้งหมด ยังไม่มีบิลจนกว่าคุณกดสรุปและจ่าย</p>');
+  if(key==='hostfree') return G.info('ชุดของเจ้าของงาน', `<p>ครบ ${INFO.host_free_min} คน เจ้าของงานเช่าชุดของตัวเองฟรี 1 ชุด</p><p>${INFO.host_clean===false ? 'จ่ายเฉพาะมัดจำและค่าส่งค่ะ' : 'จ่ายเฉพาะมัดจำ ค่าส่ง และค่าทำความสะอาดค่ะ'}</p>`);
+  if(key==='discount'){
+    const tiers = (INFO.tiers||[]).map(t=>`<p>${t.min} คนขึ้นไป ลด ${t.pct}%</p>`).join('');
+    return G.info('ส่วนลดกลุ่ม', tiers + '<p>ลดเฉพาะค่าเช่า ไม่รวมมัดจำและค่าส่ง</p>'
+      + (INFO.one_address_pct > 0 ? `<p>ส่งที่เดียวทั้งกลุ่ม ลดเพิ่ม ${INFO.one_address_pct}%</p>` : ''));
+  }
+}
+
+$('#go').onclick = async () => {
+  if(!F.date){ G.toast('เลือกวันก่อนนะคะ'); return; }
+  const b = $('#go'); b.disabled = true; b.textContent = 'กำลังเปิดงาน…';
+  const r = await window.API.group2Create({ kind:F.kind, title:(F.title||'').trim() || DEF[F.kind].title, from:F.date, to:F.date,
+    tones:F.tones, moods:F.moods, shortlist:F.shortlist, pay_mode:F.pay, ship_mode:F.ship, host_wears:F.wear, allow_dup:F.dup,
+    date_mode:F.dmode, range_to: F.dmode==='range' ? (F.rangeTo || F.date) : null });
+  b.disabled = false; b.textContent = 'สร้างงานและรับลิงก์';
+  if(!r.on || !r.ok || !r.event_group){
+    G.toast(r.error==='rate_limited' ? 'เปิดงานถี่ไปนิดค่ะ รอสักครู่แล้วลองใหม่นะคะ' : r.error==='rent_paused' ? 'มีรายการค้างอยู่ค่ะ ทักแอดมินได้เลย' : 'เปิดงานไม่สำเร็จ ลองอีกครั้งนะคะ');
+    return;
+  }
+  renderDone(r);
+};
+
+function renderDone(r){
+  const url = G.liffUrl('pick.html?t=' + encodeURIComponent(r.token));
+  const text = F.title + ' ' + G.thaiDate(F.date) + ' เลือกชุดของคุณได้ที่ลิงก์นี้ค่ะ';
+  $('#bar').classList.add('hide');
+  $('#ttl').textContent = F.title; $('#sub').textContent = G.kind(F.kind).date + ' ' + G.thaiDate(F.date);
+  $('#backLink').textContent = 'หน้าหลัก'; $('#backLink').onclick = null;
+  $('#root').innerHTML = `<div class="sec"><div class="state"><h4>งานพร้อมแล้วค่ะ</h4><p>ส่งลิงก์ให้เพื่อนกดก่อนนะคะ</p></div>
+    <div class="two"><a class="btn ghost" href="event.html?event=${encodeURIComponent(r.event_group)}">ดูสรุปงาน</a>
+      <button class="btn sage" id="shareBtn">ส่งลิงก์ให้เพื่อน</button></div>
+    ${F.wear ? `<a class="btn" style="margin-top:10px" href="pick.html?event=${encodeURIComponent(r.event_group)}">เลือกชุดของฉัน</a>` : ''}</div>`;
+  $('#shareBtn').onclick = () => G.share(url, text);
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>

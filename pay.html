@@ -80,7 +80,7 @@
   /* confirmed state */
   .done{text-align:center;padding:30px 18px}
   .done .di{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:var(--sage);display:flex;align-items:center;justify-content:center}
-  .done .di .ck{width:30px;height:30px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-2px,-3px);display:block}
+  .done .di .ck{width:14px;height:27px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-3px);display:block}
   .done h4{font-family:var(--display);font-size:18px;color:var(--ok);font-weight:600;margin-bottom:6px}
   .done p{color:var(--muted);max-width:380px;margin:0 auto}
 
@@ -106,19 +106,19 @@
   <div class="hero">
     <div class="eyebrow">split pay</div>
     <h1 class="htitle">บิลของคุณ</h1>
-    <p class="hsub">จองตีมกับเพื่อน · ส่วนของคุณ</p>
+    <p class="hsub" id="hsub">จองตีมกับเพื่อน · ส่วนของคุณ</p>
   </div>
 
   <div id="root">
     <div class="sec"><div class="empty"><p>กำลังโหลดบิล…</p></div></div>
   </div>
 
-  <div class="demo" id="demo">หน้าจ่ายเงินรายคน LLOOP · ของจริงต่อกับ Supabase ผ่าน <b>liff/api.js</b> (group_order_summary / group_pay_confirm)</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="config.js?v=50"></script>
+<script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
@@ -141,12 +141,13 @@
     }, 500);
   })();
 </script>
-<script src="api.js?v=74"></script>
+<script src="api.js?v=76"></script>
+<script src="group-ui.js?v=1"></script>
 <script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
 //  pay.html — บิลรายคนของ split-pay group rental
-//  LIVE = ต่อ Supabase จริงผ่าน window.API · ไม่งั้นวิ่งบน MOCK ในไฟล์นี้
+//  ต่อ Supabase จริงผ่าน window.API เท่านั้น · ยังไม่ได้เข้า LINE = ขึ้นปุ่มเข้าสู่ระบบ (ไม่มีบิลตัวอย่าง)
 // ============================================================
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
@@ -157,6 +158,8 @@ let CUSTOMER = null;       // {id,...}
 let SUMMARY = null;        // ผลจาก groupOrderSummary
 let SIGNED = false;        // รับสัญญาเช่าแล้ว
 let PAY = null;            // ผลจาก payInfo
+let G2 = null;             // สถานะจากทางใหม่ (group_flow2) · null = ใช้แบบเดิม
+let POLL = null;
 
 // อ่าน ?order=<order_group> จาก URL หรือ liff.state (เคสเปิดผ่าน LIFF deep-link)
 function readOrder(){
@@ -171,26 +174,6 @@ function readOrder(){
   }catch(_e){ return null; }
 }
 const ORDER = readOrder();
-
-// ============================================================
-//  MOCK (พรีวิวได้โดยไม่ต้องล็อกอิน LINE) · mirror group-checkout.html
-// ============================================================
-const MOCK_SUMMARY = {
-  order_group:'OG-7A21', theme:'autumn',
-  recipient:'คุณยายสมร', address:'88/12 ซอยลาดพร้าว 71 แขวงลาดพร้าว เขตลาดพร้าว กรุงเทพฯ 10230',
-  items:[
-    { code:'S40', name:'เดรสผู้ใหญ่สีน้ำตาลกุหลาบ', wearer:'คุณยายสมร', rate:416, deposit:0 },
-    { code:'S41', name:'เสื้อคลุมยาวโทนเอิร์ธ',       wearer:'คุณยายสมร', rate:390, deposit:0 },
-  ],
-  rate_sum:806, discount:81, discount_pct:10, deposit_sum:0, shipping:55, total:780,
-  paid:false, hold_until:null
-};
-const MOCK_PAY = { pay_bank_name:'ธ.กสิกรไทย', pay_account_no:'123-4-56789-0', pay_account_name:'บจก. แอลลูป',
-                   pay_promptpay_id:'0000000000', pay_promptpay_type:'phone' };
-const SWATCH = {
-  S40:'#C8A18C', S41:'#9C7B5B', D21:'#C98A7A', D08:'#B07D4F', D33:'#A85B43',
-  K12:'#E6A57E', K05:'#E4D5B7'
-};
 
 // ============================================================
 //  BOOTSTRAP
@@ -210,7 +193,7 @@ async function boot(){
       const cust = r && r.CUSTOMER;
       if(cust && cust.id && r.lineUid){ CUSTOMER = cust; LIVE = true; }
     }
-  }catch(e){ /* ตกไป mock */ }
+  }catch(e){ /* ยังไม่ได้เข้า LINE */ }
 
   if(LIVE){
     let res = null;
@@ -234,26 +217,22 @@ async function boot(){
       return;
     }
     SUMMARY = res;
-  } else if(!(window.CONFIG && window.CONFIG.USE_MOCK)){
-    // ยังไม่ได้เข้า LINE: ห้ามโชว์บิลตัวอย่าง เพราะในนั้นมี QR ที่คนสแกนโอนได้จริง
-    edgeState('เข้าสู่ระบบเพื่อดูบิล', 'บิลนี้เปิดได้เฉพาะเจ้าของบิลค่ะ');
-    $('#root .empty').insertAdjacentHTML('beforeend', '<button class="btn sage" id="loginBtn">เข้าสู่ระบบด้วย LINE</button>');
-    $('#loginBtn').onclick = () => {
-      try{ history.replaceState(null, '', '?order=' + encodeURIComponent(ORDER)); }catch(_e){}   // ล็อกอินเสร็จกลับมาบิลเดิม
-      window.LiffAuth.signIn();
-    };
-    return;
   } else {
-    // โหมดพรีวิว / mock
-    SUMMARY = JSON.parse(JSON.stringify(MOCK_SUMMARY));
-    $('#demo').innerHTML = 'โหมดพรีวิว (mock) · เข้าผ่าน LINE จริงเพื่อจ่ายกับ Supabase';
+    // ยังไม่ได้เข้า LINE: ไม่โชว์บิล เพราะในบิลมี QR ที่สแกนโอนได้จริง
+    try{ history.replaceState(null, '', '?order=' + encodeURIComponent(ORDER)); }catch(_e){}   // ล็อกอินเสร็จกลับมาบิลเดิม
+    window.G2.loginState('#root', 'เข้าสู่ระบบเพื่อดูบิล', 'บิลนี้เปิดได้เฉพาะเจ้าของบิลค่ะ');
+    return;
   }
 
   // โหลดช่องทางชำระ (payInfo คืน data ตรง ไม่ห่อ ok/data)
-  try{ PAY = LIVE ? await window.API.payInfo() : MOCK_PAY; }catch(e){ PAY = null; }
+  try{ PAY = await window.API.payInfo(); }catch(e){ PAY = null; }
 
-  if(SUMMARY.paid===true) renderPaid();
-  else renderBill();
+  // ทางใหม่ (สวิตช์ group_flow2): สลิปผ่านแล้วหน้านี้ขึ้นว่าจ่ายแล้วเอง · ปิดอยู่หรือเรียกไม่ได้ = แบบเดิมทุกอย่าง
+  try{ const st = await window.API.group2PayState(ORDER); if(st && st.on && !st.error) G2 = st; }catch(e){ G2 = null; }
+  if(G2){ applyBill(G2.bill); if(G2.title) $('#hsub').textContent = G2.title; }
+
+  if(SUMMARY.paid===true || (G2 && G2.state==='paid')) renderPaid();
+  else { renderBill(); if(G2) startPoll(); }
 }
 
 // ============================================================
@@ -270,13 +249,14 @@ function edgeState(title, body){
 // ============================================================
 function billHtml(s){
   const items = s.items || [];
+  const hostFree = s.host_free>0;
   const itemHtml = items.map(it=>{
-    const hex = SWATCH[it.code] || '#E7E2DA';
+    const hex = '#E7E2DA';
     return `<div class="orow">
       <div class="osw" style="background:${hex}"></div>
       <div class="ot"><div class="on">${esc(it.name||it.code)}</div>
         <div class="ow">${esc(it.wearer||'')}${it.wearer?' ใส่ · ':''}${esc(it.code||'')}</div></div>
-      <div class="op"><b>${baht(it.rate)}</b>${it.deposit>0?`<div class="od">มัดจำ ${baht(it.deposit)}</div>`:''}</div>
+      <div class="op"><b>${hostFree && it.code===s.host_code ? 'เช่าฟรี' : baht(it.rate)}</b>${it.deposit>0?`<div class="od">มัดจำ ${baht(it.deposit)}</div>`:''}</div>
     </div>`;
   }).join('') || '<div class="seccap">ไม่มีรายการ</div>';
 
@@ -294,8 +274,10 @@ function billHtml(s){
       <div class="seccap">ชุดที่คุณรับผิดชอบในออเดอร์กลุ่มนี้</div></div></div>
     <div style="margin-top:10px">${itemHtml}</div>
     <div class="totbox">
-      <div class="trow"><span class="muted">ค่าเช่ารวม</span><span>${baht(s.rate_sum)}</span></div>
+      <div class="trow"><span class="muted">ค่าเช่ารวม</span><span>${baht(s.rate_sum - (hostFree ? (s.host_clean||0) : 0))}</span></div>
       ${s.discount>0?`<div class="trow"><span class="muted">ส่วนลดแพคเกจกลุ่ม${s.discount_pct?` (-${s.discount_pct}%)`:''}</span><span style="color:var(--ok)">−${baht(s.discount)}</span></div>`:''}
+      ${hostFree?`<div class="trow"><span class="muted">ชุดของคุณ</span><span style="color:var(--ok)">เช่าฟรี</span></div>`:''}
+      ${hostFree && s.host_clean>0?`<div class="trow"><span class="muted">ค่าทำความสะอาด</span><span>${baht(s.host_clean)}</span></div>`:''}
       ${s.deposit_sum>0?`<div class="trow"><span class="muted">มัดจำ (คืนหลังตรวจชุด)</span><span>${baht(s.deposit_sum)}</span></div>`:''}
       <div class="trow"><span class="muted">ค่าส่ง</span><span>${s.shipping>0?baht(s.shipping):'ส่งฟรี'}</span></div>
       <div class="trow hl"><span>รวมโอน</span><span>${baht(s.total)}</span></div>
@@ -319,9 +301,11 @@ function payHtml(s, pay){
         <div class="payamt">สแกนแล้วโอน <b>${baht(s.total)}</b></div></div>`:''}
       ${window.slipButton('ส่งสลิปบิลกลุ่มค่ะ')}`;
 
+  // ทางใหม่: ส่งสลิปแล้วไม่ต้องกดอะไรอีก ปุ่มนี้เป็นทางสำรอง
   return `<div class="sec paybox">
     ${payInner}
-    <button class="btn sage" id="paidBtn" style="margin-top:14px">ฉันโอนแล้ว</button>
+    ${G2?'<div class="seccap" id="autoNote" style="margin-top:12px">ส่งสลิปแล้ว หน้านี้ขึ้นว่าจ่ายแล้วเองค่ะ</div>':''}
+    <button class="btn ${G2?'ghost':'sage'}" id="paidBtn" style="margin-top:${G2?'10':'14'}px">ฉันโอนแล้ว</button>
   </div>`;
 }
 
@@ -345,23 +329,44 @@ function renderBill(){
 
 async function onPaid(){
   const btn = $('#paidBtn'); btn.disabled = true; btn.textContent = 'กำลังยืนยัน…';
-  let ok = false;
+  let ok = false, why = '';
   try{
-    if(LIVE){
-      const r = await window.API.groupPayConfirm(ORDER, CUSTOMER);
-      ok = !!(r && (r.ok || (r.data && r.data.paid)) && !r.error);
-    } else {
-      ok = true;   // mock: ถือว่าโอนสำเร็จ
-    }
+    const r = await window.API.groupPayConfirm(ORDER, CUSTOMER);
+    ok = !!(r && r.data && r.data.paid && !r.error);
+    if(!ok && r && r.data && r.data.error==='unpaid') why = 'unpaid';
   }catch(e){ ok = false; }
 
   if(!ok){
     btn.disabled = false; btn.textContent = 'ฉันโอนแล้ว';
-    alert('ยืนยันไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
+    window.G2.toast(why==='unpaid' ? 'ยังไม่เห็นยอดโอนค่ะ ส่งสลิปในแชตได้เลย' : 'ยืนยันไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
     return;
   }
   SUMMARY.paid = true;
   renderPaid();
+}
+
+// ยอดล่าสุดจากเซิร์ฟเวอร์ (ส่วนลดกลุ่มอาจเพิ่มเมื่อกลุ่มครบเกณฑ์)
+function applyBill(b){
+  if(!b || !SUMMARY) return false;
+  const before = SUMMARY.total;
+  ['rate_sum','discount','discount_pct','deposit_sum','shipping','total','host_free','host_clean','host_code'].forEach(k=>{ if(b[k]!=null) SUMMARY[k] = b[k]; });
+  return before !== SUMMARY.total;
+}
+// ถามสถานะบิลเป็นระยะ (เฉพาะตอนเปิดหน้าอยู่) จนขึ้นว่าจ่ายแล้ว
+function startPoll(){
+  clearInterval(POLL);
+  let n = 0;
+  const tick = async () => {
+    if(document.hidden) return;
+    if(++n > 240){ clearInterval(POLL); return; }
+    let st = null;
+    try{ st = await window.API.group2PayState(ORDER); }catch(e){}
+    if(!st || !st.on || st.error) return;
+    if(st.state==='paid'){ clearInterval(POLL); applyBill(st.bill); SUMMARY.paid = true; G2 = st; renderPaid(); return; }
+    if(applyBill(st.bill) && SIGNED) renderBill();
+  };
+  POLL = setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
 }
 
 // ============================================================
@@ -374,7 +379,7 @@ function renderPaid(){
       <div class="done">
         <div class="di"><span class="ck"></span></div>
         <h4>จ่ายแล้ว</h4>
-        <p>ขอบคุณค่ะ · เราเห็นการโอนแล้ว เดี๋ยวตรวจสลิปและส่งยืนยันให้ทาง LINE ค่ะ</p>
+        <p>${G2 ? 'ขอบคุณค่ะ ชุดของคุณจองเรียบร้อยแล้ว' : 'ขอบคุณค่ะ · เราเห็นการโอนแล้ว เดี๋ยวตรวจสลิปและส่งยืนยันให้ทาง LINE ค่ะ'}</p>
       </div>
       <div class="totbox" style="border-top:1px dashed var(--line)">
         <div class="trow hl" style="border-top:none;margin-top:0;padding-top:0"><span>ยอดที่โอน</span><span>${baht(s.total)}</span></div>
@@ -383,6 +388,7 @@ function renderPaid(){
         <div class="sl">ส่งไปที่</div>
         <div class="sn">${esc(s.recipient||'-')}</div>
         ${s.address?`<div class="sa">${esc(s.address)}</div>`:''}</div>`:''}
+      ${G2 && G2.event ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:16px" href="event.html?event=${encodeURIComponent(G2.event)}">ดูชุดของทั้งกลุ่ม</a>` : ''}
     </div>`;
 }
 
