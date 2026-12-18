@@ -24,9 +24,15 @@
   }
 
   // ---------- 0) ตัวเลขที่หน้าเว็บใช้แสดง (เวลากันชุด เครดิตรีวิว เครดิตชวนเพื่อน) ----------
-  const INFO_DEF = { hold_minutes: 30, photo_review_credit: 15, referral_credit: 50, events_on: false };
+  const INFO_DEF = { hold_minutes: 30, photo_review_credit: 15, referral_credit: 50, events_on: false, late_grace_days: -1 };
   let _info = null, _infoP = null;
   function info() { return Object.assign({}, INFO_DEF, _info || {}); }
+  // กฎค่าปรับคืนช้า: แสดงเฉพาะเมื่อระบบเปิดกฎใหม่แล้ว (late_grace_days ตั้งแต่ 1 ขึ้นไป)
+  function graceText(th) {
+    const g = info().late_grace_days;
+    if (!(g >= 1)) return '';
+    return th ? `แจ้งเลขพัสดุภายใน ${g} วันหลังวันครบกำหนด ไม่มีค่าปรับ` : `Add the tracking number within ${g} day${g > 1 ? 's' : ''} after the due date and there is no late fee`;
+  }
   function loadInfo() {
     if (_info || !FIX) return Promise.resolve(info());
     if (!idToken()) return Promise.resolve(info());   // ยังไม่ล็อกอิน ใช้ค่าเริ่มต้น แล้วลองใหม่รอบหน้า
@@ -38,6 +44,7 @@
         if (p != null) o.photo_review_credit = p;
         if (r != null) o.referral_credit = r;
         o.events_on = d.events_on === true;
+        const g = Number(d.late_grace_days); if (Number.isFinite(g) && g >= 0) o.late_grace_days = g;
         _info = o;
       }
       return info();
@@ -59,7 +66,7 @@
     _slipRental = FIX && rentalId ? rentalId : null; _slipMore = FIX ? (Number(more) || 0) : 0;
     if (!canSlip()) return '';
     return `<label class="ps-up" id="flowSlipBtn"><input type="file" accept="image/*" hidden onchange="Flow.slipPick(this)">${TH() ? 'แนบสลิปที่นี่' : 'Attach your slip here'}</label>
-      <div class="ps-sub" id="flowSlipMsg">${TH() ? 'ระบบตรวจสลิปให้ทันทีค่ะ' : 'We check the slip right away'}</div>`;
+      <div class="ps-sub" id="flowSlipMsg"></div>`;
   }
   // ย่อรูปก่อนส่ง (ด้านยาวไม่เกิน 1600) → base64 jpeg
   function shrink(file) {
@@ -169,7 +176,6 @@
     ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
       <button class="psx" onclick="closePayConfirm()" aria-label="${th ? 'ปิด' : 'Close'}">×</button>
       <div class="ps-ok">${th ? 'เลือกรายการที่จะโอนค่ะ' : 'Choose a booking to pay'}</div>
-      <div class="ps-sub">${th ? `มี ${items.length} รายการรอโอน โอนทีละรายการ ยอดแยกกันนะคะ` : `${items.length} bookings are waiting. Please pay them one at a time`}</div>
       ${items.map((it, i) => `<button type="button" class="ps-pick" onclick="Flow.payPick(${i})">
         <span><b>${safe(payName(it))}</b><i>${dayTxt(it.use_date) ? (th ? 'วันรับ ' : 'Day 1 ') + safe(dayTxt(it.use_date)) : ''}${it.expired ? (th ? ' ยังโอนได้ค่ะ' : ' Still payable') : ''}</i></span>
         <em>${baht(it.amount)}</em></button>`).join('')}
@@ -202,7 +208,7 @@
     if (f !== false) return;
     document.querySelectorAll('.flow-friend').forEach(el => {
       el.hidden = false;
-      el.innerHTML = `<span>${TH() ? 'แอด LINE ของ LLOOP ไว้นะคะ เราส่งยืนยันการจองและวันคืนชุดให้ทางนั้นค่ะ' : 'Add LLOOP on LINE to get your booking confirmation and return reminders'}</span>
+      el.innerHTML = `<span>${TH() ? 'รับยืนยันการจองและวันคืนชุดทาง LINE ค่ะ' : 'Get your booking confirmation and return reminders on LINE'}</span>
         <a href="${OA_ADD}" target="_blank" rel="noopener" onclick="Flow.friendTapped()">${TH() ? 'แอด LINE ของ LLOOP' : 'Add LLOOP on LINE'}</a>`;
     });
   }
@@ -270,11 +276,14 @@
     const others = d.items.filter(x => x.rental_id !== rentalId);
     const due = me && dayTxt(me.due_at) ? `<div class="ps-sub">${th ? 'กำหนดคืน ' : 'Return by '}${safe(dayTxt(me.due_at))}</div>` : '';
     const addr = !d.address ? '' : `<div class="ps-bank ps-addr"><div><span>${th ? 'ส่งคืนที่' : 'Send it back to'}</span>${lines.map(x => `<span>${safe(x)}</span>`).join('')}</div><button type="button" onclick="Flow.copyAddr(this)">${th ? 'คัดลอก' : 'Copy'}</button></div>`;
-    const payer = d.payer === 'shop' ? (th ? 'ค่าส่งขากลับ LLOOP ดูแลให้ค่ะ' : 'Return shipping is on LLOOP')
-      : d.payer === 'customer' ? (th ? 'ค่าส่งขากลับชำระที่ขนส่งได้เลยค่ะ' : 'Please pay the return shipping at the courier') : '';
-    const list = !others.length ? '' : `<div class="ps-sub">${th ? 'ชุดอื่นที่อยู่กับคุณ แจ้งแยกทีละชุดนะคะ' : 'Your other dresses. Please add each one separately'}</div>`
+    // ค่าส่งที่ลูกค้าจ่ายเองต้องเห็นทันที · LLOOP ดูแลให้ = อยู่หลังปุ่ม i
+    const payer = d.payer === 'customer' ? (th ? 'ค่าส่งขากลับชำระที่ขนส่งค่ะ' : 'Please pay the return shipping at the courier') : '';
+    const more = window.infoI ? window.infoI((d.payer === 'shop' ? 'ค่าส่งขากลับ LLOOP ดูแลให้ค่ะ\n' : '') + 'พอชุดถึงร้าน เราตรวจและแจ้งผลให้ทาง LINE', (d.payer === 'shop' ? 'Return shipping is on LLOOP\n' : '') + 'Once the dress arrives we check it and update you on LINE') : '';
+    const gr = graceText(th);
+    const fee = gr || more ? `<div class="ps-sub">${gr || (th ? 'รายละเอียดการส่งคืน' : 'About returns')}${more}</div>` : '';
+    const list = !others.length ? '' : `<div class="ps-sub">${th ? 'ชุดอื่นที่อยู่กับคุณ' : 'Your other dresses'}</div>`
       + others.map(x => `<button type="button" class="ps-pick" onclick="Flow.openReturn('${safe(x.rental_id)}')"><span><b>${safe(x.name || x.code || '')}</b><i>${x.shipped ? (th ? 'แจ้งส่งคืนแล้ว' : 'Return noted') : (th ? 'รอแจ้งเลขพัสดุ' : 'Waiting for tracking')}</i></span><em>${th ? 'เลือก' : 'Choose'}</em></button>`).join('');
-    box.innerHTML = due + addr + (payer && addr ? `<div class="ps-sub">${payer}</div>` : '');
+    box.innerHTML = due + fee + addr + (payer && addr ? `<div class="ps-sub">${payer}</div>` : '');
     const tail = document.getElementById('flowRetOthers'); if (tail) tail.innerHTML = list;
     // เลขที่ระบบมีอยู่แล้ว เติมให้เมื่อช่องยังว่าง
     const no = document.getElementById('flowRetNo'), co = document.getElementById('flowRetCourier');
@@ -316,8 +325,8 @@
     const next = FIX && _retInfo ? _retInfo.items.find(x => x.rental_id !== rentalId && !x.shipped && !retSaved(x.rental_id)) : null;
     document.getElementById('flowRetForm').innerHTML = `<div class="ps-done"><b>${th ? 'รับแจ้งส่งคืนแล้วค่ะ' : 'Return noted'}</b>
       <span>${safe(line2)}</span>
-      <span>${th ? 'พอชุดถึงร้าน เราตรวจและแจ้งผลให้ทาง LINE ค่ะ' : 'We will check the dress and update you on LINE'}</span>
-      ${next ? `<button class="ps-go" onclick="Flow.openReturn('${safe(next.rental_id)}')">${th ? `แจ้งชุดถัดไป ${safe(next.name || '')}` : `Next dress ${safe(next.name || '')}`}</button>` : (FIX && Number(left) > 0 ? `<span>${th ? `ยังมีอีก ${Number(left)} ชุดที่รอแจ้ง เลือกได้ที่ออเดอร์ของฉันนะคะ` : `${Number(left)} more to add in My Rentals`}</span>` : '')}
+      <span>${th ? 'เราแจ้งผลตรวจชุดทาง LINE ค่ะ' : 'We will update you on LINE after checking the dress'}</span>
+      ${next ? `<button class="ps-go" onclick="Flow.openReturn('${safe(next.rental_id)}')">${th ? `แจ้งชุดถัดไป ${safe(next.name || '')}` : `Next dress ${safe(next.name || '')}`}</button>` : (FIX && Number(left) > 0 ? `<span>${th ? `ยังมีอีก ${Number(left)} ชุดรอแจ้งค่ะ` : `${Number(left)} more to add in My Rentals`}</span>` : '')}
       <button class="ps-2" onclick="closePayConfirm();openOrders()">${th ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button></div>`;
     const tail = document.getElementById('flowRetOthers'); if (tail) tail.innerHTML = '';
   }
@@ -447,6 +456,6 @@
   // ตัวเลขที่ใช้แสดง: โหลดเมื่อรู้ว่าล็อกอินแล้ว (ไม่บังคับล็อกอิน ไม่กระทบหน้าเว็บถ้าโหลดไม่ได้)
   setTimeout(() => { try { loadInfo(); } catch (_e) { /**/ } }, 2500);
 
-  window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
+  window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, graceText, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
     returnRow, returnBtn, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn };
 })();

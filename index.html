@@ -1215,6 +1215,15 @@
   .hvbtn:hover{background:rgba(20,18,14,.62)}
   .hvbtn svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .hvbtn .ic-play,.hvbtn .ic-vol{fill:#fff;stroke:#fff}
+  /* ปุ่ม i ดูรายละเอียด (infoI ใน app.js) · พื้นที่แตะ 32px แต่ไม่ดันความสูงบรรทัด · กล่องข้อความเปิดใต้แถวที่ปุ่มอยู่ */
+  button.ibtn.ibtn{display:inline-flex;align-items:center;justify-content:center;align-self:center;flex:0 0 auto;width:32px;height:32px;min-width:0;margin:-8px -6px -8px 0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;text-decoration:none;vertical-align:middle;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  button.ibtn.ibtn::before{content:"i";display:block;box-sizing:border-box;width:17px;height:17px;border:1px solid #B5B3AD;border-radius:50%;background:#fff;color:#6B6A65;font:italic 600 11px/15px Georgia,'Times New Roman',serif;letter-spacing:0;text-transform:none;text-align:center;text-decoration:none}
+  button.ibtn.ibtn[aria-expanded="true"]::before{background:var(--ink);border-color:var(--ink);color:#fff}
+  button.ibtn.ibtn:focus-visible{outline:2px solid var(--ink);outline-offset:-6px}
+  .ipanel{background:var(--soft);color:#5F5E5A;border-radius:10px;padding:9px 12px;margin:6px 0 4px;font-family:var(--sans);font-size:12.5px;font-weight:400;font-style:normal;line-height:1.6;letter-spacing:0;text-transform:none;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+  .messbox+.ipanel,.backupopt+.ipanel{margin:6px 18px 4px}
+  .quotebox .ipanel,.backupopt+.ipanel{background:#fff}
+  .backupopt+.ipanel{border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1630,8 +1639,8 @@
     s.async = true; document.head.appendChild(s);
   })();
 </script>
-<script src="app.js?v=122"></script>
-<script src="line-flow.js?v=3"></script>
+<script src="app.js?v=123"></script>
+<script src="line-flow.js?v=4"></script>
 <script src="help-widget.js"></script>
 </body>
 </html>

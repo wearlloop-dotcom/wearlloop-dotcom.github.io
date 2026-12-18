@@ -611,7 +611,7 @@ function openFabricModal(){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <div style="font-weight:700;font-size:16px">${TH?'ลาย / เนื้อผ้า':'Pattern / Fabric'}</div>
       <button onclick="closeFabricModal()" style="border:0;background:none;font-size:22px;cursor:pointer;line-height:1">×</button></div>
-    <div style="font-size:12px;color:#86857F;margin-bottom:14px">${TH?'เลือกได้หลายอย่าง ตัวเลข = จำนวนชุด':'Pick any · number = dresses'}</div>
+    <div style="font-size:12px;color:#86857F;margin-bottom:14px">${TH?'เลือกได้หลายอย่าง':'Pick any'}</div>
     <div id="fabricChips" style="display:flex;flex-wrap:wrap;gap:8px">${present.map(chip).join('')}</div>
     <div style="display:flex;gap:10px;margin-top:18px">
       <button onclick="clearFabric()" style="flex:1;border:1px solid #E0DED9;background:#fff;border-radius:10px;padding:11px;cursor:pointer">${TH?'ล้าง':'Clear'}</button>
@@ -677,7 +677,7 @@ function openBrandDir() {
     html += [...extras.values()].map(e => `<button class="bd-b have" data-b="${esc(e.d)}" onclick="pickBrand(this.dataset.b)"><span class="bd-n">${esc(e.d)}<span class="bd-c">${e.n}</span></span></button>`).join('');
     html += `</div></div>`;
   }
-  html += `<div class="bd-note">${!flowFix() ? (TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอก “อยากให้มี” เราจะหาเข้ามาให้' : 'Number = available now · tap others to request them') : TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอกเราว่าอยากให้มี' : 'Number = available now · tap others to tell us you want them'}</div></div>`;
+  html += `<div class="bd-note">${!flowFix() ? (TH ? 'มีตัวเลข = เช่าได้เลย · กดแบรนด์อื่นเพื่อบอก “อยากให้มี” เราจะหาเข้ามาให้' : 'Number = available now · tap others to request them') : TH ? 'กดแบรนด์ที่ยังไม่มีชุด เพื่อบอกเราว่าอยากให้มีค่ะ' : 'Tap a brand without dresses to request it'}</div></div>`;
   $('#brandDirSheet').innerHTML = html;
   $('#brandDirOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
 }
@@ -898,7 +898,7 @@ function renderGrid() {
     (!fFitOnly || fitsMe(g)) &&
     priceOk(g) &&
     matchQuery(g));
-  if (fWishOnly && !list.length) { renderEditNow(0); $('#grid').innerHTML =`<div class="empty">${lang ==='th'?'ยังไม่มีชุดที่หมายตา แตะรูปหัวใจที่ชุดที่ชอบเพื่อเก็บไว้':'No saved looks yet · tap the heart on a piece you love'}</div>`; return; }
+  if (fWishOnly && !list.length) { renderEditNow(0); $('#grid').innerHTML =`<div class="empty">${lang ==='th'?'แตะรูปหัวใจที่ชุด เพื่อเก็บไว้ที่นี่ค่ะ':'Tap the heart on a dress to save it here'}</div>`; return; }
   if (fFitOnly) list = [...list].sort((x, y) => (fitConfidence(CUSTOMER, y) || 0) - (fitConfidence(CUSTOMER, x) || 0));
   if (fForYou) {
     // ดันชุดที่ "คนเหมือนคุณเช่า" (collaborative จาก behavior data) ขึ้นบนสุด แล้วตามด้วย personalScore
@@ -1028,6 +1028,42 @@ function toggleOnlyAvail() { gOnlyAvail = !gOnlyAvail; renderDatebar(); renderGr
 
 // ===== LLOOP Atelier ประจำสถานที่: ประเมินความเหมาะสม/สวยงาม/คล่องตัว + แนะนำชุดจากคลัง =====
 function esc(s){ return String(s==null?'':s).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];}); }
+
+// ===== ปุ่ม i ดูรายละเอียด (ตัวเดียวใช้ทั้งเว็บ) =====
+// infoI('ข้อความไทย', 'English') → ปุ่มกลม i วางต่อท้ายป้ายที่อธิบาย · แตะแล้วกล่องข้อความเปิดใต้แถวนั้น
+// แตะอีกครั้ง หรือแตะ i ตัวอื่น = ปิด · ขึ้นบรรทัดใหม่ในข้อความด้วย \n
+// ฟังคลิกที่ document จึงใช้ได้ในชีตที่วาดใหม่ด้วย innerHTML · ใส่ data-irow ที่ element แม่เพื่อกำหนดแถวเองได้
+function infoI(th, en) {
+  const isTh = typeof lang === 'undefined' || lang === 'th';
+  const tx = String((isTh ? th : (en || th)) || '');
+  if (!tx) return '';
+  return `<button type="button" class="ibtn" aria-label="${isTh ? 'ดูรายละเอียด' : 'More details'}" aria-expanded="false" data-i="${esc(tx).replace(/'/g, '&#39;')}"></button>`;
+}
+document.addEventListener('click', function (e) {
+  const b = e.target && e.target.closest ? e.target.closest('.ibtn') : null;
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();   // อยู่ใน label หรือแถวที่กดได้ ก็ไม่ไปกดของข้างหลัง
+  const wasOpen = b.getAttribute('aria-expanded') === 'true';
+  document.querySelectorAll('.ipanel').forEach(p => p.remove());
+  document.querySelectorAll('.ibtn[aria-expanded="true"]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+  if (wasOpen) return;
+  let row = b.closest('[data-irow]');
+  if (!row) {
+    // หาแถวที่ครอบป้ายอยู่: ข้าม element แบบ inline และลูกของแถว flex แนวนอน
+    row = b.parentElement;
+    for (let k = 0; k < 4 && row.parentElement; k++) {
+      const cs = getComputedStyle(row), ps = getComputedStyle(row.parentElement);
+      const inline = cs.display.indexOf('inline') === 0 || cs.display === 'contents';
+      const flexRow = ps.display.indexOf('flex') >= 0 && ps.flexDirection.indexOf('column') !== 0;
+      if (!inline && !flexRow) break;
+      row = row.parentElement;
+    }
+  }
+  const p = document.createElement('div');
+  p.className = 'ipanel'; p.setAttribute('role', 'note'); p.textContent = b.getAttribute('data-i') || '';
+  row.insertAdjacentElement('afterend', p);
+  b.setAttribute('aria-expanded', 'true');
+}, true);
 
 // แสดงโควต้าที่เหลือบนแถบสไตลิสต์ (null = ยังไม่ล็อกอิน)
 async function refreshStylistQuota() {
@@ -1236,7 +1272,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       ${(g.fabric || g.lining) ? `<div class="sec">${t('secFabric')}</div>
       <div class="fabric">${fabricTags}</div>` : ''}
       ${colorSel}
-      <div class="sec">${lang ==='th'?'วันใช้ชุด · แตะวันในปฏิทิน':'Pick your date'}</div>
+      <div class="sec">${lang ==='th'?'เลือกวันใช้ชุด':'Pick your date'}</div>
       <div id="availcal" class="availcal"></div>
     </div>
     <div class="datepick">
@@ -1253,13 +1289,10 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
       </div>
     </div>
     <div id="quotebox" class="quotebox"></div>`}
-    <label class="backupopt" for="wantBackup" id="backupOpt" ${useDate ? '' : 'hidden'}>
+    <label class="backupopt" for="wantBackup" id="backupOpt" data-irow ${useDate ? '' : 'hidden'}>
       <input type="checkbox" id="wantBackup" onchange="toggleBackupPick('${g.id}')">
       <span class="bo-txt">
-        <span class="bo-title">${lang==='th'?'เลือกชุดสำรองเผื่อไว้เอง':'Choose your own spare'}</span>
-        <span class="bo-why">${lang==='th'
-          ? 'เผื่อชุดหลักไม่พร้อม เช่น คนก่อนคืนช้าหรือทำเสียหาย เราสลับชุดสำรองให้ฟรีค่ะ'
-          : 'If your main piece truly can’t make it (e.g. a prior renter damaged it), pick the spares you’d want us to swap in — no extra charge.'}</span>
+        <span class="bo-title">${lang==='th'?'เลือกชุดสำรองเผื่อไว้เอง':'Choose your own spare'}${infoI('เผื่อชุดหลักไม่พร้อม เช่น คนก่อนคืนช้าหรือทำเสียหาย เราสลับชุดสำรองให้ฟรีค่ะ', 'If your main dress cannot make it, for example a prior renter damaged it, we swap in your spare at no extra charge')}</span>
       </span>
     </label>
     <div id="backupPicker" class="backuppick" hidden></div>
@@ -1646,7 +1679,7 @@ function shipNote() {
   if (s.zone === 'far') return th ? `พัสดุถึงที่อยู่ของคุณทันใช้ตั้งแต่ ${b(s.far)}` : `Parcels reach your address in time from ${b(s.far)}`;
   return (th ? `พัสดุถึงทันใช้ตั้งแต่ ${b(s.near)}` : `Parcels arrive in time from ${b(s.near)}`)
     + (s.zone ? '' : th ? ` (ต่างจังหวัด ${b(s.far)})` : ` (upcountry ${b(s.far)})`)
-    + (th ? '<br>เร็วกว่านั้นส่งด้วยเมสเซนเจอร์ได้ ค่ารถจ่ายเองตามระยะทาง' : '<br>Sooner is possible by messenger. You pay the fare by distance');
+    + infoI('วันที่เร็วกว่านั้นส่งด้วยเมสเซนเจอร์ได้ค่ะ\nเฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง', 'Sooner dates go by messenger\nBangkok and nearby provinces only. You pay the fare by distance');
 }
 function tooSoon() {
   const s = shipDates(), th = lang === 'th';
@@ -1663,10 +1696,8 @@ function syncMess(id, free) {
   if (btn && hasPrice(g)) btn.textContent = on ? (th ? 'จอง ส่งเมสเซนเจอร์' : 'Book by messenger') : t('reserveBtn');
   const next = shipDates().parcel;
   box.innerHTML = !on ? '' : `<div class="messbox">
-    <b>${th ? `${fmtDay(date)} พัสดุส่งไม่ทัน ต้องใช้เมสเซนเจอร์` : `${fmtDay(date)} is too soon for a parcel. It needs a messenger`}</b>
-    <p>${th ? 'ส่งได้เฉพาะกรุงเทพฯ และปริมณฑล' : 'Bangkok and nearby provinces only'}</p>
-    <p>${th ? 'ค่ารถตามระยะทาง จ่ายเองต่างหาก ไม่รวมในยอดโอน' : 'You pay the fare by distance. It is not in the transfer total'}</p>
-    <p>${th ? `เช่าตั้งแต่ ${MESS_DAYS} วัน` : `Rentals of ${MESS_DAYS} days or more`}</p>
+    <b>${th ? `${fmtDay(date)} ส่งด้วยเมสเซนเจอร์ค่ะ` : `${fmtDay(date)} goes by messenger`}${infoI(`พัสดุส่งไม่ทันวันนี้ค่ะ\nค่ารถไม่รวมในยอดโอน ทีมแจ้งยอดในแชต\nเช่าตั้งแต่ ${MESS_DAYS} วัน`, `This date is too soon for a parcel\nThe fare is not in the transfer total. Our team confirms it in chat\nRentals of ${MESS_DAYS} days or more`)}</b>
+    <p>${th ? 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง' : 'Bangkok and nearby only. You pay the fare by distance'}</p>
     <label><input type="checkbox" id="messOk">${th ? 'ตกลง ส่งด้วยเมสเซนเจอร์' : 'OK, send it by messenger'}</label>
     <button type="button" onclick="jumpDate('${id}','${next}')">${th ? `เปลี่ยนเป็น ${fmtDay(next)} ส่งพัสดุทัน` : `Switch to ${fmtDay(next)}, parcel arrives in time`}</button>
   </div>`;
@@ -1736,7 +1767,7 @@ async function joinQueue(id, date) {
     msg.className = 'availmsg ok';
     msg.textContent = r.already
       ? (lang==='th'?`อยู่ในคิว ${dlabel} แล้ว · คุณคิวที่ ${r.position}/${r.total}`:`Already queued for ${dlabel} · #${r.position}/${r.total}`)
-      : (lang==='th'?`ต่อคิว ${dlabel} แล้ว · คิวที่ ${r.position} พอวันนี้ว่างเราแจ้งให้เลือกก่อนใครค่ะ`:`Queued for ${dlabel} · #${r.position} we'll notify you first when this date opens`);
+      : (lang==='th'?`ต่อคิว ${dlabel} แล้วค่ะ คิวที่ ${r.position}`:`Queued for ${dlabel} · #${r.position}`);
   }
 }
 
@@ -1753,7 +1784,7 @@ function setDur(id, d) {
 async function renderQuote(id, date) {
   const box = $('#quotebox'); if (!box) return;
   if (!_isLoggedIn()) {
-    box.textContent = lang === 'th' ? 'ดูยอดรวมและสิทธิ์ส่วนตัวเมื่อเข้าสู่ระบบเพื่อเช่า' : 'Sign in when renting to see your total and benefits';
+    box.textContent = lang === 'th' ? 'เข้าสู่ระบบเพื่อดูยอดรวมค่ะ' : 'Sign in to see your total';
     return;
   }
   const g = GARMENTS.find(x => x.id === id); if (!g) return;
@@ -1775,8 +1806,8 @@ async function renderQuote(id, date) {
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
   const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
-      <div class="kt">${!flowFix() ? (TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit') : TH ? 'ยืนยันตัวตนไว้ได้เลยค่ะ' : 'Verify your identity'}</div>
-      <div class="ks">${!flowFix() ? (TH ? 'ส่งรูปบัตรประชาชนและเซลฟี่ครั้งเดียว' : 'Send your ID and a selfie, just once') : TH ? 'ยืนยันตัวตนแล้วและเคยเช่ากับเรา ครั้งต่อไปไม่ต้องวางมัดจำค่ะ' : 'Once verified and after your first rental, no deposit next time'}</div>
+      <div class="kt">${!flowFix() ? (TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit') : TH ? 'ยืนยันตัวตน ครั้งต่อไปไม่ต้องวางมัดจำ' : 'Verify to skip the deposit next time'}${!flowFix() ? '' : infoI('ยืนยันตัวตนแล้วและเคยเช่ากับเรา ครั้งต่อไปไม่ต้องวางมัดจำค่ะ', 'Once verified and after your first rental, no deposit next time')}</div>
+      <div class="ks">${!flowFix() ? (TH ? 'ส่งรูปบัตรประชาชนและเซลฟี่ครั้งเดียว' : 'Send your ID and a selfie, just once') : ''}</div>
       <button class="kbtn" onclick="openKyc('${id}')">${TH ? 'ยืนยันตัวตน' : 'Verify identity'}</button>
     </div>` : '';
   // จ่ายด้วยเครดิตในกระเป๋า · ครอบค่าเช่า+ค่าส่ง (ไม่รวมมัดจำ) เมื่อยอดในกระเป๋าพอ
@@ -1791,17 +1822,16 @@ async function renderQuote(id, date) {
   box.innerHTML = `
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
-    ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : TH ? 'มัดจำ (โอนคืนหลังตรวจชุด)' : 'Deposit (transferred back)', baht(q.deposit)) : ''}
+    ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อย`, `The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account once the dress is returned and checked`), baht(q.deposit)) : ''}
     ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', q.shipping > 0 ? baht(q.shipping) : mess ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
-    ${mess ? '' : `<div class="qhint">${q.shipping > 0 ? (TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more') : (TH ? 'ส่งฟรี เพราะเช่า 3 วันขึ้นไป' : 'Free because you rent 3 days or more')}</div>`}
+    ${mess || !(q.shipping > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
-    ${q.deposit > 0 ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${!flowFix() ? (TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`) : TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ` : `Total includes a ฿${q.deposit} deposit. We transfer it back to your bank account once the dress is returned and checked`}</div>` : ''}
-    <div class="qdates qspan">${TH ? 'วันรับชุด (นับเป็นวันแรก)' : 'Day 1 (you receive it)'}: <b>${fmtDate(q.use_date)}</b> · ${TH ? `เช่า ${q.days} วัน` : `${q.days} days`}</div>
-    <div class="qdates">${TH ? 'กำหนดคืน' : 'Return by'} <b>${fmtDate(q.return_date)}${q.return_by ? (TH ? ` ก่อน ${q.return_by} น.` : ` by ${q.return_by}`) : ''}</b> ${TH ? `(วันที่ ${q.days} ของการเช่า)` : `(day ${q.days})`}</div>
+    ${q.deposit > 0 && !flowFix() ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
+    <div class="qdates qspan">${TH ? 'วันรับชุด' : 'Day 1'} <b>${fmtDate(q.use_date)}</b> · ${TH ? `เช่า ${q.days} วัน` : `${q.days} days`}</div>
+    <div class="qdates">${TH ? 'กำหนดคืน' : 'Return by'} <b>${fmtDate(q.return_date)}${q.return_by ? (TH ? ` ก่อน ${q.return_by} น.` : ` by ${q.return_by}`) : ''}</b>${infoI(`วันรับชุดนับเป็นวันแรก กำหนดคืนคือวันที่ ${q.days} ของการเช่าค่ะ` + (window.Flow && Flow.graceText && Flow.graceText(true) ? '\n' + Flow.graceText(true) : ''), `The day you receive it is day 1. The return date is day ${q.days}` + (window.Flow && Flow.graceText && Flow.graceText(false) ? '\n' + Flow.graceText(false) : ''))}</div>
     ${kyc}
-    ${creditBtn}
-    ${netTotal > 0 ? `<div class="qdates">${TH ? 'กดจองแล้ว หน้าโอนเงินจะขึ้นให้ค่ะ' : 'The payment page appears after you book'}</div>` : ''}`;
+    ${creditBtn}`;
 }
 
 // เครดิตในกระเป๋าหักเฉพาะค่าเช่า+ค่าส่ง ไม่แตะมัดจำ (เกณฑ์เดียวกับฐานข้อมูล) → ยอดโอนจริง
@@ -1828,7 +1858,7 @@ function payChannels(pay) {
   const TH = lang === 'th', has = pay.pay_promptpay_id || pay.pay_promptpay_qr || pay.pay_account_no;
   return `${has ? '' : `<div class="ps-note">${TH ? 'ทีมจะส่งวิธีโอนให้ในแชต LINE ของ LLOOP ค่ะ' : 'We will send payment details in the LLOOP LINE chat'}</div>`}
       ${pay.pay_promptpay_id ? '<div class="ps-qr" id="pcfqr"></div>' : pay.pay_promptpay_qr ? `<div class="ps-qr"><img src="${pay.pay_promptpay_qr}" alt="PromptPay QR"></div>` : ''}
-      ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์ สแกนได้ทุกแอปธนาคาร<span class="ps-ph">กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดในแอปธนาคาร</span>' : 'PromptPay works with every Thai bank app<span class="ps-ph">Hold the QR to save it, then open it in your bank app</span>'}</div>` : ''}
+      ${pay.pay_promptpay_id || pay.pay_promptpay_qr ? `<div class="ps-sub">${TH ? 'พร้อมเพย์' : 'PromptPay'}${infoI('สแกนได้ทุกแอปธนาคารค่ะ\nจ่ายบนมือถือเครื่องเดียวกัน กดค้างที่ QR เพื่อเก็บรูป แล้วเปิดรูปในแอปธนาคาร', 'Works with every Thai bank app\nPaying on this phone? Hold the QR to save it, then open the image in your bank app')}<span class="ps-ph">${TH ? 'กดค้างที่ QR เพื่อเก็บรูป' : 'Hold the QR to save it'}</span></div>` : ''}
       ${pay.pay_account_no ? `<div class="ps-bank"><div><span>${esc(pay.pay_bank_name || (TH ? 'บัญชีธนาคาร' : 'Bank account'))}</span><b>${esc(pay.pay_account_no)}</b>${pay.pay_account_name ? `<span>${esc(pay.pay_account_name)}</span>` : ''}</div><button onclick="copyText(this,'${esc(pay.pay_account_no)}')">${TH ? 'คัดลอก' : 'Copy'}</button></div>` : ''}`;
 }
 // rentalId = การจองที่กำลังโอน (ส่งไปกับสลิป) · late = เลยเวลากันชุดแล้วแต่ยังโอนได้ · others = รายการอื่นที่ยังรอโอน
@@ -1860,17 +1890,16 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
     <div class="ps-ok">${ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due && late && fix ? (TH ? 'โอนเพื่อยืนยันได้เลยค่ะ' : 'Pay to confirm your booking') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
     <div class="ps-sub">${esc(title)} · ${ext ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}</div>
     ${note ? `<div class="ps-note">${note}</div>` : ''}
-    ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}</div>` : ''}
-      ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วระบบเช็กคิวชุดให้อีกครั้ง แล้วยืนยันให้ทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
-      ${Number(others) > 0 && fix ? `<div class="ps-sub">${TH ? `ยอดนี้เฉพาะรายการนี้ค่ะ ยังมีอีก ${Number(others)} รายการรอโอน` : `This amount is for this booking only. ${Number(others)} more waiting`} <a href="#" onclick="event.preventDefault();Flow.goPay()" style="color:inherit">${TH ? 'เลือกรายการอื่น' : 'Choose another'}</a></div>` : ''}
+    ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}${q.deposit && fix ? infoI('มัดจำโอนคืนเข้าบัญชีของคุณ หลังเราตรวจชุดค่ะ', 'We transfer the deposit back to your bank account after we check the dress') : ''}</div>` : ''}
+      ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วเราเช็กคิวชุด และยืนยันทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
+      ${Number(others) > 0 && fix ? `<div class="ps-sub">${TH ? `ยังมีอีก ${Number(others)} รายการรอโอน` : `${Number(others)} more waiting`} <a href="#" onclick="event.preventDefault();Flow.goPay()" style="color:inherit">${TH ? 'เลือกรายการอื่น' : 'Choose another'}</a></div>` : ''}
       ${hold ? `<div class="ps-sub">${TH ? `เรากันชุดนี้ไว้ให้ ${holdFor}ค่ะ` : `We hold the dress for ${holdFor} while you pay`}</div>` : ''}
-      ${q.deposit ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? 'มัดจำโอนคืนเข้าบัญชีของคุณ หลังเราตรวจชุดค่ะ' : 'We transfer the deposit back to your bank account after we check the dress'}</div>` : ''}
+      ${q.deposit && !(fix && parts) ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? 'มัดจำโอนคืนหลังเราตรวจชุดค่ะ' : 'The deposit is transferred back after we check the dress'}</div>` : ''}
       ${payChannels(pay)}` : ''}
-    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${TH ? 'ส่งด้วยเมสเซนเจอร์ ทีมจะบอกค่ารถและนัดเวลาส่งในแชตค่ะ' : 'Messenger delivery. We will confirm the fare and time in chat'}</div>` : ''}
+    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
     ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
     ${slipUp}
     ${due || mess ? `<a class="${slipUp && !mess ? 'ps-alt' : 'ps-line'}" href="${chat}" target="_blank" rel="noopener">${due ? (slipUp ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
-    ${due && !slipUp ? `<div class="ps-sub">${ext ? (TH ? 'แนบรูปสลิปในแชตนั้นได้เลยค่ะ' : 'Attach the slip there') : TH ? 'แนบรูปสลิปในแชตนั้น ทีมตรวจแล้วยืนยันการจองให้ค่ะ' : 'Attach the slip there. We check it and confirm your booking'}</div>` : ''}
     ${window.Flow ? Flow.friendSlot() : ''}
     <button class="ps-2" onclick="closePayConfirm();openOrders()">${TH ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button>
   </div>`;
@@ -1985,7 +2014,7 @@ function renderBackupPicker() {
   box.innerHTML = `
     <div class="bp-head">${_bpRanked
       ? (lang ==='th'?`LLOOP Atelier เรียงให้แล้ว · เลือกได้สูงสุด ${BACKUP_MAX} ตัว`:`Ranked by LLOOP Atelier · up to ${BACKUP_MAX}`)
-      : (lang ==='th'?`แนะนำชุดที่เข้ากับชุดหลัก · เลือกได้สูงสุด ${BACKUP_MAX} ตัว`:`Closest matches to your pick · up to ${BACKUP_MAX}`)}</div>
+      : (lang ==='th'?`เลือกได้สูงสุด ${BACKUP_MAX} ตัว`:`Choose up to ${BACKUP_MAX}`)}</div>
     <div class="bp-search"><input type="text" id="bpSearch" inputmode="search" placeholder="${lang ==='th'?'ค้นหาชุดอื่นที่ว่างวันนั้น…':'search other free pieces…'}" value="${esc(_bpQuery)}" oninput="onBackupSearch(this.value)"></div>
     ${canAI ? `<button type="button" class="bp-ai${_bpRanked?' done':''}" id="bpAiBtn"${_bpRanked?' disabled':''} onclick="aiRankBackups()">${_bpRanked
         ? (lang ==='th'?'✦ LLOOP Atelier จัดอันดับให้แล้ว':'✦ Ranked by LLOOP Atelier')
@@ -2272,7 +2301,7 @@ async function openKycRequired(toRent = true) {
     <div class="ksheet">
       <button class="close" onclick="closeKyc()">×</button>
       <div class="khd">${!toRent ? (TH ? 'ยืนยันตัวตน' : 'Verify identity') : TH ? 'ยืนยันตัวตนก่อนเช่า' : 'Verify identity to rent'}</div>
-      <div class="ksub">${TH ? 'ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว รอบหน้าไม่ต้องทำอีกค่ะ' : 'One-time verification for new renters'}</div>
+      <div class="ksub">${TH ? 'ทำครั้งเดียวค่ะ' : 'Just once'}</div>
       <div class="kconsent" style="max-height:140px;overflow:auto;border:1px solid var(--line,#E7E5E1);border-radius:8px;padding:10px;font-size:12px;line-height:1.6;color:var(--muted,#6b6a66);white-space:pre-wrap;margin:8px 0">${body}</div>
       <label class="klabel" style="display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:8px 0">
         <input type="checkbox" id="kycConsent" data-ver="${ver}" style="margin-top:2px">
@@ -2450,11 +2479,10 @@ function openCart() {
   $('#cartSheet').innerHTML = `
     <div class="csheet">
       <button class="close" onclick="closeCart()">×</button>
-      <div class="khd">${TH ? 'ตะกร้าของฉัน' : 'My cart'} · ${gCart.length} ${TH ? 'ชุด' : 'items'}</div>
-      <div class="cdesc">${TH ? 'เช่าหลายชุด ส่งกล่องเดียว ค่าส่งครั้งเดียว' : 'Multiple dresses, one shipment, one shipping fee'}</div>
+      <div class="khd" style="margin-bottom:14px">${TH ? 'ตะกร้าของฉัน' : 'My cart'} · ${gCart.length} ${TH ? 'ชุด' : 'items'}${infoI('ทุกชุดส่งกล่องเดียว ค่าส่งครั้งเดียวค่ะ\nทุกชุดในตะกร้าใช้วันเดียวกัน', 'All dresses ship in one box with one delivery fee\nEvery dress in the cart shares one date')}</div>
       <div class="clist">${items}</div>
       <div class="cdate">
-        <label>${TH ? 'วันที่ต้องใช้ (ทุกชุดในตะกร้าใช้วันเดียวกัน)' : 'Date (all items share one date)'}</label>
+        <label>${TH ? 'วันที่ต้องใช้' : 'Date'}</label>
         <input type="date" id="cartDate" min="${shipDates().parcel}" value="${date}" onchange="revalidateCart()">
         <div class="shipnote">${TH ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
         <div class="durchips" id="cartDur">
@@ -2520,10 +2548,9 @@ async function renderCartTotal(date, to, anyBusy) {
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   box.innerHTML = `<div class="quotebox" style="margin:14px 0 4px">
     ${row(TH ? `ค่าเช่า ${gCart.length} ชุด` : `Rental, ${gCart.length} dresses`, baht(rate))}
-    ${dep > 0 ? row(TH ? 'มัดจำ (โอนคืนหลังตรวจชุด)' : 'Deposit (transferred back)', baht(dep)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป กล่องเดียว' : 'Delivery, one box', ship > 0 ? baht(ship) : (TH ? 'ฟรี' : 'Free'))}
-    ${row(TH ? 'รวมโอนโดยประมาณ' : 'Estimated total', baht(rate + dep + ship), true)}
-    <div class="qdates">${TH ? 'ยอดจริงขึ้นให้หลังกดจองค่ะ' : 'The exact amount appears after you book'}</div>
+    ${dep > 0 ? row((TH ? 'มัดจำ' : 'Deposit') + infoI('มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ', 'We transfer the deposit back to your bank account once the dresses are returned and checked'), baht(dep)) : ''}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', ship > 0 ? baht(ship) : (TH ? 'ฟรี' : 'Free'))}
+    ${row((TH ? 'รวมโอนโดยประมาณ' : 'Estimated total') + infoI('ยอดจริงขึ้นให้หลังกดจองค่ะ', 'The exact amount appears after you book'), baht(rate + dep + ship), true)}
   </div>`;
 }
 function closeCart() { $('#cartOverlay').classList.remove('open'); document.body.style.overflow = ''; }
@@ -2676,7 +2703,7 @@ function openProfile(onboard) {
   const avatar = c.picture_url ?`<img class="pavatar" src="${c.picture_url}" alt="" referrerpolicy="no-referrer">`
     :`<div class="pavatar pavatar-x">${(dispName[0]||'L').toUpperCase()}</div>`;
   const head = onboard
-    ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'ยินดีต้อนรับ':'Welcome'}${dispName?' '+dispName:''}</div><div class="onbsub">${!flowFix() ? (lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, and address — that’s all you need to start (sizes & style later)') : lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง และ Instagram หรือ Facebook แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, address and your Instagram or Facebook. That is all you need to start'}</div></div></div>`
+    ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'ยินดีต้อนรับ':'Welcome'}${dispName?' '+dispName:''}</div><div class="onbsub">${!flowFix() ? (lang==='th'?'ใส่ชื่อ เบอร์ ที่อยู่จัดส่ง แค่นี้เริ่มเช่าได้เลยค่ะ':'Name, phone, and address — that’s all you need to start (sizes & style later)') : lang==='th'?'กรอกข้อมูลสั้น ๆ แล้วเริ่มเช่าได้เลยค่ะ':'A few details and you are ready to rent'}</div></div></div>`
     : (c.line_uid || c.display_name || c.picture_url
       ?`<div class="onbhead">${avatar}<div><div class="onbhi">${lang==='th'?'สวัสดีคุณ':'Hi'} ${dispName||''}</div><div class="onbsub">${lang==='th'?'เข้าสู่ระบบด้วย LINE แล้ว':'Signed in with LINE'}</div></div></div>`
       :'');
@@ -2703,8 +2730,7 @@ function openProfile(onboard) {
     <div class="pform">
       <button class="close" style="position:static;float:right" onclick="closeProfile()">×</button>
       ${head}
-      <h3>${onboard?(lang==='th'?'ข้อมูลเบื้องต้น':'Quick details'):t('pTitle')}</h3>
-      <p class="hint">${t('pHint')}</p>
+      <h3 style="margin-bottom:16px">${onboard?(lang==='th'?'ข้อมูลเบื้องต้น':'Quick details'):t('pTitle')}${infoI(t('pHint'), t('pHint'))}</h3>
       ${onboard ? '' : `<details class="pdet pc">
         <summary><span>${c.my_color_season && c.style_profile ? (lang==='th'?'สไตล์ที่ใช่ของคุณ (วิเคราะห์แล้ว)':'Your style profile (analysed)') : (lang==='th'?'ยังไม่รู้โทนสีตัวเอง? ให้สไตลิสต์วิเคราะห์ Personal Color':'Not sure of your season? Book a Personal Color analysis')}</span><em>${lang==='th'?'ดูรายละเอียด':'Details'}</em></summary>
         <div class="pdetbody">${renderStyleCard(c)}</div>
@@ -2739,19 +2765,18 @@ function openProfile(onboard) {
         <div class="field"><label>${lang==='th'?'สีที่ชอบ':'Favourite colours'}</label><input id="pFav" value="${pf.fav_colors ||''}" placeholder="${lang==='th'?'เช่น ครีม เอิร์ธโทน':'e.g. cream, earth'}"></div>
         <div class="field"><label>${lang==='th'?'สีที่เลี่ยง':'Colours to avoid'}</label><input id="pAvoid" value="${pf.avoid_colors ||''}" placeholder="${lang==='th'?'เช่น ส้มสด':'e.g. neon'}"></div>
       </div>
-      <div class="field"><label>${t('pColor')} <span class="optnote">${lang==='th'?'(ถ้ารู้โทนสีตัวเอง ไม่รู้ข้ามได้)':'(if you know your season, optional)'}</span></label><div class="seasons">${seasons}</div></div>
+      <div class="field"><label>${t('pColor')} <span class="optnote">${lang==='th'?'(ข้ามได้)':'(optional)'}</span></label><div class="seasons">${seasons}</div></div>
         </div>
       </details>`}
       ${onboard ? `<div class="psec">${lang==='th'?'ติดต่อ & จัดส่ง':'Contact & delivery'}</div>` : `<details class="pdet" ${(c.phone && c.address)?'':'open'}>
         <summary><span>${lang==='th'?'ติดต่อ & จัดส่ง':'Contact & delivery'}</span><em>${c.phone ? esc(c.phone) : (lang==='th'?'ยังไม่ได้กรอก':'Not set')}</em></summary>
         <div class="pdetbody">`}
       <div class="frow">
-        <div class="field"><label>${lang === 'th' ? 'เบอร์โทร (ไว้พิมพ์ใบส่ง)' : 'Phone (for shipping)'}</label><input id="pPhone" inputmode="tel" autocomplete="tel" value="${c.phone || ''}"></div>
+        <div class="field"><label>${lang === 'th' ? 'เบอร์โทร' : 'Phone'}</label><input id="pPhone" inputmode="tel" autocomplete="tel" value="${c.phone || ''}"></div>
         ${onboard ? '' : `<div class="field"><label>${!flowFix() ? (lang === 'th' ? 'วันเกิด (รับของขวัญเช่าฟรี)' : 'Birthday (free birthday rental)') : lang === 'th' ? 'วันเกิด' : 'Birthday'}</label><input id="pBirthday" type="date" value="${c.birthday || ''}"></div>`}
       </div>
-      <div class="field"><label>${lang === 'th' ? 'ที่อยู่จัดส่ง (กรอกครั้งเดียว ใช้พิมพ์ใบส่งและใบรับคืนอัตโนมัติ)' : 'Delivery address (entered once, used for your labels)'}</label>
+      <div class="field"><label>${lang === 'th' ? 'ที่อยู่จัดส่ง' : 'Delivery address'}</label>
         <textarea id="pAddrDetail" rows="2" autocomplete="shipping street-address" inputmode="text" placeholder="${lang === 'th' ? 'บ้านเลขที่ / หมู่บ้านหรือคอนโด / ซอย / ถนน' : 'House no. / building / soi / road'}">${c.address || ''}</textarea>
-        <div class="subhint">${lang === 'th' ? 'พิมพ์รหัสไปรษณีย์ 5 หลัก แล้วเลือกตำบล อำเภอ/จังหวัดเติมให้อัตโนมัติ' : 'Type the 5 digit postal code and pick a subdistrict. District and province fill in for you'}</div>
       </div>
       <div class="frow">
         <div class="field"><label>${lang === 'th' ? 'รหัสไปรษณีย์' : 'Postal code'}</label><input id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="${lang === 'th' ? 'เช่น 10310' : 'e.g. 10310'}" oninput="onZipInput()"></div>
@@ -2761,8 +2786,7 @@ function openProfile(onboard) {
         <div class="field"><label>${lang === 'th' ? 'อำเภอ/เขต' : 'District'}</label><input id="pAmphoe" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
         <div class="field"><label>${lang === 'th' ? 'จังหวัด' : 'Province'}</label><input id="pProvince" readonly placeholder="${lang === 'th' ? 'เติมอัตโนมัติ' : 'auto'}"></div>
       </div>
-      <div class="field"><label for="pSocial">${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}</label>
-        ${flowFix() ? `<div class="subhint" style="margin:0 0 6px">${lang === 'th' ? 'ใช้เป็นช่องทางติดต่อเรื่องการเช่า ตามข้อตกลงการเช่าของ LLOOP ค่ะ<br>กรอกบัญชีและติ๊กด้านล่าง แล้วกดบันทึกได้เลย' : 'Our rental agreement uses this as a contact channel for your rentals.<br>Add your account and tick the box below, then save'}</div>` : ''}
+      <div class="field"><label for="pSocial" data-irow>${lang === 'th' ? 'Instagram หรือ Facebook' : 'Instagram or Facebook'}${flowFix() ? infoI('ใช้เป็นช่องทางติดต่อเรื่องการเช่า ตามข้อตกลงการเช่าของ LLOOP ค่ะ', 'Our rental agreement uses this as a contact channel for your rentals') : ''}</label>
         <input id="pSocial" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" oninput="var m=document.getElementById('pSocialMsg');if(m)m.textContent=''" placeholder="${lang === 'th' ? 'ชื่อบัญชีหรือลิงก์' : 'Account name or link'}" value="${esc(c.social_url || '')}">
         <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.6;margin-top:8px"><input type="checkbox" id="pSocialOk" style="width:18px;height:18px;flex:none;margin-top:2px" ${socialOkFor(c.social_url) ? 'checked' : ''}><span>${lang === 'th' ? 'ให้ LLOOP ทักส่วนตัวเรื่องการเช่าและยอดค้างได้ เราไม่โพสต์และไม่บอกคนอื่น' : 'LLOOP may message me privately about rentals and unpaid amounts. Never posted or shared.'}</span></label>
         <div class="subhint pmsg" id="pSocialMsg" role="status"></div>
@@ -2785,8 +2809,7 @@ function photoCreditTxt() { return '฿' + Math.round(window.Flow && Flow.info &
 // การ์ดชวนเพื่อน · รับเครดิตทั้งคู่
 function renderReferralCard() {
   return`<div class="refcard">
-    <div class="refkick">${lang ==='th'?'ชวนเพื่อน รับเครดิตทั้งคู่':'invite a friend, credit for you both'}</div>
-    ${flowFix() ? `<div class="refnote">${lang === 'th' ? `ทั้งคู่ได้เครดิต ${refCreditTxt()} หลังเพื่อนเช่าครั้งแรกค่ะ` : `You both get ${refCreditTxt()} credit after your friend's first rental`}</div>` : ''}
+    <div class="refkick">${!flowFix() ? (lang ==='th'?'ชวนเพื่อน รับเครดิตทั้งคู่':'invite a friend, credit for you both') : (lang ==='th'?`ชวนเพื่อน รับเครดิต ${refCreditTxt()} ทั้งคู่`:`invite a friend, ${refCreditTxt()} credit for you both`) + infoI('เครดิตเข้าหลังเพื่อนเช่าครั้งแรกค่ะ', 'The credit arrives after your friend rents for the first time')}</div>
     <div class="refcode-wrap">
       <div class="reflbl">${lang ==='th'?'โค้ดชวนเพื่อนของคุณ':'your invite code'}</div>
       <div class="refcode" id="refCode">${CUSTOMER.id?'…':(lang ==='th'?'เข้าผ่าน LINE เพื่อรับโค้ด':'sign in via LINE')}</div>
@@ -2930,9 +2953,9 @@ function openPcPaySheet(amount, paymentId, pay) {
     <button class="pcx" onclick="closePcPay()" aria-label="close">×</button>
     <div class="pchead">${th?'จองคิว Personal Color':'Book Personal Color'}</div>
     <div class="pcamt">฿${amt}</div>
-    <div class="pcback">${th?`จ่ายแล้วได้เครดิต ฿${amt} เต็มจำนวนไว้เลือกชุด · อายุ 90 วัน`:`You get ฿${amt} rental credit · valid 90 days`}</div>
+    <div class="pcback">${th?`ได้เครดิต ฿${amt} ไว้เช่าชุด อายุ 90 วัน`:`You get ฿${amt} rental credit, valid 90 days`}</div>
     ${channel}
-    <div class="pcstep">${th?'1) โอนตามยอด  2) แนบสลิปในแชต LLOOP  3) เครดิตเข้าให้หลังยืนยัน  4) ทีมทักนัดวันทำ Personal Color':'1) Transfer  2) Send slip in LLOOP chat  3) Credit added after we confirm  4) Team messages you to schedule the session'}</div>
+    <div class="pcstep">${th?'โอนแล้วแนบสลิปในแชต LLOOP ค่ะ':'Transfer, then send the slip in the LLOOP chat'}${infoI('เครดิตเข้าหลังทีมยืนยันสลิปค่ะ\nจากนั้นทีมทักนัดวันทำ Personal Color', 'Credit is added after we confirm the slip\nThen our team messages you to schedule the session')}</div>
     <div class="pcref">${th?'อ้างอิง':'Ref'} #${ref}</div>
     <a class="pcoa" href="${oa}" target="_blank" rel="noopener">${th?'เปิดแชต LLOOP เพื่อแนบสลิป':'Open LLOOP chat to send slip'}</a>
   </div>`;
@@ -2965,7 +2988,6 @@ function renderMeasuredRef(c) {
       ${when ? `<span class="mrwhen">${when}</span>` : ''}
     </div>
     <div class="mrgrid">${cells}</div>
-    <div class="mrnote">${th ? 'แก้ค่าของคุณเองได้ด้านล่าง ค่าที่สไตลิสต์วัดจะเก็บไว้ให้อ้างอิงเสมอ' : 'Edit your own values below · the stylist’s measurements stay here for reference'}</div>
   </div>`;
 }
 
@@ -3046,12 +3068,11 @@ function renderStyleCard(c) {
       <div class="lockgrid">${lockGrid}</div>
       <details class="pcdetail"><summary>${th?'ดูว่าได้อะไรบ้าง':'See exactly what you get'}</summary><div class="pcd-body">${detailRows}</div></details>
       <div id="pcPayFlow">
-        <div class="creditback">${th?'ค่าวิเคราะห์ ฿4,900 กลายเป็นเครดิตเช่าชุดเต็มจำนวนค่ะ':'Your ฿4,900 becomes ฿4,900 rental credit'}</div>
         <button class="bookbtn" onclick="bookPersonalColor()">${th?'จองคิว Personal Color · ฿4,900':'Book Personal Color · ฿4,900'}<span class="bsub">${th?'ได้เครดิต ฿4,900 คืนเต็มไว้เช่าชุด':'฿4,900 back as rental credit'}</span></button>
       </div>
       <div id="pcBookZone"></div>
       <div class="claimbox" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)">
-        <div class="stylerec" style="margin-bottom:6px">${th?'ทำกับสตูดิโอมาแล้ว? กรอกรหัสที่ได้รับ เพื่อดึงผลเข้าบัญชีนี้':'Already did it at a studio? Enter your code to pull the results in'}</div>
+        <div class="stylerec" style="margin-bottom:6px">${th?'มีรหัสจากสตูดิโอ กรอกได้เลยค่ะ':'Have a studio code? Enter it here'}</div>
         <div style="display:flex;gap:8px">
           <input id="claimCodeInput" placeholder="${th?'รหัสจากสตูดิโอ':'Studio code'}" autocomplete="off" style="flex:1;text-transform:uppercase;padding:9px 11px;border:1.5px solid rgba(0,0,0,.15);border-radius:8px;font-size:15px;letter-spacing:1px">
           <button onclick="claimCode()" style="border:none;border-radius:8px;padding:9px 16px;font-weight:600;background:#1A1A1A;color:#fff;cursor:pointer">${th?'ดึงผล':'Claim'}</button>
@@ -3061,7 +3082,7 @@ function renderStyleCard(c) {
   return`<div class="stylecard">
     <div class="tierbadge"> ${tierLabel}</div>
     ${inner}
-    ${c.link_code?`<div class="linkcode">${lang ==='th'?'รหัสของฉัน (ใช้นัดสไตลิสต์ และให้เพื่อนชวนเข้ากลุ่ม)':'My code (stylist bookings & group invites)'} <b>${c.link_code}</b></div>`:''}
+    ${c.link_code?`<div class="linkcode">${lang ==='th'?'รหัสของฉัน':'My code'} <b>${c.link_code}</b>${infoI('ใช้นัดสไตลิสต์ และให้เพื่อนชวนเข้ากลุ่มค่ะ', 'Use it for stylist bookings and group invites')}</div>`:''}
   </div>`;
 }
 // ลูกค้ากรอกรหัสผลวิเคราะห์ (จากสตูดิโอ/พาร์ทเนอร์) → ผูก/รวมผลเข้าบัญชี LINE ตัวเอง แล้วรีเฟรช
@@ -3213,8 +3234,7 @@ function openWallet(focusRef) {
   $('#walletSheet').innerHTML = `
     <div class="pform">
       <button class="close" style="position:static;float:right" onclick="closeWallet()">×</button>
-      <h3>${en ? 'LLOOP wallet' : 'กระเป๋า LLOOP'}</h3>
-      <p class="hint">${en ? 'your credit, tier and invites · all in one place' : 'เครดิต ระดับสมาชิก และชวนเพื่อน รวมไว้ที่เดียว'}</p>
+      <h3 style="margin-bottom:16px">${en ? 'LLOOP wallet' : 'กระเป๋า LLOOP'}</h3>
       ${loginCta}
       ${renderTheLoop(c)}
       ${renderReferralCard()}
@@ -3465,8 +3485,7 @@ function renderMembership(sub, plans) {
   // ===== แพ็กเสริม (add-on) — ปลดล็อกชุดพรีเมียม/ดีไซเนอร์ วางซ้อนบนแพ็กหลัก =====
   if (addonplans.length) {
     const hasBase = !!(sub && sub.active && sub.plan_code);
-    html += `<div style="font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:20px 0 4px">${en ? 'Add-on passes' : 'แพ็กเสริม'}</div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${en ? 'Unlock premium / designer pieces on top of your plan' : 'ปลดล็อกชุดพรีเมียม/ดีไซเนอร์ เพิ่มบนแพ็กหลัก'}</div>`;
+    html += `<div style="font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:20px 0 10px">${en ? 'Add-on passes' : 'แพ็กเสริม'}${infoI('ปลดล็อกชุดพรีเมียมและดีไซเนอร์ เพิ่มบนแพ็กหลักค่ะ\nชุดทั่วไปรวมในแพ็กหลัก ชุดนอกสิทธิ์เช่าได้ราคาปกติ', 'Unlocks premium and designer dresses on top of your plan\nEveryday dresses are in your base plan. Anything else rents at the normal price')}</div>`;
     html += addonplans.map(p => {
       const owned = heldAddons.some(a => a.plan_code === p.code);
       const price = Number(p.price || p.price_month) || 0;
@@ -3488,7 +3507,7 @@ function renderMembership(sub, plans) {
       </div>`;
     }).join('');
   }
-  html += `<div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.5">${en ? 'Premium / designer pieces use an add-on pass · everyday pieces are included in your base plan; anything else still rents at the normal price.' : 'ชุดพรีเมียม/ดีไซเนอร์ใช้แพ็กเสริม · ชุดทั่วไปรวมในแพ็กหลัก · ชุดนอกสิทธิ์เช่าได้ราคาปกติ'}</div>`;
+  html += `<div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.5">${en ? 'Dresses outside your plan rent at the normal price' : 'ชุดนอกสิทธิ์เช่าได้ราคาปกติค่ะ'}</div>`;
   body.innerHTML = html;
 }
 async function subscribeClick(code, name) {
@@ -3522,7 +3541,7 @@ function showSubPayModal(d) {
     <div style="font-size:24px;font-weight:700">฿${price.toLocaleString('th-TH')}</div>
     <div style="font-size:12px;color:#86857F;margin-bottom:14px">${en ? 'per' : 'ต่อ'} ${esc(d.period_label || d.period || '')}${d.rentals ? ` · ${en ? 'rentals' : 'เช่าได้'} ${d.rentals}` : ''}</div>
     <div id="subqr" style="display:flex;justify-content:center;margin-bottom:12px"></div>
-    <div style="font-size:13px;color:#1A1A1A;line-height:1.55">${en ? 'Scan PromptPay to pay, then' : 'สแกนพร้อมเพย์เพื่อจ่าย แล้ว'}<br><b>${en ? 'attach the slip in LINE chat' : 'แนบสลิปในแชต LINE'}</b> ${en ? ' · membership opens automatically' : '  ระบบเปิดสิทธิ์ให้อัตโนมัติ'}</div>
+    <div style="font-size:13px;color:#1A1A1A;line-height:1.55">${en ? 'Scan to pay, then' : 'สแกนจ่าย แล้ว'} <b>${en ? 'attach the slip in LINE chat' : 'แนบสลิปในแชต LINE'}</b></div>
     ${acct ? `<div style="font-size:11px;color:#86857F;margin-top:8px">${acct}</div>` : ''}
     <a class="ps-line" href="${window.API.lineChat(en ? 'Membership slip' : 'ส่งสลิปค่าสมาชิกค่ะ')}" target="_blank" rel="noopener">${en ? 'Open the LLOOP LINE chat' : 'เปิดแชต LINE ของ LLOOP'}</a>
     <button onclick="closeSubPay(true)" style="width:100%;background:#1A1A1A;color:#fff;border:none;padding:12px;border-radius:8px;margin-top:16px;font-size:14px;cursor:pointer">${en ? 'I have transferred / Close' : 'ฉันโอนแล้ว / ปิด'}</button>
@@ -3592,8 +3611,7 @@ async function openOrders() {
   sh.innerHTML =`
     <button class="close" onclick="closeOrders()">×</button>
     <div class="ordershead">
-      <div class="ok">${lang ==='th'?'ออเดอร์ของฉัน':'My Rentals'}</div>
-      <div class="ohead">${lang ==='th'?'ลุคโปรดที่หยิบกลับมาใส่ได้เสมอ':'the looks you keep in the loop'}</div>
+      <div class="ohead" style="margin-top:0">${lang ==='th'?'ออเดอร์ของฉัน':'My Rentals'}</div>
     </div>
     <div id="ordersBill"></div>${window.Flow ? Flow.friendSlot() : ''}
     <div id="ordersBody" class="ordersbody"><div class="oloading">${lang ==='th'?'กำลังดึงออเดอร์…':'loading your rentals…'}</div></div>`;
@@ -3616,7 +3634,7 @@ function renderOrders(rentals) {
   _myRentals = rentals || [];
   const body = $('#ordersBody'); if (!body) return;
   if (!rentals.length) {
-    body.innerHTML =`<div class="oempty">${lang ==='th'?'ยังไม่มีออเดอร์ เลือกชุดที่ถูกใจแล้วเริ่มลุคแรกของคุณได้เลย':'No rentals yet · pick a look you love to begin'}</div>`;
+    body.innerHTML =`<div class="oempty">${lang ==='th'?'ยังไม่มีออเดอร์ค่ะ':'No rentals yet'}</div>`;
     return;
   }
   // จับกลุ่ม: ชุดสำรองไปซ้อนใต้ชุดหลักของมัน (ไม่โผล่เป็นออเดอร์แยกให้งง)
@@ -3740,9 +3758,9 @@ function orderCard(r, spareList) {
   // ชุดอยู่กับลูกค้าแล้ว: แจ้งปัญหาชุดในแชต · ยกเลิกเองไม่ได้แล้ว บอกทางติดต่อไว้
   const outNow = fixOn && !isSpare && r.status === 'out';
   const issueB = outNow ? `<a class="obtn ghost olink" href="${window.API.lineChat(`แจ้งตำหนิชุด ${r.code || r.name || ''}`.trim())}" target="_blank" rel="noopener">${lang ==='th'?'แจ้งปัญหาชุด':'Report an issue'}</a>` : '';
-  const cardHint = canLatePay ? (lang ==='th'?'ยังโอนได้ค่ะ โอนแล้วระบบเช็กคิวชุดให้อีกครั้ง':'You can still pay. We recheck the dress after payment')
-    : expired ? (lang ==='th'?'กดจองใหม่เพื่อเลือกวันได้เลยค่ะ':'Tap Book again to pick your date')
-    : outNow ? (lang ==='th'?'พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ<br>ชุดจัดส่งแล้วค่ะ เรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยนะคะ':'Anything off with the dress? Tell us within 24 hours of receiving it<br>The dress has shipped, so cancelling or changes go through our team in chat') : '';
+  const issueI = outNow ? infoI('พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ\nเรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยค่ะ', 'Anything off with the dress? Tell us within 24 hours of receiving it\nCancelling or changes go through our team in chat') : '';
+  const cardHint = canLatePay ? (lang ==='th'?'ยังโอนได้ค่ะ':'You can still pay') + infoI('โอนแล้วเราเช็กคิวชุดอีกครั้ง และยืนยันทาง LINE ค่ะ', 'After you pay we recheck the dress and confirm on LINE')
+    : outNow ? ((window.Flow && Flow.graceText && Flow.graceText(lang === 'th')) || (lang ==='th'?'แจ้งปัญหาชุดได้ภายใน 24 ชั่วโมงหลังรับชุดค่ะ':'Report any issue within 24 hours of receiving it')) : '';
   const review = (!isSpare && r.status ==='returned')
     ?`<button class="obtn ghost" onclick="openReview('${r.rental_id}','${(r.name||'').replace(/'/g,"")}')">${lang ==='th'?'รีวิว':'Review'}</button>`:'';
   // ยืดหยุ่นกว่าคู่แข่ง: ลูกค้ายกเลิก/เลื่อน/ต่อเวลาเองได้ (ผ่าน me-rpc gateway) — เฉพาะชุดหลัก
@@ -3752,7 +3770,7 @@ function orderCard(r, spareList) {
   const extendB = canExtend ?`<button class="obtn ghost" onclick="orderExtend('${r.rental_id}')">${lang ==='th'?'ต่อเวลา':'Extend'}</button>`:'';
   const cancelB = canCancelResched ?`<button class="obtn ghost" onclick="orderCancel('${r.rental_id}')">${lang ==='th'?'ยกเลิก':'Cancel'}</button>`:'';
   const returnB = (!isSpare && window.Flow) ? Flow.returnBtn(r) : '';   // แจ้งเลขพัสดุส่งคืนบนเว็บ
-  const actions = isSpare ? '' : `<div class="oactions">${payB}${againB}${returnB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${issueB}${review}</div>${cardHint ? `<div class="ohint">${cardHint}</div>` : ''}`;
+  const actions = isSpare ? '' : `<div class="oactions">${payB}${againB}${returnB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${issueB}${issueI}${review}</div>${cardHint ? `<div class="ohint">${cardHint}</div>` : ''}`;
   // ชุดสำรองของวันนี้ — เปิด/ปิดเรียกดูได้ (ไม่รก แต่กดดูได้ว่าเตรียมตัวไหนไว้)
   const spId = 'sp-' + r.rental_id;
   const sparesBox = (spareList && spareList.length) ? `
@@ -3764,8 +3782,8 @@ function orderCard(r, spareList) {
       <div class="ospares-body" id="${spId}" hidden>
         ${spareList.map(s => `<div class="ospare"><span class="othumb sm" style="${orderThumb(s)}"></span><span class="osp-name">${s.name||'…'}</span></div>`).join('')}
         <div class="ospares-why">${lang==='th'
-          ? 'ถ้าชุดหลักไม่พร้อม เช่น คนก่อนคืนช้าหรือทำเสียหาย เราสลับตัวสำรองให้ฟรีค่ะ'
-          : 'If your main piece can’t make it (e.g. damaged by a prior renter), we swap in a spare right away at no extra cost.'}</div>
+          ? 'ชุดหลักไม่พร้อม เราสลับตัวสำรองให้ฟรีค่ะ'
+          : 'If your main dress cannot make it, we swap in a spare for free'}</div>
       </div>
     </div>` : '';
   // ลิงก์ครอบครัว/แก๊ง — ถ้าออเดอร์นี้จองมาผ่านกลุ่ม โชว์ชื่อกลุ่ม + คนใส่จริง
@@ -3840,11 +3858,11 @@ async function orderCancel(rentalId) {
   const dep = Number(qc.deposit_refund) || 0;
   const early = Number(qc.notice_days) >= Number(qc.free_days);
   const pc = v => (Number.isFinite(v) && v > 0 ? ` (${Math.round(v)}%)` : '');
-  const rule = unpaid ? (TH ? 'รายการนี้ยังไม่ได้โอน ยกเลิกได้เลยค่ะ' : 'Nothing has been paid yet. You can cancel right away')
-    : early && cash > 0 ? (TH ? 'ยกเลิกทันเวลาค่ะ เลือกรับค่าเช่าคืนได้ 2 แบบ' : 'You are cancelling in time. Choose how to get your rental fee back')
-    : credit > 0 ? (TH ? `ค่าเช่าคืนเป็นเครดิต ${baht(credit)}${pc(pct)} ใช้เช่าชุดครั้งต่อไปได้ค่ะ` : `Your rental fee comes back as ${baht(credit)}${pc(pct)} credit for your next rental`)
+  const rule = unpaid ? (TH ? 'รายการนี้ยังไม่ได้โอนค่ะ' : 'Nothing has been paid yet')
+    : early && cash > 0 ? (TH ? 'เลือกวิธีรับค่าเช่าคืนค่ะ' : 'Choose how to get your rental fee back')
+    : credit > 0 ? (TH ? `ค่าเช่าคืนเป็นเครดิต ${baht(credit)}${pc(pct)}` : `Your rental fee comes back as ${baht(credit)}${pc(pct)} credit`)
     : (TH ? 'ยืนยันยกเลิกการเช่านี้ได้เลยค่ะ' : 'You can cancel this rental now');
-  const depLine = !unpaid && dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้าบัญชี หลังส่งเลขบัญชีในแชต LINE ค่ะ` : `Your ${baht(dep)} deposit is transferred back once you send a bank account in the LINE chat`) : '';
+  const depLine = !unpaid && dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนเข้าบัญชี` : `Your ${baht(dep)} deposit is transferred back`) + infoI('ส่งเลขบัญชีในแชต LINE หลังยกเลิก แล้วเราโอนคืนให้ค่ะ', 'Send a bank account in the LINE chat after cancelling and we transfer it back') : '';
   const twoWay = !unpaid && early && cash > 0 && credit > 0;
   closeOrders(); closePayConfirm();
   const ov = document.createElement('div');
@@ -3888,7 +3906,7 @@ async function confirmCancel(asCredit) {
     if ($('#credit')) $('#credit').textContent = '฿' + Math.round(CUSTOMER.credit_balance);
   }
   const lines = [
-    isCredit && refund > 0 ? (TH ? `เครดิต ${baht(refund)} เข้ากระเป๋าแล้ว ใช้เช่าชุดได้เลยค่ะ` : `${baht(refund)} credit is in your wallet`) : '',
+    isCredit && refund > 0 ? (TH ? `เครดิต ${baht(refund)} เข้ากระเป๋าแล้วค่ะ` : `${baht(refund)} credit is in your wallet`) : '',
     !isCredit && refund > 0 ? (TH ? `ค่าเช่า ${baht(refund)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(refund)} rental fee is transferred once we have your bank account`) : '',
     dep > 0 ? (TH ? `มัดจำ ${baht(dep)} โอนคืนหลังได้รับเลขบัญชีค่ะ` : `${baht(dep)} deposit is transferred once we have your bank account`) : '',
   ].filter(Boolean);
@@ -3971,10 +3989,9 @@ function _renderExtend() {
     <button class="close" onclick="closeExtend()">×</button>
     <div class="rsd-head">${th?'ต่อเวลาเช่า':'Extend rental'}</div>
     <div class="rsd-name">${S.name||''}</div>
-    <div class="rsd-hint">${th?`คืนเดิม ${fmtDate(S.dueAt)} · เลือกวันคืนใหม่จากวันที่ว่าง`:`Currently due ${fmtDate(S.dueAt)} · pick a new return date`}</div>
+    <div class="rsd-hint">${th?`คืนเดิม ${fmtDate(S.dueAt)}`:`Currently due ${fmtDate(S.dueAt)}`}</div>
     <div class="rsd-cal">${cal}</div>
     <div class="callegend"><span><i class="lfree"></i>${th?'ว่าง':'free'}</span><span><i class="lbk"></i>${th?'ไม่ว่าง':'booked'}</span></div>
-    <div class="calnote">${th?'ต่อได้ถึงก่อนวันที่ชุดมีคิวจองถัดไปเท่านั้น':'You can extend up to the next booking'}</div>
     ${summary}
     <button class="rvsubmit" id="extGo" ${S.pick && S.charge!=null?'':'disabled'} onclick="confirmExtend()">${th?'ยืนยันต่อเวลา':'Confirm extension'}</button>`;
 }
@@ -4066,7 +4083,7 @@ function _renderResched() {
     <button class="close" onclick="closeResched()">×</button>
     <div class="rsd-head">${th?'เลื่อนวันเช่า':'Reschedule'}</div>
     <div class="rsd-name">${S.name||''}</div>
-    <div class="rsd-hint">${th?'เลือกวันรับใหม่จากวันที่ว่าง ระบบเลื่อนวันคืนให้อัตโนมัติ':'Pick a new start date from the free days · return date moves automatically'}</div>
+    <div class="rsd-hint">${th?'เลือกวันรับใหม่':'Pick a new start date'}${infoI('วันคืนเลื่อนตามให้อัตโนมัติค่ะ', 'The return date moves with it')}</div>
     <div class="shipnote">${th ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
     <div class="rsd-cal">${cal}</div>
     <div class="callegend"><span><i class="lfree"></i>${th?'ว่าง':'free'}</span><span><i class="lbk"></i>${th?'ไม่ว่าง':'booked'}</span></div>
@@ -4155,14 +4172,13 @@ function openReview(rentalId, name) {
     <textarea id="rvComment" class="rvtext" rows="3" placeholder="${lang ==='th'?'ชอบตรงไหน ใส่ไปงานอะไร…':'What you loved, where you wore it…'}"></textarea>
     <div class="rvphotos">
       <div class="rvvtitle">${lang ==='th'?`แนบรูปที่ใส่จริง รับเครดิต +${photoCreditTxt()}`:`Add a photo wearing it earn ${photoCreditTxt()}`}</div>
-      <div class="rvvhint">${lang ==='th'?'รูปจริงของคุณจะไปโชว์ในหน้าชุด ช่วยให้เพื่อน ๆ ตัดสินใจง่ายขึ้น':'Your real photo appears on the dress page to help others'}</div>
+      <div class="rvvhint">${lang ==='th'?'รูปจะแสดงในหน้าชุดค่ะ':'Your photo appears on the dress page'}</div>
       <input type="file" accept="image/*" multiple onchange="reviewPhotoUpload(this)">
       <div class="rvthumbs" id="rvThumbs"></div>
       <div class="rvvhint" id="rvPhotoMsg" role="status"></div>
     </div>
     <div class="rvvideo">
-      <div class="rvvtitle">${lang ==='th'?'ทำคลิปรีวิว รับเครดิตเพิ่ม ฿120':'Post a video review earn ฿120 credit'}</div>
-      <div class="rvvhint">${lang ==='th'?'โพสต์คลิปรีวิวในโซเชียลแล้วแปะลิงก์ที่นี่ ผ่านการตรวจรับเครดิตเลยค่ะ' : 'Post a clip reviewing us, paste the link + a short summary'}</div>
+      <div class="rvvtitle" style="margin-bottom:10px">${lang ==='th'?'ทำคลิปรีวิว รับเครดิตเพิ่ม ฿120':'Post a video review earn ฿120 credit'}${infoI('โพสต์คลิปในโซเชียล แล้ววางลิงก์ที่นี่ค่ะ\nเครดิตเข้าหลังทีมตรวจคลิป', 'Post your clip on social media and paste the link here\nCredit is added after we review it')}</div>
       <select id="rvPlatform" class="rvtext"><option value="">${lang ==='th'?'เลือกแพลตฟอร์ม':'Platform'}</option><option>TikTok</option><option>Instagram</option><option>YouTube</option><option>Facebook</option><option>${lang ==='th'?'อื่น ๆ':'Other'}</option></select>
       <input id="rvVideo" class="rvtext" placeholder="${lang ==='th'?'ลิงก์คลิปรีวิว https://...':'Video link https://...'}">
       <textarea id="rvVideoText" class="rvtext" rows="2" placeholder="${lang ==='th'?'เล่าสั้น ๆ ว่าในคลิปพูดถึงอะไร':'Summarize what you said in the clip'}"></textarea>
@@ -4497,8 +4513,8 @@ function showLoginGate() {
     const android = /Android/i.test(navigator.userAgent || '');
     iab.hidden = false;
     iab.innerHTML = `
-      <div class="lgiab-note">${th ? 'ตอนนี้เปิดจากเบราว์เซอร์ในแอป Instagram/Facebook อยู่ ซึ่งมักล็อกอิน LINE ไม่ผ่าน (เด้งวนกลับมาหน้านี้) แนะนำเปิดแบบนี้แทนค่ะ' : 'You are in the Instagram/Facebook in-app browser, where LINE sign-in often fails. Try one of these instead:'}</div>
-      <a class="lgiab-btn" href="https://liff.line.me/2010486714-1g6lDuHo">${th ? 'เปิดผ่านแอป LINE · ล็อกอินอัตโนมัติ' : 'Open in the LINE app'}</a>
+      <div class="lgiab-note">${th ? 'เปิดผ่านแอป LINE เข้าสู่ระบบได้ทันทีค่ะ' : 'Open in the LINE app to sign in right away'}${infoI('ตอนนี้เปิดจากเบราว์เซอร์ในแอป Instagram หรือ Facebook ซึ่งมักเข้าสู่ระบบด้วย LINE ไม่ผ่านค่ะ', 'You are in the Instagram or Facebook in-app browser, where LINE sign-in often fails')}</div>
+      <a class="lgiab-btn" href="https://liff.line.me/2010486714-1g6lDuHo">${th ? 'เปิดผ่านแอป LINE' : 'Open in the LINE app'}</a>
       ${android ? `<a class="lgiab-btn alt" href="intent://wearlloop-dotcom.github.io/#Intent;scheme=https;end">${th ? 'เปิดใน Chrome' : 'Open in Chrome'}</a>` : ''}
       <div class="lgiab-hint">${th ? 'หรือแตะ ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์ภายนอก"' : 'Or tap ⋯ (top right) → "Open in external browser"'}</div>`;
   }
@@ -4752,7 +4768,7 @@ async function setNotifPref(on) {
       return;
     }
     CUSTOMER.marketing_opt_in = on;
-    toast(lang==='th' ? (on?'เปิดรับข่าวสารแล้วค่ะ':'ปิดรับข่าวสารแล้วค่ะ ยังได้รับแจ้งเตือนสำคัญตามเดิมนะคะ') : (on?'Marketing on':'Marketing off. You still get important alerts'));
+    toast(lang==='th' ? (on?'เปิดรับข่าวสารแล้วค่ะ':'ปิดรับข่าวสารแล้วค่ะ') : (on?'Marketing on':'Marketing off'));
     return;
   }
   await window.API.notifSetPref?.(on);
@@ -4963,7 +4979,7 @@ function routeDeepLink() {
             let quota;
             if (n == null) quota = th ? 'เข้าผ่าน LINE เพื่อใช้สิทธิ์สไตลิสต์' : 'Sign in via LINE to use the stylist';
             else if (n <= 0) quota = !flowFix() ? (th ? 'สิทธิ์สไตลิสต์รอบนี้หมดแล้ว ดูชุดในคลังเองได้เลย หรือรอรอบสิทธิ์ถัดไป' : 'No stylist credits left this round · browse freely or wait for the next cycle')
-              : th ? 'สิทธิ์สไตลิสต์ฟรี 5 ครั้งใช้ครบแล้วค่ะ เช่าชุด 1 ครั้ง รับเพิ่มอีก 3 ครั้ง ระหว่างนี้ดูชุดในคลังได้เลยนะคะ' : 'Your 5 free stylist sessions are used. Each rental adds 3 more. You can still browse every dress';
+              : th ? 'สิทธิ์สไตลิสต์ฟรีใช้ครบแล้วค่ะ เช่าชุด 1 ครั้ง รับเพิ่ม 3 ครั้ง' : 'Your free stylist sessions are used. Each rental adds 3 more';
             else quota = th ? `ขั้นนี้ใช้สิทธิ์สไตลิสต์ 1 ครั้ง · คุณเหลืออีก <b style="color:var(--ok)">${n}</b> ครั้ง` : `This uses 1 stylist credit · you have <b style="color:var(--ok)">${n}</b> left`;
             r.className = 'vresult show';
             r.innerHTML = `<div class="note"><b style="color:var(--ink)">${head}</b><br>${body}<br><span style="color:var(--clay,#A75F3A)">${quota}</span></div>`;
