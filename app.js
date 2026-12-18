@@ -5258,7 +5258,7 @@ function orderShipRow(r) {
   const th = lang === 'th', sp = shipOf(r.rental_id), label = sp ? sp.label : (_ships ? '' : r.ship_label);
   if (!label) return '';
   const can = !!(sp && sp.can_change === true && _addr && _addr.items.filter(a => a.id).length > 1);
-  return `<div class="orow"><span>${th ? 'ส่งที่' : 'Deliver to'}</span>${can ? `<span class="oocc-wrap"><span class="oocc-val">${esc(addrLabel(label))}</span><button type="button" class="oocc-edit" onclick="openShipChange('${r.rental_id}')">${th ? 'เปลี่ยน' : 'Change'}</button></span>` : esc(addrLabel(label))}</div>`;
+  return `<div class="orow"><span>${th ? 'ส่งที่' : 'Deliver to'}</span>${can ? `<span class="oocc-wrap"><span class="oocc-val">${esc(addrLabel(label))}</span><button type="button" class="oocc-edit" style="margin-left:10px" onclick="openShipChange('${r.rental_id}')">${th ? 'เปลี่ยน' : 'Change'}</button></span>` : esc(addrLabel(label))}</div>`;
 }
 let _shipChange = null, _shipChangeBusy = false;
 function closeShipChange() { const o = document.getElementById('shipChangeOverlay'); if (o) o.remove(); _shipChange = null; document.body.style.overflow = $('#ordersOverlay') && $('#ordersOverlay').classList.contains('open') ? 'hidden' : ''; }
