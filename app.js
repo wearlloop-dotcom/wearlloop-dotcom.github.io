@@ -1761,6 +1761,7 @@ async function renderQuote(id, date) {
   if (!date) { box.innerHTML = ''; return; }
   const to = durEnd(date);
   let q = null;
+  const txP = window.Trust ? Trust.checkout(g.code || g.id, date, to).catch(() => null) : null;   // ระดับ + รับก่อน 1 วัน (trust-tier.js)
   try { q = await quoteShip(g.code || g.id, date, to); } catch (e) { /**/ }
   if (!q || q.error) {
     // โหลดสรุปยอดไม่สำเร็จ (เช่น เซสชัน LINE หมดอายุ) · อย่าให้หน้าจอว่างเงียบ ๆ
@@ -1774,6 +1775,8 @@ async function renderQuote(id, date) {
   const sp = shipSplit(q.shipping, q._rm);
   // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
+  const tx = txP ? await txP : null;
+  if (tx) Trust.applyQuote(q, tx);
   const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
       <div class="kt">${!flowFix() ? (TH ? 'ยืนยันตัวตน ลดมัดจำได้' : 'Verify to lower your deposit') : TH ? 'ยืนยันตัวตน ครั้งต่อไปไม่ต้องวางมัดจำ' : 'Verify to skip the deposit next time'}${!flowFix() ? '' : infoI('ยืนยันตัวตนแล้วและเคยเช่ากับเรา ครั้งต่อไปไม่ต้องวางมัดจำค่ะ', 'Once verified and after your first rental, no deposit next time')}</div>
@@ -1796,6 +1799,7 @@ async function renderQuote(id, date) {
     ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
     ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
     ${remoteRow(sp.extra)}
+    ${tx ? Trust.quoteRows(tx, q, id) : ''}
     ${creditApplied > 0 ? row(TH ? 'ใช้เครดิตในกระเป๋า' : 'Wallet credit', '−' + baht(creditApplied)) : ''}
     ${row(TH ? 'รวมโอน' : 'Total', netTotal > 0 ? baht(netTotal) : (TH ? 'ใช้เครดิตครบ' : 'Fully covered'), true)}
     ${q.deposit > 0 && !flowFix() ? `<div class="qdates" style="color:var(--muted,#8C8B86)">${TH ? `ยอดนี้รวมมัดจำ ฿${q.deposit} แล้ว · มัดจำโอนคืนเข้าบัญชี หลังเราตรวจชุด` : `Total includes a ฿${q.deposit} deposit · transferred back to your bank account after we inspect the dress`}</div>` : ''}
@@ -2077,6 +2081,7 @@ function bookFailKind(res) {
   const de = String((res && res.data && res.data.error) || '');
   if (/เซสชันหมดอายุ|เข้าสู่ระบบ|idToken|redirecting_to_login|ยังไม่พบบัญชี|unauthorized|no_customer/i.test(em)) return 'login';
   if (/unavailable/i.test(de)) return 'busy';
+  if (/primary_unavailable/i.test(em)) return 'busy';   // ระยะปลอดภัยของคิวรับก่อน 1 วัน (buffer_trust_2026_12.sql)
   return 'retry';
 }
 // เซสชัน LINE หมดอายุกลางทาง → จำสิ่งที่เลือกไว้ แล้วชวนเข้าสู่ระบบอีกครั้ง (ลูกค้ากดจองเองอีกรอบ ไม่จองแทน)
@@ -2138,6 +2143,7 @@ async function reserve(id, useCredit) {
   await shipPickSend();   // ที่อยู่ที่เลือกไว้ ไปกับการจองนี้
   try {
     const rm = await shipRemote().catch(() => null);
+    if (window.Trust) await Trust.intent([g.code || g.id], date, toDate);   // ติ๊กรับก่อน 1 วัน / เช่าฟรี
     const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes, !!(rm && rm.on && rm.remote));
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
@@ -2152,6 +2158,7 @@ async function reserve(id, useCredit) {
     }
   } catch (e) { console.warn(e); if (flowFix()) { toast(lang === 'th' ? 'ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap Book again'); return; } }
   if (!ok) { checkAvail(id); return; }
+  if (window.Trust && rentalId) booked = Trust.mergeBooked(booked, await Trust.result({ rental: rentalId }));   // ยอดจริงหลังส่วนลด/รับก่อน 1 วัน
   // ทีมแพ็กเห็นใน ERP ว่าตัวนี้ห้ามส่งพัสดุ
   if (mess && rentalId) window.API.addAlteration(rentalId, `ส่งเมสเซนเจอร์ ไม่ส่งพัสดุ ให้ถึงวันที่ ${date} · ลูกค้าจ่ายค่ารถเอง`).catch(() => {});
   // จ่ายด้วยเครดิตในกระเป๋า · หักจริงฝั่ง backend (Dr2050/Cr4010) + ยืนยันจองทันที ไม่ต้องแนบสลิป
@@ -2550,12 +2557,15 @@ async function bookCartNow() {
   const codes = gCart.map(x => x.code);
   await shipPickSend();
   const rm = await shipRemote().catch(() => null);
+  if (window.Trust) await Trust.intent(codes, date, durEnd(date));   // ตะกร้ายังไม่มีช่องติ๊ก = ล้างที่ติ๊กค้างไว้จากหน้าชุด
   const res = await window.API.bookCart(CUSTOMER, codes, date, durEnd(date), undefined, !!(rm && rm.on && rm.remote));
   const data = res && res.data;
   if (res && !res.error && data && !data.error) {
     const unavail = (data.unavailable || []), got = data.items || [], n = v => Math.round(Number(v) || 0);
     // เครดิตในกระเป๋าไม่หักกับตะกร้า (ฐานข้อมูลหักเฉพาะจองชุดเดียว) ยอดโอน = ยอดรวมของระบบ
     const q = { rate: n(data.rate_sum), deposit: n(data.deposit_sum), shipping: n(data.shipping), credit: 0, net: n(data.total) };
+    const tr = window.Trust && data.order_group ? await Trust.result({ order: data.order_group }) : null;   // ยอดจริงหลังส่วนลดระดับ
+    if (tr) { const dRate = n(tr.rate) - q.rate; q.rate = n(tr.rate); q.net = Math.max(0, q.net + dRate); }   // ค่าส่งตะกร้าอยู่ระดับออเดอร์ ปรับเฉพาะค่าเช่า
     const title = got.length === 1 ? got[0].name : (TH ? `${got.length} ชุด` : `${got.length} dresses`);
     gCart = []; saveCart();
     renderCartBtn(); closeCart();
@@ -2640,6 +2650,7 @@ function openMenu() {
       signedIn && gWish.size && item(I.wish, en ? 'Saved looks' : 'ชุดที่หมายตา', 'if(!fWishOnly)toggleWishOnly();scrollToEdit()', String(gWish.size)),
       signedIn && item(I.wallet, en ? 'Wallet & invite friends' : 'กระเป๋าและชวนเพื่อน', 'openWallet()', c.credit_balance ? '฿' + Math.round(c.credit_balance) : ''),
       signedIn && !c.kyc_verified && item(I.verify, en ? 'Verify identity' : 'ยืนยันตัวตน', "openKyc('')"),
+      signedIn && window.Trust && Trust.on() && item(I.member, en ? 'My member level' : 'ระดับสมาชิกของฉัน', 'Trust.open()', Trust.tierName()),
     ])}
     ${sec(en ? 'Find a look' : 'หาชุด', [
       item(I.stylist, en ? 'What to wear? card game' : 'งานนี้ใส่อะไรดี', "location.href='quiz.html'"),
