@@ -293,6 +293,15 @@
     color: var(--ink);
   }
 
+  /* ---- 5 ข้อระหว่างเช่า (บรรทัดสั้น + ปุ่ม i เปิดดูข้อสัญญา) ---- */
+  .dolist { list-style: none; padding: 0; margin: 12px 0 0; }
+  .dolist li { border-bottom: 1px solid rgba(0,0,0,.06); padding: 8px 0; font-size: 14px; }
+  .dolist li:last-child { border-bottom: 0; }
+  .dolist summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .dolist summary::-webkit-details-marker { display: none; }
+  .dolist .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+  .dolist .idet { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.6; }
+
   /* ---- Warning callout ---- */
   .callout-warn {
     background: var(--warn-bg);
@@ -515,6 +524,18 @@
 
   <p style="margin:0 0 24px;">หน้านี้เป็นฉบับสรุปให้อ่านง่าย ถ้าข้อความต่างกัน ให้ถือสัญญาเช่าที่กดยอมรับก่อนจอง<br><span style="color:var(--muted);font-size:13px;">This page is an easy to read summary. If anything differs, the rental agreement you accept before booking applies.</span></p>
 
+  <!-- M15: สรุปสิ่งที่ห้ามทำ บรรทัดเดียวต่อข้อ แตะ i ดูข้อสัญญา -->
+  <div class="callout" id="while-renting">
+    <strong>ระหว่างเช่า ขอแค่ 5 ข้อ</strong> <span style="color:var(--muted);font-size:13px;">5 things while renting</span>
+    <ul class="dolist">
+      <li><details><summary>ไม่ต้องซักหรือรีดเอง เราซักให้ทุกครั้ง <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 12 · No washing or ironing at home, we clean every dress.</div></details></li>
+      <li><details><summary>ใส่ตามทรงเดิม ไม่ตัด ไม่เย็บ ไม่ติดเข็มกลัด <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 12 · No alterations, sewing or pins.</div></details></li>
+      <li><details><summary>ชุดนี้สำหรับผู้สวมในการจอง ไม่ให้ยืมหรือเช่าต่อ <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 3.5 · For the wearer named in the booking only. No lending or sub renting.</div></details></li>
+      <li><details><summary>งดสูบบุหรี่และอยู่ห่างเปลวไฟระหว่างสวม <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.3 · No smoking and keep away from open flames while wearing.</div></details></li>
+      <li><details><summary>ใส่เสร็จแขวนให้แห้ง แล้วคืนในถุงที่ได้รับ <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 12 และหัวข้อ 03 · Hang to dry, then return unwashed in the bag we sent.</div></details></li>
+    </ul>
+  </div>
+
   <!-- ====== Section 1 ====== -->
   <div class="section">
     <div class="section-header">
@@ -635,6 +656,7 @@
 
     <p>วันรับและวันคืนชุดเป็นไปตามที่ระบุในการจอง ลูกค้าต้องคืนชุดภายในเวลาที่กำหนด</p>
     <p style="font-size:13px;color:var(--muted);margin-bottom:20px;">Pick-up and return dates are as specified in the booking. The customer must return the item by the agreed time.</p>
+    <p id="return-prepaid">ฝากส่งคืนแบบชำระค่าส่งตอนฝาก แล้วแจ้งเลขพัสดุได้เลย ร้านรับพัสดุที่ไม่มียอดเก็บเงินปลายทางเท่านั้น (สัญญาเช่าข้อ 6.6)<br><span style="color:var(--muted);font-size:13px;">Pay the postage when you drop off the return, then send us the tracking number. We accept returns with nothing to pay on arrival only, so no cash on delivery please.</span></p>
 
     <div class="sub-section">
       <h3>ค่าปรับกรณีคืนล่าช้า <span class="en">Late Return Fee</span></h3>
@@ -672,6 +694,12 @@
     <p>LLOOP จะตรวจสอบสภาพชุดทันทีหลังได้รับคืน และแจ้งผลการตรวจสอบให้ลูกค้าทราบภายใน 24 ชั่วโมง ค่าชดใช้ประเมินตามหลักเกณฑ์ดังต่อไปนี้</p>
     <p style="font-size:13px;color:var(--muted);margin-bottom:4px;">LLOOP inspects items immediately upon return and notifies the customer of results within 24 hours. Compensation is assessed according to the following criteria.</p>
 
+    <!-- H8: การใช้งานปกติ ไม่คิดเงิน ตรงกับสัญญาข้อ 9.3 -->
+    <div class="callout" id="normal-use-free">
+      <strong>ใช้งานปกติ ไม่คิดเงิน</strong> คราบที่ซักออกได้ รอยยับ และขุยผ้าเล็กน้อย เราดูแลให้เอง (สัญญาเช่าข้อ 9.3)<br>
+      <span style="color:var(--muted);font-size:13px;"><strong>Normal use is free.</strong> Marks that wash out, creases and light pilling are on us (agreement clause 9.3).</span>
+    </div>
+
     <!-- 4.1 Minor -->
     <div class="sub-section">
       <h3>4.1 ความเสียหายระดับเล็กน้อย <span class="en">Minor Damage</span></h3>
@@ -679,11 +707,11 @@
         <tbody>
           <tr>
             <td style="width:40%">ตัวอย่าง / Examples</td>
-            <td>รอยเปื้อนซักออกได้, เส้นด้ายหลุด, รอยย่นจากการใช้งาน<br><span style="color:var(--muted);font-size:12px;">Washable stains, loose threads, usage creases</span></td>
+            <td>เส้นด้ายหลุด หรือจุดที่ต้องซ่อมหรือทำความสะอาดพิเศษเล็กน้อย<br><span style="color:var(--muted);font-size:12px;">Loose threads, or small spots that need a minor repair or special cleaning</span></td>
           </tr>
           <tr>
             <td>ค่าชดใช้ / Fee</td>
-            <td><span class="amt">300 – 500 บาท</span> (หักจากมัดจำ หรือชำระโดยตรงถ้าไม่ได้วางมัดจำ)<br><span style="color:var(--muted);font-size:12px;">300 – 500 THB (deducted from deposit, or paid directly if no deposit was taken)</span></td>
+            <td><span class="amt">300 ถึง 500 บาท</span> (หักจากมัดจำ หรือชำระโดยตรงถ้าไม่ได้วางมัดจำ)<br><span style="color:var(--muted);font-size:12px;">300 to 500 THB (deducted from deposit, or paid directly if no deposit was taken)</span></td>
           </tr>
         </tbody>
       </table>
