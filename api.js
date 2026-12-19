@@ -83,10 +83,14 @@ window.API = (function () {
   // แคตตาล็อก (เฉพาะที่ data_status='ready') · เน็ตสะดุด = ลองซ้ำ 1 ครั้ง
   async function loadCatalog(c) {
     const get = async () => { try { return await c.from('garments_public').select('*').eq('data_status','ready'); } catch (e) { return { error: e }; } };
+    // [19 ธ.ค. 69] ราคาวันเพิ่ม (วิว garment_day_rates) · ไม่มีวิวหรือดึงไม่ได้ = ไม่โชว์ ไม่ขวางแคตตาล็อก
+    const ratesP = Promise.resolve().then(() => c.from('garment_day_rates').select('id,day_rate')).then(r => (r && !r.error ? r.data : null)).catch(() => null);
     let res = await get();
     if (res.error) res = await get();
     if (res.error) throw res.error;
-    return (res.data || []).map(mapGarment);
+    const rates = {};
+    (await ratesP || []).forEach(x => { if (x && x.id && Number(x.day_rate) > 0) rates[x.id] = Math.round(Number(x.day_rate)); });
+    return (res.data || []).map(r => Object.assign(mapGarment(r), { dayRate: rates[r.id] || null }));
   }
 
   // onCatalog(garments) = ได้ชุดแล้ว โชว์ได้เลยโดยไม่ต้องรอ LINE ตอบ
@@ -1089,6 +1093,18 @@ window.API = (function () {
     if (error || (data && data.error)) return { ok: false, error: error || data.error, data };
     return { ok: true, ...data };
   }
+  // [19 ธ.ค. 69] เลื่อนได้ไหม เหลือกี่ครั้ง ถึงวันไหน · ชุดอื่นที่ว่างวันใหม่ (null = ระบบยังไม่มีฟังก์ชันนี้ ใช้ทางเดิม)
+  async function rescheduleInfo(rentalId) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return null;
+    try { const { data, error } = await window.meRpc('reschedule_info', { p_rental: rentalId }); return error || !data || data.reason === 'not_found' ? null : data; }
+    catch (e) { return null; }
+  }
+  async function rescheduleAlternatives(rentalId, fromStr, toStr) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return [];
+    try { const { data, error } = await window.meRpc('reschedule_alternatives', { p_rental: rentalId, p_from: fromStr, p_to: toStr });
+      return !error && data && Array.isArray(data.items) ? data.items : []; }
+    catch (e) { return []; }
+  }
   async function rescheduleRental(rentalId, fromStr, toStr, newCode) {
     if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return { ok: false };
     const { data, error } = await window.meRpc('reschedule_rental', { p_rental: rentalId, p_from: fromStr, p_to: toStr, p_new_code: newCode || null });
@@ -1265,5 +1281,5 @@ window.API = (function () {
     return data || {};
   }
 
-  return { myBill, loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bookGroup, groupStock, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, group2Info, group2Look, group2Mine, group2Create, group2Join, group2PickInfo, group2PickConfirm, group2Checkout, group2Status, group2Remind, group2SetDate, group2PayState, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings };
+  return { myBill, loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bookGroup, groupStock, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, group2Info, group2Look, group2Mine, group2Create, group2Join, group2PickInfo, group2PickConfirm, group2Checkout, group2Status, group2Remind, group2SetDate, group2PayState, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, rescheduleInfo, rescheduleAlternatives, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings };
 })();

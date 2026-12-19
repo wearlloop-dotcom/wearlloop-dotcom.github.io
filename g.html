@@ -109,7 +109,7 @@
 <script src="me-api.js?v=56"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=74"></script>
+<script src="api.js?v=77"></script>
 <script>
 // ============================================================
 //  g.html — สแกน QR ที่ป้ายชุด/บูธ → ดูชุด+ราคา → เลือกวัน → จองในระบบ
@@ -246,7 +246,7 @@ async function onPick(){
       ${row('รวมโอน', baht(q.total), true)}
       <div class="qdates">วันแรก (วันรับ/ใช้งาน): <b>${fmtDate(q.use_date)}</b> · เช่า ${q.days} วัน</div>
       <div class="qdates">กำหนดคืน <b>${fmtDate(q.return_date)}</b></div>
-      ${q.kyc_required ? `<div class="qdates">ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว (แนบบัตร + IG/FB) ช่วยลดมัดจำได้ · ทำในแชตหลังจองได้เลย</div>` : ''}
+      ${q.kyc_required ? `<div class="qdates">ลูกค้าใหม่ยืนยันตัวตนครั้งเดียว ทำในแชตหลังจองได้เลยค่ะ</div>` : ''}
       <div class="qdates">กดจองแล้ว หน้าโอนเงินจะขึ้นให้ค่ะ</div>`;
   } else { sum.innerHTML = ''; }
   if (btn){ btn.disabled = false; btn.textContent = 'จองชุดนี้ · ล็อกไว้ให้'; }
