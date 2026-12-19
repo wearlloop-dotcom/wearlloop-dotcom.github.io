@@ -488,6 +488,42 @@
     letter-spacing: 0.5px;
   }
 
+
+  /* ---- 2026i: ปุ่ม i แบบ details ทั่วหน้า ---- */
+  details.more { margin: 10px 0; font-size: 14px; }
+  details.more summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; color: var(--ink); }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more p { color: var(--muted); font-size: 13px; margin: 6px 0 0; line-height: 1.6; }
+  .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+
+  /* ---- 2026i: ตารางตัวอย่างความเสียหายพร้อมรูป ---- */
+  .dgroup { margin: 18px 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; overflow: hidden; }
+  .dgh { padding: 10px 14px; background: var(--cream2); border-bottom: 1px solid var(--line); font-size: 14px; }
+  .dgh span { display: block; font-size: 12px; color: var(--muted); font-weight: 300; }
+  .dg-full .dgh { background: var(--warn-bg); }
+  .drow { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 300; line-height: 1.55; scroll-margin-top: 16px; }
+  .drow:last-child { border-bottom: 0; }
+  .dthumbs { display: flex; gap: 6px; }
+  .dth { display: block; width: 72px; text-decoration: none; text-align: center; }
+  .dth img { display: block; width: 72px; height: 54px; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); }
+  .dth span, .dph { font-size: 10px; color: var(--muted); }
+  .dph { display: flex; width: 72px; height: 54px; align-items: center; justify-content: center; text-align: center; line-height: 1.3; border: 1px dashed var(--line); border-radius: 3px; }
+  .dno { display: inline-block; min-width: 22px; font-weight: 600; color: var(--sage); }
+  .dcharge { text-align: right; font-weight: 600; white-space: nowrap; }
+  .dcharge small, .dtext small { display: block; font-weight: 300; color: var(--muted); font-size: 12px; white-space: normal; }
+  .info-table td.r { text-align: right; white-space: nowrap; font-weight: 600; }
+  .zoom { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(20,20,20,.86); align-items: center; justify-content: center; padding: 16px; }
+  .zoom:target { display: flex; }
+  .zoom .zclose { position: absolute; inset: 0; }
+  .zoom figure { position: relative; max-width: 900px; width: 100%; pointer-events: none; }
+  .zoom img { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; border-radius: 4px; }
+  .zoom figcaption { color: #fff; font-size: 13px; text-align: center; margin-top: 8px; }
+  @media (max-width: 480px) {
+    .drow { grid-template-columns: 1fr auto; }
+    .dthumbs { grid-column: 1 / -1; }
+    .dcharge { white-space: normal; max-width: 120px; }
+  }
+
   @media (max-width: 480px) {
     .page-hero h1 { font-size: 21px; }
     .info-table, .damage-table { font-size: 12px; }
@@ -509,375 +545,340 @@
 <div class="page-hero">
   <div class="label">Legal · สัญญา</div>
   <h1>ข้อตกลงการเช่าชุด LLOOP<br><span style="font-size:18px;font-weight:400;color:var(--muted);">Rental Agreement</span></h1>
-  <p class="effective">มีผลทันทีที่ยืนยันการเช่าผ่านระบบ / Effective upon booking confirmation</p>
+  <p class="effective">ฉบับ 2026i · มีผลเมื่อกดยอมรับในระบบ</p>
 </div>
 
 <!-- Main content -->
 <div class="wrap">
 
-  <!-- Intro callout -->
   <div class="callout">
-    <strong>ข้อตกลงนี้มีผลบังคับใช้</strong>ทันทีที่ลูกค้ากดยืนยันการเช่าผ่านแอป LLOOP
-    การยืนยันการเช่าถือว่าลูกค้าได้อ่าน เข้าใจ และยอมรับข้อกำหนดทั้งหมดที่ระบุไว้ในเอกสารนี้แล้ว<br>
-    <span style="color:var(--muted);font-size:13px;">This agreement takes effect immediately upon the customer confirming a rental through the LLOOP app. Confirming a booking constitutes acceptance of all terms herein.</span>
+    <strong>สัญญาเช่าชุด ฉบับ 2026i</strong><br>
+    หน้านี้สรุปสัญญาให้อ่านง่าย ข้อความเต็มที่ใช้บังคับคือสัญญาที่กดยอมรับในระบบ ถ้าต่างกันให้ถือสัญญาในระบบ<br>
+    <span style="color:var(--muted);font-size:13px;">Easy to read summary of rental agreement v2026i. The full agreement you accept in the app applies if anything differs.</span>
   </div>
 
-  <p style="margin:0 0 24px;">หน้านี้เป็นฉบับสรุปให้อ่านง่าย ถ้าข้อความต่างกัน ให้ถือสัญญาเช่าที่กดยอมรับก่อนจอง<br><span style="color:var(--muted);font-size:13px;">This page is an easy to read summary. If anything differs, the rental agreement you accept before booking applies.</span></p>
+  <!-- สรุปสั้น 8 ข้อ: บรรทัดสั้น แตะ i ดูรายละเอียด (ใช้ได้โดยไม่ต้องมี JS) -->
+  <div class="callout" id="summary">
+    <strong>สรุปสั้น 8 ข้อ</strong> <span style="color:var(--muted);font-size:13px;">Summary</span>
+    <ul class="dolist">
+      <li><details><summary>มัดจำ 15% ของราคาช็อป คืนภายใน 3 วันทำการ <span class="ii">i</span></summary><div class="idet">เก็บทุกการจอง ยอดแสดงก่อนกดจอง คืนเข้าบัญชีที่แจ้งพร้อมสลิปทาง LINE · สัญญาข้อ 5</div></details></li>
+      <li><details><summary>ได้ชุดแล้ว ตรวจและแจ้งภายใน 24 ชั่วโมง ก่อนสวมใส่ <span class="ii">i</span></summary><div class="idet">ตำหนิที่แจ้งพร้อมรูป เราไม่คิดเงินเลย · สัญญาข้อ 8</div></details></li>
+      <li><details><summary>ใส่ตามทรงเดิม ไม่ซัก ไม่รีด เราซักให้ทุกครั้ง <span class="ii">i</span></summary><div class="idet">ไม่ตัด ไม่เย็บ ไม่ติดเข็มกลัดหรือเทปกาว ไม่ให้ยืม · สัญญาข้อ 9</div></details></li>
+      <li><details><summary>ฝากขนส่งก่อน 14:00 น. ของวันถัดจากวันใช้วันสุดท้าย <span class="ii">i</span></summary><div class="idet">เพื่อให้ทันรอบขนส่งของวันนั้น และลูกค้าคนถัดไปได้รับชุดตรงวัน · นับจากเวลารับฝากบนใบรับฝากหรือในระบบติดตามพัสดุ · สัญญาข้อ 10</div></details></li>
+      <li><details><summary>คืนด้วย EMS ซื้อประกันเท่าราคาช็อป ผู้เช่าจ่ายค่าส่งตอนฝาก <span class="ii">i</span></summary><div class="idet">ร้านไม่รับพัสดุเก็บเงินปลายทาง ขนส่งอื่นตกลงทาง LINE ก่อน · สัญญาข้อ 10.3 และ 10.4</div></details></li>
+      <li><details><summary>สึกหรอจากการใส่ปกติ ไม่คิดเงิน <span class="ii">i</span></summary><div class="idet">ยับ กลิ่นตัวหรือเหงื่อจาง กลิ่นน้ำหอมจาง ฝุ่นชายกระโปรงที่ซักรอบปกติออก ด้ายหลุด 1 ถึง 2 เส้น · สัญญาข้อ 14 และ 15</div></details></li>
+      <li><details><summary>มีค่าใช้จ่ายเมื่อไร เราส่งรูปทาง LINE ก่อนซักเสมอ <span class="ii">i</span></summary><div class="idet">โต้แย้งได้ภายใน 3 วัน หลักฐานไม่ครบ คิดฐานที่ต่ำลง · สัญญาข้อ 13</div></details></li>
+      <li><details><summary>เลื่อนวันได้ 1 ครั้ง ก่อนวันใช้วันแรกอย่างน้อย 7 วัน <span class="ii">i</span></summary><div class="idet">ชุดต้องว่างในวันใหม่ ถ้าไม่ว่างเปลี่ยนเป็นชุดอื่นที่ว่างได้ · สัญญาข้อ 19</div></details></li>
+    </ul>
+  </div>
 
-  <!-- M15: สรุปสิ่งที่ห้ามทำ บรรทัดเดียวต่อข้อ แตะ i ดูข้อสัญญา -->
+  <!-- M15: สิ่งที่ขอระหว่างเช่า บรรทัดเดียวต่อข้อ แตะ i ดูข้อสัญญา -->
   <div class="callout" id="while-renting">
     <strong>ระหว่างเช่า ขอแค่ 5 ข้อ</strong> <span style="color:var(--muted);font-size:13px;">5 things while renting</span>
     <ul class="dolist">
-      <li><details><summary>ไม่ต้องซักหรือรีดเอง เราซักให้ทุกครั้ง <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 12 · No washing or ironing at home, we clean every dress.</div></details></li>
-      <li><details><summary>ใส่ตามทรงเดิม ไม่ตัด ไม่เย็บ ไม่ติดเข็มกลัด <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 12 · No alterations, sewing or pins.</div></details></li>
-      <li><details><summary>ชุดนี้สำหรับผู้สวมในการจอง ไม่ให้ยืมหรือเช่าต่อ <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.2 และข้อ 3.5 · For the wearer named in the booking only. No lending or sub renting.</div></details></li>
-      <li><details><summary>งดสูบบุหรี่และอยู่ห่างเปลวไฟระหว่างสวม <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 3.3 · No smoking and keep away from open flames while wearing.</div></details></li>
-      <li><details><summary>ใส่เสร็จแขวนให้แห้ง แล้วคืนในถุงที่ได้รับ <span class="ii">i</span></summary><div class="idet">สัญญาเช่าข้อ 12 และหัวข้อ 03 · Hang to dry, then return unwashed in the bag we sent.</div></details></li>
+      <li><details><summary>ไม่ต้องซักหรือรีดเอง เราซักให้ทุกครั้ง <span class="ii">i</span></summary><div class="idet">สัญญาข้อ 9.3</div></details></li>
+      <li><details><summary>ใส่ตามทรงเดิม ไม่ตัด ไม่เย็บ ไม่ติดเข็มกลัดหรือเทปกาว <span class="ii">i</span></summary><div class="idet">อยากเก็บทรง ทักเราทาง LINE · สัญญาข้อ 9.2</div></details></li>
+      <li><details><summary>ชุดนี้สำหรับผู้สวมในการจอง ไม่ให้ยืมหรือเช่าต่อ <span class="ii">i</span></summary><div class="idet">จองให้เพื่อนหรือทั้งกลุ่มได้ โดยระบุผู้สวมในระบบ · สัญญาข้อ 9.4</div></details></li>
+      <li><details><summary>งดสูบบุหรี่และอยู่ห่างเปลวไฟระหว่างสวม <span class="ii">i</span></summary><div class="idet">สัญญาข้อ 9.5</div></details></li>
+      <li><details><summary>ใส่เสร็จแขวนให้แห้ง แล้วคืนในถุงที่ได้รับ <span class="ii">i</span></summary><div class="idet">เปียกแห้งไม่ทัน ใส่ถุงแยกแล้วบอกเรา · สัญญาข้อ 9.7 และ 10.5</div></details></li>
     </ul>
   </div>
 
-  <!-- ====== Section 1 ====== -->
-  <div class="section">
+  <!-- ====== 01 ====== -->
+  <div class="section" id="s01">
     <div class="section-header">
       <span class="section-num">01</span>
-      <h2>ข้อมูลทั่วไป
-        <span class="en">General Information</span>
-      </h2>
+      <h2>ข้อมูลทั่วไป <span class="en">General Information</span></h2>
     </div>
-
     <table class="info-table">
-      <thead>
-        <tr>
-          <th>รายการ / Item</th>
-          <th>รายละเอียด / Detail</th>
-        </tr>
-      </thead>
       <tbody>
-        <tr>
-          <td>ชื่อสัญญา<br><span style="color:var(--muted);font-size:12px;">Agreement name</span></td>
-          <td>ข้อตกลงการเช่าชุด LLOOP<br><span style="color:var(--muted);font-size:12px;">LLOOP Rental Agreement</span></td>
-        </tr>
-        <tr>
-          <td>ผู้ให้บริการ<br><span style="color:var(--muted);font-size:12px;">Service provider</span></td>
-          <td>LLOOP · แพลตฟอร์มเช่าชุดออนไลน์ ดำเนินงานในประเทศไทย<br><span style="color:var(--muted);font-size:12px;">LLOOP · online dress rental platform operating in Thailand</span></td>
-        </tr>
-        <tr>
-          <td>ภาษา<br><span style="color:var(--muted);font-size:12px;">Language</span></td>
-          <td>ภาษาไทยและภาษาอังกฤษ ฉบับภาษาไทยมีผลบังคับก่อนในกรณีที่ขัดกัน<br><span style="color:var(--muted);font-size:12px;">Thai and English. Thai text prevails in case of conflict.</span></td>
-        </tr>
-        <tr>
-          <td>วันมีผล<br><span style="color:var(--muted);font-size:12px;">Effective date</span></td>
-          <td>ทันทีที่ลูกค้ายืนยันการเช่าผ่านระบบ<br><span style="color:var(--muted);font-size:12px;">Immediately upon booking confirmation in the app</span></td>
-        </tr>
-        <tr>
-          <td>กฎหมายที่ใช้บังคับ<br><span style="color:var(--muted);font-size:12px;">Governing law</span></td>
-          <td>กฎหมายไทย<br><span style="color:var(--muted);font-size:12px;">Laws of Thailand</span></td>
-        </tr>
+        <tr><td style="width:38%">ชื่อสัญญา</td><td>สัญญาเช่าชุด LLOOP ฉบับ 2026i</td></tr>
+        <tr><td>ผู้ให้บริการ</td><td>LLOOP แพลตฟอร์มเช่าชุดออนไลน์ ในประเทศไทย</td></tr>
+        <tr><td>การยอมรับ</td><td>กดยอมรับครั้งเดียว มีผลกับการจองทุกครั้งหลังจากนั้น เท่ากับการลงลายมือชื่อ</td></tr>
+        <tr><td>ภาษา</td><td>ภาษาไทยเป็นหลัก</td></tr>
+        <tr><td>กฎหมาย</td><td>กฎหมายไทย</td></tr>
       </tbody>
     </table>
   </div>
 
-  <!-- ====== Section 2 ====== -->
-  <div class="section">
+  <!-- ====== 02 ====== -->
+  <div class="section" id="s02">
     <div class="section-header">
       <span class="section-num">02</span>
-      <h2>ค่าเช่าและมัดจำ
-        <span class="en">Rental Fee &amp; Deposit</span>
-      </h2>
+      <h2>ค่าเช่า มัดจำ และการชำระเงิน <span class="en">Rental Fee, Deposit &amp; Payment</span></h2>
     </div>
-
-    <div class="sub-section">
-      <h3>ค่าเช่า <span class="en">Rental Fee</span></h3>
-      <p>ราคาเช่าเป็นไปตามที่ระบุไว้ในระบบ ณ วันที่ทำการจอง ราคาอาจแตกต่างกันตามระยะเวลาเช่า (1 วัน / 3 วัน / 5 วัน) ตามที่แสดงในหน้ารายละเอียดชุด</p>
-      <p style="font-size:13px;color:var(--muted);">Rental prices are as displayed in the system at the time of booking and vary by duration (1-day / 3-day / 5-day) as shown on the item detail page.</p>
-    </div>
-
-    <div class="sub-section">
-      <h3>มัดจำ <span class="en">Security Deposit</span></h3>
-      <p>มัดจำประมาณ <span class="amt">30% ของราคาชุดใหม่</span> และไม่ต่ำกว่าค่าเช่า 3 วัน ยอดที่ต้องวางแสดงในสรุปยอดก่อนกดจอง</p>
-      <p style="font-size:13px;color:var(--muted);">The deposit is about 30% of the item's new price and never less than its 3 day rental price. The exact amount is shown in your summary before you book.</p>
-
-      <ul class="styled-list">
-        <li>ลูกค้าที่ยังไม่ยืนยันตัวตน มัดจำขั้นต่ำ <span class="amt">500 บาท</span><br><span style="color:var(--muted);font-size:13px;">Minimum deposit of 500 THB if your identity is not verified yet.</span></li>
-        <li>ลูกค้าที่ยืนยันตัวตนแล้วและเคยเช่ากับเรา ไม่ต้องวางมัดจำ<br><span style="color:var(--muted);font-size:13px;">No deposit for verified customers who have rented with us before.</span></li>
-        <li>ชำระมัดจำพร้อมค่าเช่าตอนจอง ถ้าใช้เครดิตจ่ายค่าเช่าครบแล้ว ชำระมัดจำก่อนรับชุด<br><span style="color:var(--muted);font-size:13px;">Deposit is paid together with the rental when you book. If wallet credit covers the whole rental, the deposit is paid before you receive the item.</span></li>
-        <li>คืนมัดจำภายใน <span class="amt">3 วันทำการ</span> หลังจากชุดผ่านการตรวจสอบสภาพและไม่พบความเสียหาย<br><span style="color:var(--muted);font-size:13px;">Deposit refunded within 3 business days after the item passes condition inspection with no damage found.</span></li>
-        <li>หากพบความเสียหาย จะหักค่าชดใช้จากมัดจำก่อน ส่วนที่เหลือคืนให้ลูกค้า<br><span style="color:var(--muted);font-size:13px;">If damage is found, the repair/replacement cost is deducted from the deposit; the remainder is refunded.</span></li>
-      </ul>
-    </div>
-
-    <div class="sub-section" id="no-deposit">
-      <h3>กรณีไม่ต้องวางมัดจำ <span class="en">Rentals Without a Deposit</span></h3>
-      <p>การไม่วางมัดจำเป็นสิทธิพิเศษ ความรับผิดชอบต่อชุดยังเหมือนเดิมทุกข้อ</p>
-      <p style="font-size:13px;color:var(--muted);">Renting without a deposit is a privilege. Your responsibility for the item stays the same.</p>
-
-      <ul class="styled-list">
-        <li>ชุดเสียหาย ลูกค้าชำระค่าชดใช้ตาม<strong>ข้อ 4.1 ถึง 4.3</strong><br><span style="color:var(--muted);font-size:13px;">Damage: you pay the compensation set out in Sections 4.1 to 4.3.</span></li>
-        <li>ชุดสูญหายหรือไม่ส่งคืน ลูกค้าชำระค่าเสียหายตาม<strong>ข้อ 4.4</strong><br><span style="color:var(--muted);font-size:13px;">Loss or non return: you pay the damages set out in Section 4.4.</span></li>
-        <li>LLOOP แจ้งยอดพร้อมรูปถ่ายทาง LINE ให้ลูกค้าชำระโดยตรง เพราะไม่มีมัดจำให้หัก<br><span style="color:var(--muted);font-size:13px;">We send the amount with photos on LINE. You pay it directly, as there is no deposit to deduct from.</span></li>
-      </ul>
-
-      <div class="callout-warn" style="margin-top:16px;">
-        <strong>หากไม่ชำระค่าเสียหายตามกำหนดที่แจ้ง</strong><br>
-        1. LLOOP จะดำเนินคดีตามกฎหมาย<br>
-        2. ลูกค้าไม่สามารถเช่าชุดกับ LLOOP ได้ จนกว่าจะชำระครบ<br>
-        3. ลูกค้าไม่สามารถอยู่ในหรือเข้าร่วมกลุ่มเพื่อนใน LLOOP ได้ จนกว่าจะชำระครบ<br>
-        <span style="color:var(--muted);font-size:13px;">If the damages are not paid by the date we give you, LLOOP will take legal action, and until it is paid in full you will not be able to rent from LLOOP or stay in or join any LLOOP friend group.</span>
-      </div>
-    </div>
-
-    <div class="sub-section" id="contact-channel">
-      <h3>ช่องทางติดต่อ <span class="en">How We Contact You</span></h3>
-      <ul class="styled-list">
-        <li>ลูกค้าให้บัญชี Instagram หรือ Facebook ไว้ตอนสมัคร<br><span style="color:var(--muted);font-size:13px;">You give us your Instagram or Facebook account when you sign up.</span></li>
-        <li>LLOOP ทักข้อความส่วนตัวเรื่องการเช่า การคืนชุด และยอดค้างชำระได้<br><span style="color:var(--muted);font-size:13px;">We may message you privately about your rental, the return and unpaid amounts.</span></li>
-        <li>LLOOP ไม่โพสต์ ไม่แท็ก และไม่แจ้งยอดค้างกับคนอื่น<br><span style="color:var(--muted);font-size:13px;">We never post, tag you or tell anyone else about an unpaid amount.</span></li>
-        <li>ติดต่อไม่ได้ภายใน 7 วัน LLOOP ส่งหนังสือทวงถามไปตามที่อยู่ และดำเนินคดีตามกฎหมาย<br><span style="color:var(--muted);font-size:13px;">If we cannot reach you within 7 days, we send a formal letter to your address and take legal action.</span></li>
-      </ul>
-    </div>
-
-    <div class="sub-section">
-      <h3>วิธีชำระเงิน <span class="en">Payment Methods</span></h3>
-      <ul class="styled-list">
-        <li>PromptPay (QR Code)</li>
-        <li>โอนเงินผ่านธนาคาร (Bank Transfer)</li>
-      </ul>
-    </div>
+    <ul class="styled-list">
+      <li>ค่าเช่าตามหน้าชุด ณ วันจอง เช่าเกิน 5 วัน คิดเพิ่มวันละเท่าค่าเช่า 1 วัน</li>
+      <li>มัดจำ <span class="amt">15% ของราคาช็อป</span> เก็บทุกการจองพร้อมค่าเช่า ยอดแสดงก่อนกดจอง</li>
+      <li>คืนมัดจำภายใน <span class="amt">3 วันทำการ</span> หลังตรวจชุด โอนเข้าบัญชีที่แจ้ง พร้อมสลิปทาง LINE</li>
+      <li>มีค่าใช้จ่าย หักจากมัดจำก่อน คืนส่วนที่เหลือ</li>
+      <li>ค่าใช้จ่ายเกินมัดจำ ชำระส่วนที่เหลือภายใน 7 วัน หรือขอผ่อนเป็นงวดทาง LINE</li>
+      <li>ชำระด้วย PromptPay หรือโอนเข้าบัญชีร้านตามที่ระบบแจ้ง แนบสลิปของการจองนั้น</li>
+      <li>ระบบกันชุดให้ 30 นาที การจองสมบูรณ์เมื่อเราได้รับเงินครบและส่งข้อความยืนยัน</li>
+    </ul>
+    <details class="more"><summary>สลิปปลอมหรือขอเงินคืนจากธนาคาร <span class="ii">i</span></summary>
+      <p>ถือเป็นการผิดสัญญาข้อสาระสำคัญ ร้านเรียกชุดคืนทันที ปิดบัญชีถาวร และดำเนินคดีได้ (สัญญาข้อ 4.3)</p></details>
   </div>
 
-  <!-- ====== Section 3 ====== -->
-  <div class="section">
+  <!-- ====== 03 ====== -->
+  <div class="section" id="s03">
     <div class="section-header">
       <span class="section-num">03</span>
-      <h2>ระยะเวลาเช่าและการคืนชุด
-        <span class="en">Rental Period &amp; Return</span>
-      </h2>
+      <h2>วันเช่า การส่ง และการรับชุด <span class="en">Dates, Delivery &amp; Receiving</span></h2>
     </div>
-
-    <p>วันรับและวันคืนชุดเป็นไปตามที่ระบุในการจอง ลูกค้าต้องคืนชุดภายในเวลาที่กำหนด</p>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:20px;">Pick-up and return dates are as specified in the booking. The customer must return the item by the agreed time.</p>
-    <p id="return-prepaid">ฝากส่งคืนแบบชำระค่าส่งตอนฝาก แล้วแจ้งเลขพัสดุได้เลย ร้านรับพัสดุที่ไม่มียอดเก็บเงินปลายทางเท่านั้น (สัญญาเช่าข้อ 6.6)<br><span style="color:var(--muted);font-size:13px;">Pay the postage when you drop off the return, then send us the tracking number. We accept returns with nothing to pay on arrival only, so no cash on delivery please.</span></p>
-
-    <div class="sub-section">
-      <h3>ค่าปรับกรณีคืนล่าช้า <span class="en">Late Return Fee</span></h3>
-      <div class="callout">
-        <strong>ค่าปรับ = ราคาเช่า 1 วันของชุดนั้น &times; จำนวนวันที่เกินกำหนด</strong><br>
-        นับทุกวันรวมวันหยุดนักขัตฤกษ์และวันหยุดสุดสัปดาห์<br>
-        <span style="color:var(--muted);font-size:13px;"><strong>Late fee = the item's 1 day rental price &times; number of overdue days</strong> · counted every day including public holidays and weekends.</span>
-      </div>
-      <p style="margin-top:16px;">ถ้าคืนช้าจนส่งให้ลูกค้าคิวถัดไปไม่ทัน ลูกค้าจ่ายค่าใช้จ่ายที่เกิดขึ้นจริงเพิ่ม เช่น ค่าส่งด่วน หรือค่าชุดทดแทน โดย LLOOP แสดงหลักฐานให้<br><span style="color:var(--muted);font-size:13px;">If a late return means we miss the next customer's delivery, you also pay the actual extra costs, such as express delivery or a replacement dress. We show you the receipts.</span></p>
-    </div>
-
-    <div class="sub-section" id="previous-late">
-      <h3>ถ้าลูกค้าคนก่อนคืนชุดช้า <span class="en">If the Previous Renter Is Late</span></h3>
-      <p>LLOOP แจ้งทันทีที่ทราบ เลือกได้เลยว่าจะรับชุดทดแทนพร้อมส่วนลด หรือรับเงินคืนเต็มจำนวน<br><span style="color:var(--muted);font-size:13px;">We tell you as soon as we know. Choose a replacement dress with a discount, or a full refund.</span></p>
-    </div>
-
-    <div class="sub-section">
-      <h3>กรณีเกิน 7 วัน <span class="en">Over 7 Days Overdue</span></h3>
-      <div class="callout-warn">
-        หากไม่มีการคืนชุดภายใน <strong>7 วันหลังกำหนด</strong> จะเข้าสู่กระบวนการ "สูญหาย" ตามที่ระบุในข้อ 5 และข้อ 4.4<br>
-        <span style="color:var(--muted);font-size:13px;">If the item is not returned within 7 days after the due date, the case escalates to the "Loss" process as described in Sections 4.4 and 5.</span>
-      </div>
-    </div>
+    <ul class="styled-list">
+      <li>ชุดถึงภายในวันใช้วันแรก งานตรงวันใช้วันแรกพอดี แนะนำเลือกวันใช้วันแรกก่อนงาน 1 วัน จะได้มีเวลาลองชุด</li>
+      <li>วันขนส่งขาไปไม่นับเป็นวันเช่า</li>
+      <li>จองและชำระก่อน 13:00 น. วันทำการ เราส่งวันนั้น</li>
+      <li>ขนส่งขาไปทำหาย เสียหาย หรือส่งช้าจนไม่ได้ใช้ เรารับผิดชอบ คืนเงินเต็มจำนวนรวมค่าส่ง หรือส่งชุดทดแทน</li>
+      <li>ได้ชุดแล้ว ตรวจและนับชิ้นภายใน 24 ชั่วโมง ก่อนสวมใส่ เจอตำหนิส่งรูปทาง LINE ได้เลย</li>
+      <li>ผิดแบบ ผิดไซส์ ผิดสีจากรูป หรือใส่ไม่ได้ เลือกเปลี่ยนชุดหรือรับเงินคืนเต็ม เราจ่ายค่าส่งคืน</li>
+      <li>ชุดตรงตามหน้าชุดแล้ว ความพอดีไม่เป็นเหตุคืนเงิน ดูขนาดอก เอว สะโพก ความยาวก่อนจองนะคะ</li>
+    </ul>
+    <details class="more"><summary>ตัวอย่างนับวัน และกรณีอื่น <span class="ii">i</span></summary>
+      <p>เช่า 3 วัน ใช้วันแรก 10 ก.ค. วันใช้วันสุดท้าย 12 ก.ค. ฝากขนส่งคืนก่อน 14:00 น. ของวันที่ 13 ก.ค.</p>
+      <p>ส่งด้วยเมสเซนเจอร์ ผู้เช่าจ่ายค่ารถตามระยะทาง · ที่อยู่ที่แจ้งผิด ผู้เช่าจ่ายค่าส่งซ้ำ · ปฏิเสธรับพัสดุ ถือเป็นยกเลิกหลังส่ง (สัญญาข้อ 7)</p>
+      <p>ก่อนแพ็ก เราถ่ายรูปชุดทั้งตัว จุดสำคัญ และรักแร้ทั้งสองข้าง ไว้เทียบตอนรับคืน (สัญญาข้อ 8.1)</p>
+      <p>รูปแรกบนหน้าชุดอาจเป็นรูปจากแบรนด์ ขอรูปชุดจริงทาง LINE ได้ก่อนจอง (สัญญาข้อ 21)</p>
+    </details>
   </div>
 
-  <!-- ====== Section 4 ====== -->
-  <div class="section">
+  <!-- ====== 04 ====== -->
+  <div class="section" id="s04">
     <div class="section-header">
       <span class="section-num">04</span>
-      <h2>ความเสียหายและการชดใช้
-        <span class="en">Damage &amp; Liability</span>
-      </h2>
+      <h2>การคืนชุด <span class="en">Returning the Dress</span></h2>
     </div>
-
-    <p>LLOOP จะตรวจสอบสภาพชุดทันทีหลังได้รับคืน และแจ้งผลการตรวจสอบให้ลูกค้าทราบภายใน 24 ชั่วโมง ค่าชดใช้ประเมินตามหลักเกณฑ์ดังต่อไปนี้</p>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:4px;">LLOOP inspects items immediately upon return and notifies the customer of results within 24 hours. Compensation is assessed according to the following criteria.</p>
-
-    <!-- H8: การใช้งานปกติ ไม่คิดเงิน ตรงกับสัญญาข้อ 9.3 -->
-    <div class="callout" id="normal-use-free">
-      <strong>ใช้งานปกติ ไม่คิดเงิน</strong> คราบที่ซักออกได้ รอยยับ และขุยผ้าเล็กน้อย เราดูแลให้เอง (สัญญาเช่าข้อ 9.3)<br>
-      <span style="color:var(--muted);font-size:13px;"><strong>Normal use is free.</strong> Marks that wash out, creases and light pilling are on us (agreement clause 9.3).</span>
+    <div class="callout" id="return-time">
+      <strong>ฝากขนส่งก่อน 14:00 น. ของวันถัดจากวันใช้วันสุดท้าย</strong><br>
+      เพื่อให้ทันรอบขนส่งของวันนั้น และลูกค้าคนถัดไปได้รับชุดตรงวัน<br>
+      <span style="color:var(--muted);font-size:13px;">นับจากเวลารับฝากบนใบรับฝากหรือในระบบติดตามพัสดุ</span>
     </div>
+    <ul class="styled-list" id="return-prepaid">
+      <li>ส่งคืนด้วย EMS ไปรษณีย์ไทย ซื้อประกันเท่าราคาช็อปของชุด</li>
+      <li>ผู้เช่าจ่ายค่าส่งคืนและค่าประกันตอนฝาก ร้านไม่รับพัสดุเก็บเงินปลายทาง</li>
+      <li>ใช้ถุงคืนที่อยู่ในกล่อง ใส่ชุดแบบไม่ซัก ถ่ายรูปชิ้นทั้งหมดในถุง 1 รูปก่อนปิด</li>
+      <li>ฝากแล้วส่งทาง LINE: เลขพัสดุ รูปใบรับฝากที่เห็นเวลา และรูปพัสดุที่ปิดแล้วเห็นเลขพัสดุ</li>
+      <li>อยากใช้ต่อ ขอต่อเวลาทาง LINE ก่อนเวลาคืน ชุดว่างคิดค่าเช่าวันเพิ่มแทนค่าปรับ</li>
+    </ul>
+    <details class="more"><summary>ขนส่งอื่น เมสเซนเจอร์ และวันที่ไปรษณีย์ปิด <span class="ii">i</span></summary>
+      <p>ขนส่งอื่นใช้ได้เมื่อตกลงทาง LINE ก่อนฝาก · คืนด้วยเมสเซนเจอร์ ตกลงก่อน ส่งลิงก์ติดตาม และส่งถึงมือทีมเท่านั้น (สัญญาข้อ 10.7)</p>
+      <p>วันนั้นที่ทำการไปรษณีย์ใกล้บ้านปิด แจ้งเราทาง LINE ก่อนเวลาคืน แล้วฝากวันเปิดถัดไปก่อน 14:00 น. ไม่มีค่าปรับ (สัญญาข้อ 10.8)</p>
+    </details>
 
-    <!-- 4.1 Minor -->
-    <div class="sub-section">
-      <h3>4.1 ความเสียหายระดับเล็กน้อย <span class="en">Minor Damage</span></h3>
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td style="width:40%">ตัวอย่าง / Examples</td>
-            <td>เส้นด้ายหลุด หรือจุดที่ต้องซ่อมหรือทำความสะอาดพิเศษเล็กน้อย<br><span style="color:var(--muted);font-size:12px;">Loose threads, or small spots that need a minor repair or special cleaning</span></td>
-          </tr>
-          <tr>
-            <td>ค่าชดใช้ / Fee</td>
-            <td><span class="amt">300 ถึง 500 บาท</span> (หักจากมัดจำ หรือชำระโดยตรงถ้าไม่ได้วางมัดจำ)<br><span style="color:var(--muted);font-size:12px;">300 to 500 THB (deducted from deposit, or paid directly if no deposit was taken)</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 4.2 Moderate -->
-    <div class="sub-section">
-      <h3>4.2 ความเสียหายระดับกลาง <span class="en">Moderate Damage</span></h3>
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td style="width:40%">ตัวอย่าง / Examples</td>
-            <td>รอยขาด, คราบเปื้อนถาวร, ซิปพัง, เย็บหลุดต้องซ่อมมาก<br><span style="color:var(--muted);font-size:12px;">Tears, permanent stains, broken zip, major seam failure</span></td>
-          </tr>
-          <tr>
-            <td>ค่าชดใช้ / Fee</td>
-            <td><span class="amt">30 – 80% ของราคาขายปลีกชุดใหม่</span><br><span style="color:var(--muted);font-size:12px;">30 – 80% of the item's retail (new) price</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 4.3 Severe -->
-    <div class="sub-section">
-      <h3>4.3 ความเสียหายระดับรุนแรง <span class="en">Severe Damage</span></h3>
-      <table class="info-table">
-        <tbody>
-          <tr>
-            <td style="width:40%">ตัวอย่าง / Examples</td>
-            <td>ขาดทั้งผืน, เสียหายจนซ่อมไม่ได้, ถูกสารเคมีกัดทำลาย<br><span style="color:var(--muted);font-size:12px;">Destroyed beyond repair, chemical damage, irreparable structural damage</span></td>
-          </tr>
-          <tr>
-            <td>ค่าชดใช้ / Fee</td>
-            <td><span class="amt">100% ราคาขายปลีกชุดใหม่</span> + ค่าดำเนินการ <span class="amt">500 บาท</span><br><span style="color:var(--muted);font-size:12px;">100% of retail price + 500 THB processing fee</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 4.4 Loss / Theft -->
-    <div class="sub-section">
-      <h3>4.4 การสูญหาย / ไม่คืนชุด <span class="en">Loss / Non Return</span></h3>
-      <p>ลูกค้าชำระรายการต่อไปนี้ ตามสัญญาเช่าข้อ 10</p>
+    <div class="sub-section" id="return-loss">
+      <h3>ถ้าขนส่งขาคืนทำชุดหาย <span class="en">Lost on the Way Back</span></h3>
       <ul class="styled-list">
-        <li>ราคาชุดใหม่ตามที่ระบุในระบบ ณ วันจอง<br><span style="color:var(--muted);font-size:13px;">The new price of the item shown in the system when you booked.</span></li>
-        <li>ค่าขาดประโยชน์ ค่าเช่า 1 วัน &times; 60 วัน แต่ไม่เกินราคาชุดใหม่ หักค่าปรับคืนช้าที่จ่ายแล้ว<br><span style="color:var(--muted);font-size:13px;">Lost revenue: 1 day rental price &times; 60 days, never more than the new price, less any late fees already paid.</span></li>
-        <li>ค่าติดตามทวงถามและค่าดำเนินคดี ตามที่จ่ายจริง<br><span style="color:var(--muted);font-size:13px;">Collection and legal costs actually paid.</span></li>
-        <li>ดอกเบี้ยผิดนัด 5% ต่อปี<br><span style="color:var(--muted);font-size:13px;">Default interest of 5% per annum.</span></li>
+        <li>ผู้เช่าชำระราคาช็อปให้ร้านก่อน หักจากมัดจำก่อน ที่เหลือชำระภายใน 7 วัน หรือผ่อนเป็นงวด</li>
+        <li>เราช่วยเคลมกับขนส่ง ส่งรูปก่อนแพ็กและเอกสารให้ครบ</li>
+        <li>เงินชดเชยจากขนส่งเป็นของผู้เช่าทั้งหมด</li>
+        <li>หาชุดเจอภายหลังและยังให้เช่าได้ เราคืนเงินที่ชำระไป</li>
       </ul>
     </div>
   </div>
 
-  <!-- ====== Section 5 ====== -->
-  <div class="section">
+  <!-- ====== 05 ====== -->
+  <div class="section" id="s05">
     <div class="section-header">
       <span class="section-num">05</span>
-      <h2>กระบวนการเมื่อชุดไม่ถูกคืน
-        <span class="en">Non-Return Escalation Process</span>
-      </h2>
+      <h2>คืนช้า <span class="en">Late Return</span></h2>
     </div>
-
-    <p>หากลูกค้าไม่คืนชุดตามกำหนด LLOOP จะดำเนินการตาม timeline ดังนี้</p>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:4px;">If the item is not returned by the due date, LLOOP will follow this escalation timeline:</p>
-
+    <div class="callout">
+      <strong>ค่าปรับ = ค่าเช่า 1 วันของชุดนั้น ต่อทุก 24 ชั่วโมงหลังเวลาคืน</strong><br>
+      เช่น ค่าเช่า 1 วัน 299 บาท ฝากช้า 2 วัน = 598 บาท · รวมไม่เกินราคาช็อป
+    </div>
+    <details class="more"><summary>คิวถัดไปและกรณีเลยนาน <span class="ii">i</span></summary>
+      <p>คืนช้าจนส่งให้ลูกค้าคนถัดไปไม่ทัน ผู้เช่าจ่ายค่าใช้จ่ายจริงเพิ่ม เช่น ค่าส่งด่วน หรือชุดทดแทนให้คนถัดไป เราแสดงหลักฐานทุกรายการ (สัญญาข้อ 12.4)</p>
+      <p>เลยเวลาคืนแล้ว ขอต่อเวลาแทนค่าปรับไม่ได้ เว้นแต่ร้านยินยอม (สัญญาข้อ 12.5)</p>
+    </details>
     <ul class="timeline">
-      <li>
-        <span class="timeline-day">วัน 1</span>
-        <div>
-          LLOOP ทักทาง LINE แจ้งว่าเลยกำหนดคืน และค่าปรับต่อวัน<br><span style="color:var(--muted);font-size:13px;">We message you on LINE with the daily late fee.</span>
-        </div>
-      </li>
-      <li>
-        <span class="timeline-day">วัน 3</span>
-        <div>
-          โทร หรือทักส่วนตัวทางบัญชีโซเชียลที่ให้ไว้<br><span style="color:var(--muted);font-size:13px;">We call, or message the social account you gave us privately.</span>
-        </div>
-      </li>
-      <li>
-        <span class="timeline-day">วัน 7</span>
-        <div>
-          แจ้งครั้งสุดท้าย พร้อมรายการที่ต้องชำระ และเปิดให้ลูกค้าติดต่อชี้แจง<br><span style="color:var(--muted);font-size:13px;">Final notice with the amounts due, and a chance for you to explain.</span>
-        </div>
-      </li>
-      <li>
-        <span class="timeline-day">หลังวัน 7</span>
-        <div>
-          ถือว่าชุดสูญหายตามข้อ 4.4 ส่งหนังสือทวงถามไปตามที่อยู่ และดำเนินคดีตามกฎหมาย<br><span style="color:var(--muted);font-size:13px;">The item is treated as lost under Section 4.4. We send a formal letter and take legal action.</span>
-        </div>
-      </li>
+      <li><span class="timeline-day">วัน 1</span><div>เราทักทาง LINE แจ้งว่าเลยเวลาคืน และค่าปรับต่อวัน</div></li>
+      <li><span class="timeline-day">วัน 3</span><div>โทร หรือทักส่วนตัวทางบัญชีโซเชียลที่ให้ไว้</div></li>
+      <li><span class="timeline-day">วัน 7</span><div>แจ้งครั้งสุดท้าย พร้อมวันและเวลาที่ต้องคืน และเปิดให้ชี้แจงก่อนเสมอ</div></li>
+      <li><span class="timeline-day">หลังวัน 7</span><div>ไม่ฝากคืนและไม่ติดต่อ ถือว่าชุดสูญหาย ผู้เช่าชำระราคาช็อปและค่าปรับถึงวันนั้น แล้วได้ชุดไป (สัญญาข้อ 17)</div></li>
     </ul>
+    <p style="font-size:13px;color:var(--muted);">เราไม่โพสต์ ไม่แท็ก และไม่แจ้งยอดค้างกับคนอื่น</p>
   </div>
 
-  <!-- ====== Section 6 ====== -->
-  <div class="section">
+  <!-- ====== 06 ====== -->
+  <div class="section" id="damage">
     <div class="section-header">
       <span class="section-num">06</span>
-      <h2>ข้อกฎหมายที่อ้างอิง
-        <span class="en">Legal References</span>
-      </h2>
+      <h2>ค่าเสียหาย <span class="en">Damage</span></h2>
     </div>
 
+    <div class="callout" id="one-test">
+      <strong>คำถามหลัก</strong><br>
+      ซักหรือซ่อมแบบมืออาชีพ 1 รอบแล้ว ชุดกลับไปให้เช่าราคาปกติได้ไหม<br>
+      ได้: คิดตามงานที่ต้องทำเพิ่ม · ไม่ได้: ราคาเต็ม
+    </div>
+
+    <div class="callout" id="normal-use-free">
+      <strong>สึกหรอจากการใส่ปกติ ไม่คิดเงิน</strong><br>
+      ยับ · กลิ่นตัวหรือเหงื่อจาง · กลิ่นน้ำหอมจาง · ฝุ่นชายกระโปรงจากการเดินปกติที่ซักรอบปกติออก · ด้ายหลุด 1 ถึง 2 เส้น (สัญญาข้อ 14.2)
+    </div>
+
+    <ul class="styled-list">
+      <li><strong>ไม่มีค่าใช้จ่าย</strong> สึกหรอจากการใส่ปกติ ซักรอบปกติก็ออก</li>
+      <li><strong>ค่าดูแลเพิ่ม 99 บาทต่อชุด</strong> ต้องใช้เวลาหรือช่างเพิ่ม หลายรายการรวมไม่เกิน 149 บาท</li>
+      <li><strong>ค่าทำความสะอาดพิเศษ</strong> 149 / 299 / 449 บาท ราคาคงที่</li>
+      <li><strong>ค่าซ่อมจริง</strong> ซ่อมแล้วไม่เหลือรอย ตามใบเสร็จ</li>
+      <li><strong>10% ถึง 30% ของราคาช็อป</strong> เฉพาะตำหนิที่มองไม่เห็นเวลาใส่</li>
+      <li><strong>ราคาเต็ม</strong> มองเห็นเวลาใส่ หรือให้เช่าราคาปกติไม่ได้อีก ผู้เช่าได้ชุดไป</li>
+    </ul>
+
+    <details class="more"><summary>วัดยังไงว่า "มองเห็นเวลาใส่" <span class="ii">i</span></summary>
+      <p>ใส่หุ่นหรือแขวน ยืนห่าง 1 เมตร แสงปกติ ถ่ายรูปเต็มตัว ถ้าเห็นในรูปนั้นถือว่ามองเห็น เราส่งรูปนี้ให้ดูด้วย (สัญญาข้อ 14.3)</p></details>
+    <details class="more"><summary>ราคาเต็ม เลือกได้ 2 ทาง <span class="ii">i</span></summary>
+      <p>1. จ่ายราคาช็อป หักมัดจำที่จ่ายแล้ว แล้วได้ชุดไปเป็นของตัวเอง</p>
+      <p>2. นำชุดใหม่มาคืนแทน รุ่น สี ไซส์เดียวกัน ป้ายยังอยู่ มีใบเสร็จ ถึงร้านภายใน 7 วัน พร้อมค่าเช่าวันละ 1 วันสำหรับวันที่ชุดให้เช่าไม่ได้ แล้วได้ชุดเดิมไป (สัญญาข้อ 14.4)</p>
+      <p>ค่าซ่อมเกินครึ่งหนึ่งของราคาช็อป เลือกจ่ายราคาเต็มแล้วรับชุดไปแทนได้ (สัญญาข้อ 14.6)</p></details>
+    <details class="more"><summary>คิดครั้งเดียวต่อชุด ไม่นับเป็นจุด <span class="ii">i</span></summary>
+      <p>ชุดเดียวมีหลายรายการ ใช้ฐานที่สูงที่สุดฐานเดียว ร้อยละรวมค่าซ่อมแล้ว ไม่บวกซ้ำ (สัญญาข้อ 14.5)</p></details>
+    <details class="more"><summary>เรื่องที่ผู้เช่าไม่ต้องรับผิด <span class="ii">i</span></summary>
+      <p>เสื่อมตามรอบเช่า ตำหนิจากการผลิต การแพ็กของร้าน ขนส่งขาไป และตำหนิที่มีในรูปก่อนส่งหรือที่แจ้งภายใน 24 ชั่วโมง (สัญญาข้อ 14.7)</p></details>
+
+    <div class="sub-section" id="evidence">
+      <h3>ก่อนเก็บเงิน เราส่งหลักฐานให้ครบ 4 อย่าง <span class="en">Evidence</span></h3>
+      <ul class="styled-list">
+        <li>รูปจุดเสียหายระยะใกล้ วางไม้บรรทัดข้างจุด</li>
+        <li>รูปชุดทั้งตัว ให้เห็นว่าจุดอยู่ตรงไหน</li>
+        <li>รูปก่อนส่งของจุดเดียวกัน ที่ยังไม่มีรอยนั้น</li>
+        <li>ส่งทั้งหมดทาง LINE ก่อนซักหรือซ่อม</li>
+      </ul>
+      <p>โต้แย้งได้ภายใน 3 วัน · หลักฐานไม่ครบ คิดฐานที่ต่ำลง · ไม่มีรูปก่อนส่งของจุดนั้น หรือเราซักก่อนส่งรูป ไม่มีค่าใช้จ่ายจุดนั้น</p>
+      <details class="more"><summary>คราบเหลืองใต้รักแร้ ตัดสินยังไง <span class="ii">i</span></summary>
+        <p>เราถ่ายรักแร้ทั้งสองข้างก่อนแพ็กทุกครั้ง เหลืองที่มีในรูปก่อนส่งแล้ว เรารับเอง · คราบขาวใหม่ 149 บาท · เหลืองเฉพาะซับใน 10% · เหลืองทะลุผ้านอกหลังซักแห้ง 1 รอบ ราคาเต็ม (สัญญาข้อ 13.7)</p></details>
+      <details class="more"><summary>ตกลงกันไม่ได้ <span class="ii">i</span></summary>
+        <p>เราเก็บชุดไว้สภาพเดิมระหว่างโต้แย้ง ขอดูชุดจริงได้ ถ้ายังไม่ลงตัว ใช้ร้านซักแห้งหรือช่างอิสระที่ทั้งสองฝ่ายเลือกเป็นผู้ประเมิน ค่าประเมินคนละครึ่ง (สัญญาข้อ 13.6)</p></details>
+    </div>
+
+    <div class="sub-section" id="damage-table">
+      <h3>ตารางตัวอย่าง 25 กรณี <span class="en">25 Examples</span></h3>
+      <p style="font-size:13px;color:var(--muted);">แตะรูปเพื่อดูภาพใหญ่ · ทุกรูปเป็นภาพตัวอย่าง ไม่ใช่ชุดของลูกค้า</p>
+      <div class="dgroup dg-free"><div class="dgh"><strong>ไม่มีค่าใช้จ่าย</strong><span>สึกหรอจากการใส่ปกติ ที่ซักรอบปกติของร้านเอาออกได้</span></div>
+      <div class="drow" id="c01"><div class="dthumbs"><a class="dth" href="#z-D01"><img src="img/damage/D01-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 1" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">1</span> ยับ กลิ่นตัวหรือเหงื่อจาง กลิ่นน้ำหอมจาง</div><div class="dcharge">0 บาท</div></div>
+      <div class="drow" id="c03"><div class="dthumbs"><a class="dth" href="#z-D03"><img src="img/damage/D03-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 3" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">3</span> ฝุ่นที่ชายกระโปรงจากการเดินปกติ ที่ซักรอบปกติออก</div><div class="dcharge">0 บาท</div></div>
+      <div class="drow" id="c4a"><div class="dthumbs"><span class="dph">ไม่มีรูป</span></div><div class="dtext"><span class="dno">4a</span> ด้ายหลุด 1 ถึง 2 เส้น ตัดเก็บได้</div><div class="dcharge">0 บาท</div></div>
+      </div>
+      <div class="dgroup dg-care"><div class="dgh"><strong>ค่าดูแลเพิ่ม 99 บาทต่อชุด</strong><span>เราใช้เวลาหรือช่างเพิ่ม ชุดกลับมาเหมือนเดิม · หลายรายการรวมไม่เกิน 149 บาท</span></div>
+      <div class="drow" id="c02"><div class="dthumbs"><a class="dth" href="#z-D02"><img src="img/damage/D02-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 2" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">2</span> รองพื้นหรือแป้งติดคอหรือรักแร้</div><div class="dcharge">99 บาท</div></div>
+      <div class="drow" id="c04"><div class="dthumbs"><a class="dth" href="#z-D04"><img src="img/damage/D04-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 4" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">4</span> ตะขอหลวม หรือกระดุมหลุดแต่ส่งคืนมาพร้อมชุด<br><small>กระดุมหาย คิดตามกรณีที่ 21</small></div><div class="dcharge">99 บาท</div></div>
+      <div class="drow" id="c05"><div class="dthumbs"><a class="dth" href="#z-D05"><img src="img/damage/D05-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 5" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">5</span> เลื่อมหรือลูกปัดหลุด 1 ถึง 10 เม็ด</div><div class="dcharge">99 บาท</div></div>
+      <div class="drow" id="c06"><div class="dthumbs"><a class="dth" href="#z-D06"><img src="img/damage/D06-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 6" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">6</span> รอยน้ำบนซาตินหรือผ้าไหม ต้องซักและอบไอน้ำใหม่ทั้งผืน</div><div class="dcharge">99 บาท</div></div>
+      <div class="drow" id="c07"><div class="dthumbs"><a class="dth" href="#z-D07"><img src="img/damage/D07-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 7" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">7</span> ตะเข็บแตกตามแนวไม่เกิน 3 ซม. หรือเส้นดึงผ้า 1 เส้นที่ดันกลับได้</div><div class="dcharge">99 บาท</div></div>
+      </div>
+      <div class="dgroup dg-fixed"><div class="dgh"><strong>ค่าทำความสะอาดพิเศษ ราคาคงที่</strong><span>ราคาเท่ากันทุกชุด ไม่ว่าชุดถูกหรือแพง</span></div>
+      <div class="drow" id="c08"><div class="dthumbs"><a class="dth" href="#z-D08"><img src="img/damage/D08-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 8" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">8</span> ลิปสติกหรือรองพื้นเป็นปื้น</div><div class="dcharge">149 บาท</div></div>
+      <div class="drow" id="c09"><div class="dthumbs"><a class="dth" href="#z-D09"><img src="img/damage/D09-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 9" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">9</span> ไวน์แดง ซอส หรือกาแฟหก</div><div class="dcharge">149 บาท</div></div>
+      <div class="drow" id="c10"><div class="dthumbs"><a class="dth" href="#z-D10"><img src="img/damage/D10-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 10" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">10</span> คราบโรลออนสีขาวที่ยังไม่เหลือง</div><div class="dcharge">149 บาท</div></div>
+      <div class="drow" id="c11"><div class="dthumbs"><a class="dth" href="#z-D11"><img src="img/damage/D11-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 11" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">11</span> กลิ่นบุหรี่หรือปิ้งย่างฝังทั้งชุด ต้องซักแห้งทั้งตัว</div><div class="dcharge">299 บาท<br><small>ชุดยาวหรือเลื่อมเต็มตัว 449 บาท</small></div></div>
+      <div class="drow" id="c12"><div class="dthumbs"><a class="dth" href="#z-D12"><img src="img/damage/D12-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 12" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">12</span> ดินโคลนหรือรอยรองเท้าที่ชายกระโปรง</div><div class="dcharge">299 บาท</div></div>
+      </div>
+      <div class="dgroup dg-repair"><div class="dgh"><strong>ค่าซ่อมจริงตามใบเสร็จ</strong><span>ซ่อมแล้วไม่เหลือรอย ไม่เกิน 30% ของราคาช็อป</span></div>
+      <div class="drow" id="c13"><div class="dthumbs"><a class="dth" href="#z-D13"><img src="img/damage/D13-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 13" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">13</span> ซิปพัง ต้องเปลี่ยนซิป</div><div class="dcharge">ตามใบเสร็จ</div></div>
+      <div class="drow" id="c14"><div class="dthumbs"><a class="dth" href="#z-D14"><img src="img/damage/D14-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 14" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">14</span> ตะเข็บแตกเกิน 3 ซม.</div><div class="dcharge">ตามใบเสร็จ</div></div>
+      <div class="drow" id="c15"><div class="dthumbs"><a class="dth" href="#z-D15"><img src="img/damage/D15-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 15" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">15</span> ชายกระโปรงขาดจากส้นรองเท้า สอยใหม่ได้</div><div class="dcharge">ตามใบเสร็จ</div></div>
+      <div class="drow" id="c16"><div class="dthumbs"><a class="dth" href="#z-D16"><img src="img/damage/D16-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 16" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">16</span> เลื่อมหรือลูกปัดหลุดเป็นแถบเกิน 10 เม็ด ร้านหาเม็ดเดิมได้</div><div class="dcharge">ตามใบเสร็จ</div></div>
+      </div>
+      <div class="dgroup dg-pct"><div class="dgh"><strong>ร้อยละของราคาช็อป</strong><span>เฉพาะตำหนิที่มองไม่เห็นเวลาใส่ สูงสุด 30% รวมค่าซ่อมแล้ว</span></div>
+      <div class="drow" id="c17"><div class="dthumbs"><a class="dth" href="#z-D17"><img src="img/damage/D17-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 17" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">17</span> คราบถาวรจุดเล็กเฉพาะซับในด้านใน ไม่ทะลุผ้านอก เช่น เหลืองรักแร้เฉพาะซับใน</div><div class="dcharge">10%</div></div>
+      <div class="drow" id="c18"><div class="dthumbs"><span class="dph" aria-label="รูปจริงรอถ่าย">รูปจริง<br>รอถ่าย</span></div><div class="dtext"><span class="dno">18</span> ซ่อมแล้วเห็นรอยเฉพาะตอนดูใกล้ ห่าง 1 เมตรไม่เห็น</div><div class="dcharge">20%</div></div>
+      <div class="drow" id="c19"><div class="dthumbs"><a class="dth" href="#z-D19"><img src="img/damage/D19-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 19" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">19</span> คราบถาวรในจุดที่มองเห็นเวลาใส่</div><div class="dcharge">คิดตามกรณีที่ 23</div></div>
+      <div class="drow" id="c20"><div class="dthumbs"><a class="dth" href="#z-D20"><img src="img/damage/D20-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 20" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">20</span> งานปักหรือเลื่อมหลุดเป็นแผง ช่างปักใหม่ได้เหมือนเดิม<br><small>ปักใหม่แล้วมองเห็นต่างจากเดิม คิดตามกรณีที่ 23</small></div><div class="dcharge">30%</div></div>
+      <div class="drow" id="c21"><div class="dthumbs"><a class="dth" href="#z-D21"><img src="img/damage/D21-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 21" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">21</span> ชิ้นเล็กของเซ็ตหาย หาชิ้นแทนที่ดูเหมือนเดิมได้</div><div class="dcharge">10% เข็มขัด โบว์<br><small>20% สลิปซับใน</small></div></div>
+      </div>
+      <div class="dgroup dg-full"><div class="dgh"><strong>ราคาเต็ม</strong><span>ผู้เช่าได้ชุดไป หรือนำชุดใหม่แบบเดียวกันมาคืน</span></div>
+      <div class="drow" id="c22"><div class="dthumbs"><span class="dph" aria-label="รูปจริงรอถ่าย">รูปจริง<br>รอถ่าย</span></div><div class="dtext"><span class="dno">22</span> ชิ้นหลักหรือชิ้นเด่นของเซ็ตหาย จนเซ็ตให้เช่าต่อไม่ได้</div><div class="dcharge">ราคาช็อป</div></div>
+      <div class="drow" id="c23"><div class="dthumbs"><a class="dth" href="#z-D23"><img src="img/damage/D23-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a><a class="dth" href="#z-D26"><img src="img/damage/D26-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a><a class="dth" href="#z-D27"><img src="img/damage/D27-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">23</span> คราบถาวร สีตก หรือรอยซ่อมในจุดที่มองเห็นเวลาใส่ หลังซักแห้ง 1 รอบ เช่น เหลืองรักแร้ทะลุผ้านอก ครีมผิวแทน น้ำหอมกัดสีผ้าไหม</div><div class="dcharge">ราคาช็อป</div></div>
+      <div class="drow" id="c24"><div class="dthumbs"><a class="dth" href="#z-D24"><img src="img/damage/D24-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 24" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">24</span> ไหม้ ละลาย เป็นรู หรือถูกตัด</div><div class="dcharge">ราคาช็อป</div></div>
+      <div class="drow" id="c25"><div class="dthumbs"><a class="dth" href="#z-D25"><img src="img/damage/D25-s.jpg" alt="ภาพตัวอย่าง กรณีที่ 25" loading="lazy" width="120" height="90"><span>ภาพตัวอย่าง</span></a></div><div class="dtext"><span class="dno">25</span> ชุดหาย ไม่คืน แก้ทรง หรือซักเองจนหด สีตก เสียรูป</div><div class="dcharge">ราคาช็อป<br><small>บวกค่าปรับคืนช้า</small></div></div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);">กรณีที่ไม่อยู่ในตาราง ใช้คำถามเดียวด้านบนตัดสิน (สัญญาข้อ 15)</p>
+    </div>
+
+    <div class="sub-section" id="props">
+      <h3>พร็อพและชิ้นประกอบ <span class="en">Props &amp; Accessories</span></h3>
+      <table class="info-table">
+        <tbody>
+          <tr><td>P1</td><td>ชุบหมอง มุกมัว ยางต่างหูหลุด ดอกไม้หลุด 1 ถึง 2 ดอก ขนเฟอร์แบนเล็กน้อย</td><td class="r">0 บาท</td></tr>
+          <tr><td>P2</td><td>เพชรหรือมุกหลุด 1 ถึง 3 เม็ด สปริงหลวมที่ดัดกลับได้</td><td class="r">0 บาท</td></tr>
+          <tr><td>P3</td><td>ต้องติดกาว เปลี่ยนสปริง หรือขึ้นทรงหมวกใหม่</td><td class="r">49 บาท</td></tr>
+          <tr><td>P4</td><td>เฟอร์เปียกจนจับก้อน ต้องส่งทำความสะอาด</td><td class="r">149 บาท</td></tr>
+          <tr><td>P5</td><td>หักงอจนใช้ไม่ได้ เพชรหลุดเกินครึ่ง พัดซี่หัก ช่อดอกไม้หัก</td><td class="r">ราคาซื้อชิ้นนั้น<br><small>ได้ชิ้นนั้นไป</small></td></tr>
+          <tr><td>P6</td><td>หาย 1 ชิ้น หรือ 1 ข้างของคู่</td><td class="r">ราคาซื้อทั้งคู่<br><small>ได้ข้างที่เหลือไป</small></td></tr>
+          <tr><td>P7</td><td>ไม้แขวน ถุงคลุมชุด ถุงคืน หาย</td><td class="r">0 บาท</td></tr>
+          <tr><td>P8</td><td>เสียจากขนส่งขาไป หรือเสียมาตั้งแต่ส่ง</td><td class="r">ร้านรับผิดชอบ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ====== 07 ====== -->
+  <div class="section" id="s07">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>ยกเลิก เลื่อนวัน และเปลี่ยนชุด <span class="en">Cancel, Reschedule &amp; Switch</span></h2>
+    </div>
+    <ul class="styled-list">
+      <li>ยกเลิกก่อนวันใช้วันแรก 7 วันขึ้นไป: เครดิต 100% หรือเงินคืน 70% ของค่าเช่า</li>
+      <li>ยกเลิกน้อยกว่า 7 วัน และยังไม่ส่งชุด: เครดิต 50% ของค่าเช่า</li>
+      <li>ส่งชุดแล้ว: ไม่คืนค่าเช่า มัดจำคืนเมื่อได้ชุดคืน</li>
+      <li>ยังไม่ส่งชุด คืนมัดจำเต็ม · เครดิตใช้ได้ 365 วัน</li>
+      <li>เลื่อนวันได้ <span class="amt">1 ครั้ง</span> ก่อนวันใช้วันแรกอย่างน้อย 7 วัน ชุดต้องว่างในวันใหม่</li>
+      <li>วันใหม่ชุดเดิมไม่ว่าง เปลี่ยนเป็นชุดอื่นที่ว่างได้</li>
+    </ul>
+    <details class="more"><summary>เหตุจำเป็นทางครอบครัวหรือสุขภาพ <span class="ii">i</span></summary>
+      <p>ครอบครัวใกล้ชิดเสียชีวิต หรือเข้าโรงพยาบาล มีเอกสารยืนยัน และยังไม่ส่งชุด: รับเครดิต 100% หรือเลื่อนวันได้ แม้เหลือน้อยกว่า 7 วัน (สัญญาข้อ 18.4)</p></details>
+    <details class="more"><summary>ส่วนต่างราคา และชุดไม่พร้อมจากฝั่งเรา <span class="ii">i</span></summary>
+      <p>ชุดใหม่หรือวันใหม่แพงกว่า จ่ายส่วนต่าง ถูกกว่าไม่คืนส่วนต่าง มัดจำคิดตามชุดใหม่ (สัญญาข้อ 19.4)</p>
+      <p>ชุดไม่พร้อม ลงคิวซ้ำ หรือคนก่อนคืนช้า เราแจ้งทันที เลือกชุดทดแทนพร้อมส่วนลด หรือรับเงินคืนเต็ม (สัญญาข้อ 20)</p>
+      <p>เหตุสุดวิสัยทำให้ส่งไม่ได้ คืนเงินเต็ม ทำให้คืนไม่ได้ ไม่คิดค่าปรับช่วงนั้น (สัญญาข้อ 26)</p></details>
+  </div>
+
+  <!-- ====== 08 ====== -->
+  <div class="section" id="s08">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2>ยอดค้างและการติดต่อ <span class="en">Unpaid Amounts &amp; Contact</span></h2>
+    </div>
+    <ul class="styled-list">
+      <li>หักจากมัดจำและเครดิตก่อน ที่เหลือชำระภายใน 7 วัน หรือผ่อนเป็นงวดทาง LINE</li>
+      <li>ระหว่างมียอดค้าง งดเช่าชุดและงดเข้ากลุ่มเพื่อนใน LLOOP จนชำระครบ</li>
+      <li>เราทักข้อความส่วนตัวทางบัญชีโซเชียลที่ให้ไว้ได้ ไม่โพสต์ ไม่แท็ก ไม่แจ้งคนอื่น</li>
+      <li>ติดต่อไม่ได้ภายใน 7 วัน ส่งหนังสือทวงถามไปตามที่อยู่ และดำเนินคดีตามกฎหมาย</li>
+    </ul>
+    <details class="more"><summary>คืนของปลอมหรือสลับชิ้น <span class="ii">i</span></summary>
+      <p>ถือว่าไม่คืน คิดราคาช็อป ปิดบัญชีถาวร และดำเนินคดีอาญาได้ (สัญญาข้อ 17.2 และ 16.6)</p></details>
+  </div>
+
+  <!-- ====== 09 ====== -->
+  <div class="section" id="s09">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2>ข้อกฎหมายและเขตศาล <span class="en">Legal</span></h2>
+    </div>
     <table class="info-table">
-      <thead>
-        <tr>
-          <th>กฎหมาย / Law</th>
-          <th>มาตรา / Section</th>
-          <th>เรื่อง / Subject</th>
-        </tr>
-      </thead>
       <tbody>
-        <tr>
-          <td>ประมวลกฎหมายอาญา (ป.อ.)<br><span style="color:var(--muted);font-size:12px;">Criminal Code</span></td>
-          <td>มาตรา 352</td>
-          <td>ยักยอกทรัพย์<br><span style="color:var(--muted);font-size:12px;">Misappropriation</span></td>
-        </tr>
-        <tr>
-          <td>ประมวลกฎหมายแพ่งและพาณิชย์ (ป.พ.พ.)<br><span style="color:var(--muted);font-size:12px;">Civil and Commercial Code</span></td>
-          <td>มาตรา 420</td>
-          <td>ละเมิด · ผู้ทำความเสียหายต้องชดใช้<br><span style="color:var(--muted);font-size:12px;">Tort · liable party must compensate</span></td>
-        </tr>
-        <tr>
-          <td>ประมวลกฎหมายแพ่งและพาณิชย์ (ป.พ.พ.)<br><span style="color:var(--muted);font-size:12px;">Civil and Commercial Code</span></td>
-          <td>มาตรา 224</td>
-          <td>ดอกเบี้ยผิดนัด 5% ต่อปี<br><span style="color:var(--muted);font-size:12px;">Default interest 5% per annum</span></td>
-        </tr>
-        <tr>
-          <td>พ.ร.บ. คุ้มครองผู้บริโภค<br><span style="color:var(--muted);font-size:12px;">Consumer Protection Act</span></td>
-          <td>พ.ศ. 2522</td>
-          <td>สิทธิ์และการคุ้มครองผู้บริโภค<br><span style="color:var(--muted);font-size:12px;">Consumer rights and protections</span></td>
-        </tr>
+        <tr><td style="width:38%">ป.พ.พ. มาตรา 420</td><td>ละเมิด ผู้ทำความเสียหายต้องชดใช้</td></tr>
+        <tr><td>ป.พ.พ. มาตรา 224</td><td>ดอกเบี้ยผิดนัด 5% ต่อปี</td></tr>
+        <tr><td>ป.อ. มาตรา 352</td><td>ยักยอกทรัพย์</td></tr>
+        <tr><td>พ.ร.บ. คุ้มครองผู้บริโภค พ.ศ. 2522</td><td>สิทธิของผู้บริโภค</td></tr>
+        <tr><td>เขตศาล</td><td>ศาลแพ่งกรุงเทพใต้ หรือศาลที่มีเขตอำนาจเหนือที่ตั้งกิจการ LLOOP</td></tr>
       </tbody>
     </table>
   </div>
 
-  <!-- ====== Section 7 ====== -->
-  <div class="section">
+  <!-- ====== 10 ====== -->
+  <div class="section" id="s10">
     <div class="section-header">
-      <span class="section-num">07</span>
-      <h2>เขตอำนาจศาล
-        <span class="en">Jurisdiction</span>
-      </h2>
+      <span class="section-num">10</span>
+      <h2>การยืนยันและยอมรับสัญญา <span class="en">Confirmation &amp; Acceptance</span></h2>
     </div>
+    <p>ลูกค้ากดรับสัญญาในระบบครั้งเดียว มีผลตั้งแต่กดรับ และใช้กับการเช่าทุกครั้งหลังจากนั้น การกดรับเท่ากับการลงลายมือชื่อ</p>
 
-    <p>ข้อพิพาทใด ๆ ที่เกิดจากข้อตกลงนี้ให้อยู่ในเขตอำนาจของ<strong>ศาลแพ่งกรุงเทพใต้</strong> หรือศาลที่มีเขตอำนาจเหนือที่ตั้งธุรกิจ LLOOP ณ ขณะนั้น</p>
-    <p style="font-size:13px;color:var(--muted);">Any dispute arising from this agreement shall be subject to the jurisdiction of the <strong>Bangkok South Civil Court</strong> or the court having jurisdiction over LLOOP's place of business at the time of the dispute.</p>
-  </div>
-
-  <!-- ====== Section 8 — Acceptance ====== -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-num">08</span>
-      <h2>การยืนยันและยอมรับสัญญา
-        <span class="en">Confirmation &amp; Acceptance</span>
-      </h2>
-    </div>
-
-    <p>ลูกค้ารับสัญญาครั้งเดียวตอนสมัคร มีผลตั้งแต่กดรับ และใช้กับการเช่าทุกครั้งหลังจากนั้น การกดรับมีผลเทียบเท่าการลงลายมือชื่อ</p>
-    <p style="font-size:13px;color:var(--muted);">You accept the agreement once, when you sign up. It applies from that moment to every rental that follows, with the same legal force as a handwritten signature.</p>
-
-    <!-- Checkbox UI -->
     <div class="accept-box">
-      <div class="accept-title">
-        ยืนยันการยอมรับ
-        <span class="en">Acknowledgement</span>
-      </div>
-
+      <div class="accept-title">ยืนยันการยอมรับ <span class="en">Acknowledgement</span></div>
       <label class="checkbox-row" onclick="toggleCheck(this)">
         <div class="custom-check" id="chk">
           <svg width="13" height="10" viewBox="0 0 13 10" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -885,42 +886,59 @@
           </svg>
         </div>
         <div class="checkbox-text">
-          ข้าพเจ้าได้อ่านและยอมรับข้อตกลงการเช่าชุด LLOOP ทุกข้อแล้ว
+          ข้าพเจ้าได้อ่านและยอมรับสัญญาเช่าชุด LLOOP ทุกข้อแล้ว
           <span class="en">I have read and agree to all terms of the LLOOP Rental Agreement.</span>
         </div>
       </label>
-
-      <div class="accept-note">
-        การยืนยันนี้มีผลผูกพันตามกฎหมาย และใช้เป็นหลักฐานในการดำเนินคดีหากเกิดข้อพิพาท<br>
-        This confirmation is legally binding and may be used as evidence in any dispute proceedings.
-      </div>
+      <div class="accept-note">การยืนยันนี้มีผลผูกพันตามกฎหมาย และใช้เป็นหลักฐานได้หากมีข้อพิพาท</div>
     </div>
   </div>
 
-  <div class="part-divider">
-    <span>ติดต่อ LLOOP</span>
-  </div>
+  <div class="part-divider"><span>ติดต่อ LLOOP</span></div>
 
-  <div class="section">
+  <div class="section" id="s11">
     <div class="section-header">
-      <span class="section-num">09</span>
-      <h2>ติดต่อเรา
-        <span class="en">Contact</span>
-      </h2>
+      <span class="section-num">11</span>
+      <h2>ติดต่อเรา <span class="en">Contact</span></h2>
     </div>
-    <p>หากมีข้อสงสัยเกี่ยวกับข้อตกลงนี้ กรุณาติดต่อก่อนทำการจอง</p>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">For any questions about this agreement, please contact us before confirming a booking.</p>
-
+    <p>สงสัยข้อไหน ทักเราก่อนจองได้เลย</p>
     <div style="background:#fff;border:1px solid var(--line);border-radius:4px;padding:24px;">
       <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">ผู้ให้บริการ / Service Provider</div>
       <p style="font-weight:500;margin-bottom:6px;">LLOOP</p>
       <p style="font-size:14px;font-weight:300;margin-bottom:4px;">อีเมล / Email: <a href="mailto:thanchanok.khong@gmail.com" style="color:var(--sage);text-decoration:none;font-weight:500;">thanchanok.khong@gmail.com</a></p>
       <p style="font-size:14px;font-weight:300;">LINE OA: <a href="https://line.me/R/ti/p/@lloop" style="color:var(--sage);text-decoration:none;font-weight:500;">@lloop</a></p>
-      <p style="font-size:13px;color:var(--muted);margin-top:12px;font-weight:300;">ตอบกลับภายใน 1 วันทำการ<br>We respond within 1 business day.</p>
+      <p style="font-size:13px;color:var(--muted);margin-top:12px;font-weight:300;">ตอบกลับภายใน 1 วันทำการ</p>
     </div>
   </div>
 
 </div><!-- end .wrap -->
+
+<!-- ภาพใหญ่: เปิดด้วย :target ไม่ต้องใช้ JS · รูปโหลดเมื่อเปิดเท่านั้น -->
+<div class="zoom" id="z-D01"><a class="zclose" href="#c01" aria-label="ปิดรูป"></a><figure><img src="img/damage/D01.jpg" alt="ภาพตัวอย่าง กรณีที่ 1" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 1 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D03"><a class="zclose" href="#c03" aria-label="ปิดรูป"></a><figure><img src="img/damage/D03.jpg" alt="ภาพตัวอย่าง กรณีที่ 3" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 3 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D02"><a class="zclose" href="#c02" aria-label="ปิดรูป"></a><figure><img src="img/damage/D02.jpg" alt="ภาพตัวอย่าง กรณีที่ 2" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 2 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D04"><a class="zclose" href="#c04" aria-label="ปิดรูป"></a><figure><img src="img/damage/D04.jpg" alt="ภาพตัวอย่าง กรณีที่ 4" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 4 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D05"><a class="zclose" href="#c05" aria-label="ปิดรูป"></a><figure><img src="img/damage/D05.jpg" alt="ภาพตัวอย่าง กรณีที่ 5" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 5 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D06"><a class="zclose" href="#c06" aria-label="ปิดรูป"></a><figure><img src="img/damage/D06.jpg" alt="ภาพตัวอย่าง กรณีที่ 6" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 6 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D07"><a class="zclose" href="#c07" aria-label="ปิดรูป"></a><figure><img src="img/damage/D07.jpg" alt="ภาพตัวอย่าง กรณีที่ 7" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 7 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D08"><a class="zclose" href="#c08" aria-label="ปิดรูป"></a><figure><img src="img/damage/D08.jpg" alt="ภาพตัวอย่าง กรณีที่ 8" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 8 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D09"><a class="zclose" href="#c09" aria-label="ปิดรูป"></a><figure><img src="img/damage/D09.jpg" alt="ภาพตัวอย่าง กรณีที่ 9" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 9 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D10"><a class="zclose" href="#c10" aria-label="ปิดรูป"></a><figure><img src="img/damage/D10.jpg" alt="ภาพตัวอย่าง กรณีที่ 10" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 10 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D11"><a class="zclose" href="#c11" aria-label="ปิดรูป"></a><figure><img src="img/damage/D11.jpg" alt="ภาพตัวอย่าง กรณีที่ 11" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 11 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D12"><a class="zclose" href="#c12" aria-label="ปิดรูป"></a><figure><img src="img/damage/D12.jpg" alt="ภาพตัวอย่าง กรณีที่ 12" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 12 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D13"><a class="zclose" href="#c13" aria-label="ปิดรูป"></a><figure><img src="img/damage/D13.jpg" alt="ภาพตัวอย่าง กรณีที่ 13" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 13 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D14"><a class="zclose" href="#c14" aria-label="ปิดรูป"></a><figure><img src="img/damage/D14.jpg" alt="ภาพตัวอย่าง กรณีที่ 14" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 14 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D15"><a class="zclose" href="#c15" aria-label="ปิดรูป"></a><figure><img src="img/damage/D15.jpg" alt="ภาพตัวอย่าง กรณีที่ 15" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 15 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D16"><a class="zclose" href="#c16" aria-label="ปิดรูป"></a><figure><img src="img/damage/D16.jpg" alt="ภาพตัวอย่าง กรณีที่ 16" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 16 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D17"><a class="zclose" href="#c17" aria-label="ปิดรูป"></a><figure><img src="img/damage/D17.jpg" alt="ภาพตัวอย่าง กรณีที่ 17" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 17 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D19"><a class="zclose" href="#c19" aria-label="ปิดรูป"></a><figure><img src="img/damage/D19.jpg" alt="ภาพตัวอย่าง กรณีที่ 19" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 19 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D20"><a class="zclose" href="#c20" aria-label="ปิดรูป"></a><figure><img src="img/damage/D20.jpg" alt="ภาพตัวอย่าง กรณีที่ 20" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 20 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D21"><a class="zclose" href="#c21" aria-label="ปิดรูป"></a><figure><img src="img/damage/D21.jpg" alt="ภาพตัวอย่าง กรณีที่ 21" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 21 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D23"><a class="zclose" href="#c23" aria-label="ปิดรูป"></a><figure><img src="img/damage/D23.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 23 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D26"><a class="zclose" href="#c23" aria-label="ปิดรูป"></a><figure><img src="img/damage/D26.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 23 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D27"><a class="zclose" href="#c23" aria-label="ปิดรูป"></a><figure><img src="img/damage/D27.jpg" alt="ภาพตัวอย่าง กรณีที่ 23" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 23 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D24"><a class="zclose" href="#c24" aria-label="ปิดรูป"></a><figure><img src="img/damage/D24.jpg" alt="ภาพตัวอย่าง กรณีที่ 24" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 24 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
+<div class="zoom" id="z-D25"><a class="zclose" href="#c25" aria-label="ปิดรูป"></a><figure><img src="img/damage/D25.jpg" alt="ภาพตัวอย่าง กรณีที่ 25" loading="lazy" width="900"><figcaption>ภาพตัวอย่าง · กรณีที่ 25 · แตะนอกรูปเพื่อปิด</figcaption></figure></div>
 
 <footer>
   LLOOP &nbsp;&middot;&nbsp; ข้อตกลงการเช่าชุด &nbsp;&middot;&nbsp; อัปเดต ธันวาคม 2569<br>
