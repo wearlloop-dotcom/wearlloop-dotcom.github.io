@@ -287,6 +287,39 @@
     const s = retSaved(r.rental_id);
     return `<button class="obtn${s ? ' ghost' : ''}" onclick="Flow.openReturn('${r.rental_id}')">${s ? (TH() ? 'แก้เลขพัสดุ' : 'Edit tracking') : (TH() ? 'แจ้งเลขพัสดุส่งคืน' : 'Add return tracking')}</button>`;
   }
+  // [19 ธ.ค. 69] แจ้งร้านล่วงหน้าว่าจะคืนช้า (customer_late_notice · กฎใหม่เปิดแล้วเท่านั้น)
+  //   ก่อนเวลาคืน + ยังไม่แจ้งส่งคืน · กด 1 ครั้ง + ยืนยัน · แจ้งแล้วจำในเครื่อง แสดงข้อความแทนปุ่ม
+  const LATE_KEY = id => 'lloop_late_' + id;
+  function lateDeadline(r) {
+    const d = cutoffDate(String(r && r.due_at || '').slice(0, 10));
+    return cutoffOn() && d ? new Date(`${d}T${cutHour()}:00+07:00`) : null;
+  }
+  function lateBtn(r) {
+    if (!FIX || CONF.USE_MOCK || !r || r.status !== 'out' || retSaved(r.rental_id)) return '';
+    const dl = lateDeadline(r);
+    if (!dl || Date.now() > dl.getTime()) return '';
+    const th = TH(), why = window.infoI ? window.infoI('แจ้งก่อนเวลาคืน คะแนนความไว้ใจไม่ลดค่ะ\nค่าคืนช้าคิดตามวันที่ฝากขนส่งจริง', 'Tell us before the return time and your trust score stays the same\nLate days are counted from when you hand it to the courier') : '';
+    let told = false; try { told = !!localStorage.getItem(LATE_KEY(r.rental_id)); } catch (_e) { /**/ }
+    if (told) return `<span class="ohint">${th ? 'แจ้งร้านแล้วว่าจะคืนช้า' : 'We know it will be late'}</span>${why}`;
+    return `<button class="obtn ghost" onclick="Flow.lateTell('${safe(r.rental_id)}')">${th ? 'แจ้งว่าจะคืนช้า' : 'Tell us it will be late'}</button>${why}`;
+  }
+  async function lateTell(id) {
+    const th = TH();
+    if (!window.meRpc || !idToken()) { if (typeof toast === 'function') toast(th ? 'เข้าสู่ระบบด้วย LINE ก่อนนะคะ' : 'Please log in with LINE first'); return; }
+    if (!confirm(th ? 'แจ้งร้านว่าจะคืนชุดนี้ช้าใช่ไหมคะ' : 'Let us know this dress will be back late?')) return;
+    let o = null; try { o = await window.meRpc('customer_late_notice', { p_rental: id }); } catch (_e) { /**/ }
+    const d = o && o.data, err = (o && o.error) || (d && d.error);
+    if (d && d.ok) {
+      try { localStorage.setItem(LATE_KEY(id), '1'); } catch (_e) { /**/ }
+      if (typeof toast === 'function') toast(th ? 'ขอบคุณที่แจ้งล่วงหน้านะคะ' : 'Thank you for letting us know');
+      if (typeof drawOrders === 'function') drawOrders();
+      return;
+    }
+    const msg = err === 'too_late' ? (th ? 'เลยเวลาคืนแล้ว ทักทีมในแชตได้เลยค่ะ' : 'The return time has passed, please message us in chat')
+      : err === 'already_returned' ? (th ? 'แจ้งส่งคืนแล้วค่ะ' : 'Your return is already noted')
+      : (th ? 'ลองใหม่อีกครั้งนะคะ' : 'Please try again');
+    if (typeof toast === 'function') toast(msg);
+  }
   let _retAddr = '';
   async function copyAddr(btn) {
     const th = TH();
@@ -533,6 +566,6 @@
   setTimeout(() => { try { loadInfo(); } catch (_e) { /**/ } }, 2500);
 
   window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, graceText, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
-    returnRow, returnBtn, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn,
+    returnRow, returnBtn, lateBtn, lateTell, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn,
     returnBag, cutoffOn, cutoffLine, cutoffRule, cutoffWhy };
 })();

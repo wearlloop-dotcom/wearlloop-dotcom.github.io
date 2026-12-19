@@ -3809,7 +3809,11 @@ function orderCard(r, spareList) {
   // ชุดอยู่กับลูกค้าแล้ว: แจ้งปัญหาชุดในแชต · ยกเลิกเองไม่ได้แล้ว บอกทางติดต่อไว้
   const outNow = fixOn && !isSpare && r.status === 'out';
   const issueB = outNow ? `<a class="obtn ghost olink" href="${window.API.lineChat(`แจ้งตำหนิชุด ${r.code || r.name || ''}`.trim())}" target="_blank" rel="noopener">${lang ==='th'?'แจ้งปัญหาชุด':'Report an issue'}</a>` : '';
-  const issueI = outNow ? infoI('พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ\nเรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยค่ะ', 'Anything off with the dress? Tell us within 24 hours of receiving it\nCancelling or changes go through our team in chat') : '';
+  // [19 ธ.ค. 69] กฎใหม่เปิดแล้ว: บอกด้วยว่าชุดเสียหายระหว่างใช้ แจ้งก่อนส่งคืนได้ (ระบบให้คะแนนความไว้ใจเอง)
+  const rule2026i = !!(outNow && window.Flow && Flow.cutoffLine && Flow.cutoffLine(String(r.due_at || '').slice(0, 10), true));
+  const issueI = !outNow ? '' : rule2026i
+    ? infoI('พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ\nชุดเสียหายระหว่างใช้ แจ้งก่อนส่งคืน คะแนนความไว้ใจเพิ่มค่ะ\nเรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยค่ะ', 'Anything off with the dress? Tell us within 24 hours of receiving it\nIf something happens while you wear it, tell us before sending it back and your trust score goes up\nCancelling or changes go through our team in chat')
+    : infoI('พบจุดที่อยากให้ดูบนชุด แจ้งภายใน 24 ชั่วโมงหลังรับชุดนะคะ\nเรื่องยกเลิกหรือเปลี่ยนแปลง ทักทีมในแชตได้เลยค่ะ', 'Anything off with the dress? Tell us within 24 hours of receiving it\nCancelling or changes go through our team in chat');
   const cardHint = canLatePay ? (lang ==='th'?'ยังโอนได้ค่ะ':'You can still pay') + infoI('โอนแล้วเราเช็กคิวชุดอีกครั้ง และยืนยันทาง LINE ค่ะ', 'After you pay we recheck the dress and confirm on LINE')
     : outNow ? ((window.Flow && Flow.graceText && Flow.graceText(lang === 'th')) || (lang ==='th'?'แจ้งปัญหาชุดได้ภายใน 24 ชั่วโมงหลังรับชุดค่ะ':'Report any issue within 24 hours of receiving it')) : '';
   const review = (!isSpare && r.status ==='returned')
@@ -3821,7 +3825,8 @@ function orderCard(r, spareList) {
   const extendB = canExtend ?`<button class="obtn ghost" onclick="orderExtend('${r.rental_id}')">${lang ==='th'?'ต่อเวลา':'Extend'}</button>`:'';
   const cancelB = canCancelResched ?`<button class="obtn ghost" onclick="orderCancel('${r.rental_id}')">${lang ==='th'?'ยกเลิก':'Cancel'}</button>`:'';
   const returnB = (!isSpare && window.Flow) ? Flow.returnBtn(r) : '';   // แจ้งเลขพัสดุส่งคืนบนเว็บ
-  const actions = isSpare ? '' : `<div class="oactions">${payB}${againB}${returnB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${issueB}${issueI}${review}</div>${cardHint ? `<div class="ohint">${cardHint}</div>` : ''}`;
+  const lateB = (!isSpare && window.Flow && Flow.lateBtn) ? Flow.lateBtn(r) : '';   // แจ้งร้านล่วงหน้าว่าจะคืนช้า (กฎใหม่เปิดแล้วเท่านั้น)
+  const actions = isSpare ? '' : `<div class="oactions">${payB}${againB}${returnB}${lateB}${['returned','cancelled'].includes(r.status) ? reRent : ''}${reschedB}${extendB}${cancelB}${issueB}${issueI}${review}</div>${cardHint ? `<div class="ohint">${cardHint}</div>` : ''}`;
   // ชุดสำรองของวันนี้ — เปิด/ปิดเรียกดูได้ (ไม่รก แต่กดดูได้ว่าเตรียมตัวไหนไว้)
   const spId = 'sp-' + r.rental_id;
   const sparesBox = (spareList && spareList.length) ? `
