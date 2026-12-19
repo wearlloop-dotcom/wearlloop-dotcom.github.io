@@ -100,7 +100,7 @@
         `We record every ship date clearly\nCouriers sometimes run late, so this extra day makes sure the dress arrives in time\nArrives around ${day(d.buffer.arrive)}, same return date`)}</span><b>${price}</b></label>`);
     }
     if (d.free_rental && d.free_rental.available) {
-      boxes.push(`<label><input type="checkbox" ${_pick.free ? 'checked' : ''} onchange="Trust.toggle('free','${id}',this.checked)"><span>${th ? 'ใช้สิทธิ์เช่าฟรีรอบนี้' : 'Use my free rental'}${I(
+      boxes.push(`<label><input type="checkbox" ${_pick.free ? 'checked' : ''} onchange="Trust.toggle('free','${id}',this.checked)"><span>${th ? 'เช่าฟรีรอบนี้ ชำระค่าทำความสะอาด' : 'Free rental, cleaning fee only'}${I(
         `สิทธิ์ระดับ${d.tier || ''} เช่าฟรี 1 ครั้งทุก 3 เดือนค่ะ\nชำระเฉพาะค่าทำความสะอาด ${baht(d.free_rental.fee)} และค่าส่ง`,
         `Your level includes 1 free rental every 3 months\nYou pay only cleaning ${baht(d.free_rental.fee)} and delivery`)}</span><b>${baht(d.free_rental.fee)}</b></label>`);
     }
@@ -134,13 +134,13 @@
   }
 
   // ---------- เมนู: ระดับสมาชิกของฉัน ----------
-  const perkList = (t, th) => {
+  const perkList = (t, th, fee) => {
     const p = [];
     if (!t) return p;
     if (t.discount_pct > 0) p.push(th ? `ส่วนลดค่าเช่า ${t.discount_pct}% ทุกออเดอร์` : `${t.discount_pct}% off every rental`);
     if (t.free_buffer) p.push(th ? 'รับชุดก่อน 1 วันฟรี' : 'Free one day early delivery');
     if (t.early_access) p.push(th ? 'เห็นชุดใหม่ก่อนใคร' : 'Early access to new dresses');
-    if (t.free_rental_months > 0) p.push(th ? `เช่าฟรี 1 ครั้งทุก ${t.free_rental_months} เดือน ชำระแค่ค่าส่งและค่าทำความสะอาด` : `1 free rental every ${t.free_rental_months} months, pay only delivery and cleaning`);
+    if (t.free_rental_months > 0) p.push(th ? `เช่าฟรี 1 ครั้งทุก ${t.free_rental_months} เดือน ชำระค่าทำความสะอาด ${baht(fee || 149)} และค่าส่ง` : `1 free rental every ${t.free_rental_months} months, pay only cleaning ${baht(fee || 149)} and delivery`);
     return p;
   };
   function earnText(pt, th) {
@@ -165,7 +165,7 @@
       if (d.need_rentals > 0) parts.push(th ? `เช่าอีก ${d.need_rentals} ครั้ง` : `${d.need_rentals} more rentals`);
       nextTxt = th ? `${parts.join(' และ ')} ถึงระดับ${safe(nx.name)}` : `${parts.join(' and ')} to reach ${safe(nx.name)}`;
     }
-    const mine = perkList(t, th), nextPerks = nx ? perkList(nx, th) : [];
+    const mine = perkList(t, th, d.free_rental_fee), nextPerks = nx ? perkList(nx, th, d.free_rental_fee) : [];
     const ov = document.createElement('div');
     ov.id = 'trustOverlay'; ov.className = 'payov';
     ov.onclick = e => { if (e.target === ov) close(); };
