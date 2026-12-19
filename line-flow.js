@@ -24,14 +24,37 @@
   }
 
   // ---------- 0) ตัวเลขที่หน้าเว็บใช้แสดง (เวลากันชุด เครดิตรีวิว เครดิตชวนเพื่อน) ----------
-  const INFO_DEF = { hold_minutes: 30, photo_review_credit: 15, referral_credit: 50, events_on: false, late_grace_days: -1 };
+  const INFO_DEF = { hold_minutes: 30, photo_review_credit: 15, referral_credit: 50, events_on: false, late_grace_days: -1,
+    return_cutoff_hour: -1, return_bag_photo: false, reschedule_max: null, reschedule_notice_days: 0, deposit_pct: null, deposit_min: null };
   let _info = null, _infoP = null;
   function info() { return Object.assign({}, INFO_DEF, _info || {}); }
   // กฎค่าปรับคืนช้า: แสดงเฉพาะเมื่อระบบเปิดกฎใหม่แล้ว (late_grace_days ตั้งแต่ 1 ขึ้นไป)
   function graceText(th) {
+    if (cutoffOn()) return cutoffRule(th);
     const g = info().late_grace_days;
     if (!(g >= 1)) return '';
     return th ? `แจ้งเลขพัสดุภายใน ${g} วันหลังวันครบกำหนด ไม่มีค่าปรับ` : `Add the tracking number within ${g} day${g > 1 ? 's' : ''} after the due date and there is no late fee`;
+  }
+  // [19 ธ.ค. 69] ฝากขนส่งคืนก่อนเวลาตัดรอบ ของวันถัดจากวันใช้ชุดวันสุดท้าย (return_cutoff_photo_2026_12.sql)
+  function cutoffOn() { const i = info(); return i.return_cutoff_hour >= 0 && i.late_grace_days >= 0; }
+  const cutHour = () => `${String(info().return_cutoff_hour).padStart(2, '0')}:00`;
+  function cutoffRule(th) {
+    return th ? `ฝากขนส่งก่อน ${cutHour()} น. ของวันถัดจากวันใช้ชุดวันสุดท้าย` : `Hand it to the courier by ${cutHour()} the day after your last day of use`;
+  }
+  function cutoffWhy(th) {
+    return th ? 'ทันรถขนส่งรอบวันนั้น ลูกค้าคนถัดไปได้ชุดตรงเวลาค่ะ\nนับจากเวลาที่ฝากพัสดุที่ขนส่ง' : 'This catches that day\'s courier run so the next customer gets the dress on time\nWe count the time you hand it to the courier';
+  }
+  // วันสุดท้ายที่ฝากขนส่งได้ จากวันใช้ชุดวันสุดท้าย (YYYY-MM-DD)
+  function cutoffDate(lastUse) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lastUse || '')) return '';
+    const d = new Date(lastUse + 'T00:00:00'); d.setDate(d.getDate() + Math.max(0, info().late_grace_days));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  // "ฝากขนส่งคืนก่อน 14:00 น. ศ. 25 ธ.ค." · ไม่มีกฎใหม่ = ''
+  function cutoffLine(lastUse, th) {
+    const d = cutoffDate(lastUse);
+    if (!cutoffOn() || !d) return '';
+    return th ? `${cutHour()} น. ${dayTxt(d)}` : `${cutHour()}, ${dayTxt(d)}`;
   }
   function loadInfo() {
     if (_info || !FIX) return Promise.resolve(info());
@@ -45,6 +68,12 @@
         if (r != null) o.referral_credit = r;
         o.events_on = d.events_on === true;
         const g = Number(d.late_grace_days); if (Number.isFinite(g) && g >= 0) o.late_grace_days = g;
+        const ch = Number(d.return_cutoff_hour); if (Number.isInteger(ch) && ch >= 0 && ch <= 23) o.return_cutoff_hour = ch;
+        o.return_bag_photo = d.return_bag_photo === true;
+        const rm = num(d.reschedule_max, 0); if (rm != null) o.reschedule_max = rm;
+        const rn = num(d.reschedule_notice_days, 0); if (rn != null) o.reschedule_notice_days = rn;
+        const dp = num(d.deposit_pct, 0); if (dp != null && dp > 0) o.deposit_pct = dp;
+        const dm = num(d.deposit_min, 0); if (dm != null && dm > 0) o.deposit_min = dm;
         _info = o;
       }
       return info();
@@ -274,12 +303,14 @@
     _retAddr = lines.join('\n');
     const me = d.items.find(x => x.rental_id === rentalId);
     const others = d.items.filter(x => x.rental_id !== rentalId);
-    const due = me && dayTxt(me.due_at) ? `<div class="ps-sub">${th ? 'กำหนดคืน ' : 'Return by '}${safe(dayTxt(me.due_at))}</div>` : '';
+    const cl = me ? cutoffLine(me.due_at, th) : '';
+    const due = cl ? `<div class="ps-sub">${th ? 'ฝากขนส่งคืนก่อน ' : 'Hand to the courier by '}<b>${safe(cl)}</b>${window.infoI ? window.infoI(cutoffWhy(true), cutoffWhy(false)) : ''}</div>`
+      : me && dayTxt(me.due_at) ? `<div class="ps-sub">${th ? 'กำหนดคืน ' : 'Return by '}${safe(dayTxt(me.due_at))}</div>` : '';
     const addr = !d.address ? '' : `<div class="ps-bank ps-addr"><div><span>${th ? 'ส่งคืนที่' : 'Send it back to'}</span>${lines.map(x => `<span>${safe(x)}</span>`).join('')}</div><button type="button" onclick="Flow.copyAddr(this)">${th ? 'คัดลอก' : 'Copy'}</button></div>`;
     // ค่าส่งที่ลูกค้าจ่ายเองต้องเห็นทันที · LLOOP ดูแลให้ = อยู่หลังปุ่ม i
     const payer = d.payer === 'customer' ? (th ? 'ค่าส่งขากลับชำระที่ขนส่งค่ะ' : 'Please pay the return shipping at the courier') : '';
     const more = window.infoI ? window.infoI((d.payer === 'shop' ? 'ค่าส่งขากลับ LLOOP ดูแลให้ค่ะ\n' : '') + 'พอชุดถึงร้าน เราตรวจและแจ้งผลให้ทาง LINE', (d.payer === 'shop' ? 'Return shipping is on LLOOP\n' : '') + 'Once the dress arrives we check it and update you on LINE') : '';
-    const gr = graceText(th);
+    const gr = cl ? '' : graceText(th);
     const fee = gr || more ? `<div class="ps-sub">${gr || (th ? 'รายละเอียดการส่งคืน' : 'About returns')}${more}</div>` : '';
     const list = !others.length ? '' : `<div class="ps-sub">${th ? 'ชุดอื่นที่อยู่กับคุณ' : 'Your other dresses'}</div>`
       + others.map(x => `<button type="button" class="ps-pick" onclick="Flow.openReturn('${safe(x.rental_id)}')"><span><b>${safe(x.name || x.code || '')}</b><i>${x.shipped ? (th ? 'แจ้งส่งคืนแล้ว' : 'Return noted') : (th ? 'รอแจ้งเลขพัสดุ' : 'Waiting for tracking')}</i></span><em>${th ? 'เลือก' : 'Choose'}</em></button>`).join('');
@@ -307,6 +338,8 @@
       <div id="flowRetForm">
         <select class="ps-in" id="flowRetCourier" aria-label="${th ? 'ขนส่ง' : 'Courier'}">${COURIERS.map(c => `<option value="${c[0]}"${s.c === c[0] ? ' selected' : ''}>${safe(c[0] || th ? c[1] : 'Other')}</option>`).join('')}</select>
         <input class="ps-in" id="flowRetNo" inputmode="latin" autocapitalize="characters" autocomplete="off" maxlength="30" oninput="var m=document.getElementById('flowRetMsg');if(m)m.textContent=''" placeholder="${th ? 'เลขพัสดุ เช่น TH1234567890' : 'Tracking number'}" value="${safe(/^[A-Za-z0-9-]+$/.test(s.t || '') ? s.t : '')}">
+        ${FIX && cutoffOn() ? `<label class="ps-sub" for="flowRetAt" style="display:block;margin-top:8px">${th ? 'ฝากขนส่งเมื่อ' : 'Handed to the courier at'}${window.infoI ? window.infoI('ใส่เวลาตามใบเสร็จขนส่ง ใช้นับเวลาส่งคืนให้คุณค่ะ', 'Use the time on the courier receipt. We count your return from it') : ''}</label>
+        <input class="ps-in" id="flowRetAt" type="datetime-local" value="${nowLocal()}" max="${nowLocal()}" min="${nowLocal(-3)}">` : ''}
         <div class="ps-sub" id="flowRetMsg"></div>
         <button class="ps-go" id="flowRetGo" onclick="Flow.sendReturn('${rentalId}')">${th ? 'ส่งเลขพัสดุ' : 'Send'}</button>
         ${idToken() ? `<label class="ps-alt" id="flowRetPic"><input type="file" accept="image/*" hidden onchange="Flow.returnPhoto(this,'${rentalId}')"><span>${th ? 'หรือแนบรูปใบส่งของ' : 'Or attach the shipping receipt'}</span></label>` : ''}
@@ -318,6 +351,46 @@
     if (FIX) fillReturnInfo(rentalId);
     else setTimeout(() => { const i = document.getElementById('flowRetNo'); if (i && !i.value) i.focus(); }, 60);
   }
+  // เวลาเครื่องตอนนี้ (ย้อนหลังได้ทีละวัน) ในรูปแบบ datetime-local
+  function nowLocal(days) {
+    const d = new Date(Date.now() + (days || 0) * 864e5); d.setSeconds(0, 0);
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  // ส่งเวลาฝากขนส่งตามไปหลังแจ้งส่งคืนสำเร็จ · ส่งไม่ได้ = ใช้เวลาที่แจ้งแทน (ไม่ขวางลูกค้า)
+  async function sendDropoff(rentalId) {
+    const el = document.getElementById('flowRetAt');
+    if (!el || !el.value || !rentalId) return;
+    const t = new Date(el.value);
+    if (isNaN(t.getTime())) return;
+    await newRpc('customer_return_dropoff', { p_rental: rentalId, p_at: t.toISOString() });
+  }
+  // [19 ธ.ค. 69] รูปถุงพัสดุที่เห็นเลขพัสดุ 1 รูป (ไม่บังคับ) · เก็บผ่าน me-return แบบเดียวกับรูปใบส่งของ
+  function bagStep(rentalId) {
+    if (!FIX || !info().return_bag_photo || !idToken() || !rentalId) return '';
+    const th = TH();
+    return `<div id="flowBag"><label class="ps-up" id="flowBagBtn"><input type="file" accept="image/*" hidden onchange="Flow.returnBag(this,'${safe(rentalId)}')"><span>${th ? 'ถ่ายรูปถุงพัสดุที่เห็นเลขพัสดุ' : 'Snap the sealed parcel with its label'}</span></label>
+      <span class="ps-sub">${th ? '1 รูปพอค่ะ' : 'One photo is enough'}${window.infoI ? window.infoI('รูปนี้ช่วยคุ้มครองคุณ ถ้าขนส่งทำพัสดุหาย\nใช้ยืนยันว่าส่งชุดคืนครบแล้วค่ะ', 'This protects you if the courier loses the parcel\nIt shows you sent the dress back') : ''}</span></div>`;
+  }
+  async function returnBag(input, rentalId) {
+    const file = input.files && input.files[0]; input.value = '';
+    const box = document.getElementById('flowBag'), btn = document.getElementById('flowBagBtn');
+    if (!file || !box) return;
+    const th = TH(), label = btn && btn.querySelector('span');
+    if (btn) btn.classList.add('busy'); if (label) label.textContent = th ? 'กำลังส่งรูป' : 'Sending the photo';
+    let r = { ok: false };
+    try {
+      const b64 = await shrink(file);
+      const res = await fetch(FUNCTIONS + '/me-return', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: idToken(), image_base64: b64, rental_id: rentalId, kind: 'bag' }),
+      });
+      r = await res.json().catch(() => r);
+    } catch (_e) { /**/ }
+    if (r && r.ok) { box.innerHTML = `<span class="ps-sub">${th ? 'ได้รับรูปถุงพัสดุแล้วค่ะ' : 'Parcel photo received'}</span>`; return; }
+    if (btn) btn.classList.remove('busy');
+    if (label) label.textContent = th ? 'ลองถ่ายอีกครั้งได้เลยค่ะ' : 'Try the photo again';
+  }
   function returnDone(rentalId, line2, saved, left) {
     const th = TH();
     try { localStorage.setItem(RET_KEY(rentalId), JSON.stringify(saved)); } catch (_e) { /**/ }
@@ -326,6 +399,7 @@
     document.getElementById('flowRetForm').innerHTML = `<div class="ps-done"><b>${th ? 'รับแจ้งส่งคืนแล้วค่ะ' : 'Return noted'}</b>
       <span>${safe(line2)}</span>
       <span>${th ? 'เราแจ้งผลตรวจชุดทาง LINE ค่ะ' : 'We will update you on LINE after checking the dress'}</span>
+      ${bagStep(rentalId)}
       ${next ? `<button class="ps-go" onclick="Flow.openReturn('${safe(next.rental_id)}')">${th ? `แจ้งชุดถัดไป ${safe(next.name || '')}` : `Next dress ${safe(next.name || '')}`}</button>` : (FIX && Number(left) > 0 ? `<span>${th ? `ยังมีอีก ${Number(left)} ชุดรอแจ้งค่ะ` : `${Number(left)} more to add in My Rentals`}</span>` : '')}
       <button class="ps-2" onclick="closePayConfirm();openOrders()">${th ? 'ดูออเดอร์ของฉัน' : 'View my order'}</button></div>`;
     const tail = document.getElementById('flowRetOthers'); if (tail) tail.innerHTML = '';
@@ -346,6 +420,7 @@
       });
       r = await res.json().catch(() => r);
     } catch (_e) { /**/ }
+    if (r && r.ok) await sendDropoff(rentalId);
     if (r && r.ok) return returnDone(rentalId, `${r.name || ''} · ${th ? 'ได้รับรูปใบส่งของแล้ว' : 'receipt photo received'}`.replace(/^ · /, ''), { t: th ? 'แนบรูปใบส่งของแล้ว' : 'Receipt photo sent', c: '' }, r.left);
     if (pic) pic.classList.remove('busy'); if (go) go.disabled = false;
     msg.className = 'ps-sub ps-warn';
@@ -366,6 +441,7 @@
       d = out && out.data;
     }
     if (d && d.ok) {
+      await sendDropoff(d.rental_id || rentalId);
       return returnDone(d.rental_id || rentalId, `${d.name || ''} · ${no}`.replace(/^ · /, ''), { t: no, c: courier || '' }, d.left);
     }
     go.disabled = false; msg.className = 'ps-sub ps-warn';
@@ -457,5 +533,6 @@
   setTimeout(() => { try { loadInfo(); } catch (_e) { /**/ } }, 2500);
 
   window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, graceText, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
-    returnRow, returnBtn, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn };
+    returnRow, returnBtn, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn,
+    returnBag, cutoffOn, cutoffLine, cutoffRule, cutoffWhy };
 })();
