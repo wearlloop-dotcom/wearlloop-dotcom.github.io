@@ -76,6 +76,7 @@
   .ip{margin-top:10px;background:var(--soft);border-radius:10px;padding:11px 13px;font-size:13.5px;color:#4A4840;line-height:1.7}
   .ip[hidden]{display:none}
   .ip p+p{margin-top:2px}
+  .ip a{color:var(--ink);text-underline-offset:3px;display:inline-block;padding:6px 0 0}
 
   /* ปุ่มพาไปถึงที่ กว้างเท่ากันทุกปุ่ม */
   .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:236px;min-height:44px;margin-top:12px;padding:8px 14px;
@@ -217,7 +218,8 @@
           <a class="go" href="./?go=orders" data-en="See due date">ดูวันกำหนดคืน</a>
         </div></li>
         <li><div class="sb">
-          <div class="sl"><span class="st" data-en="Send the parcel back by the due date">ส่งพัสดุคืนภายในวันกำหนดคืน</span></div>
+          <div class="sl"><span class="st" data-en="Hand the parcel to the courier by 14:00 the day after your last day of use">ฝากขนส่งคืนก่อน 14:00 น. ของวันถัดจากวันใช้วันสุดท้าย</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="You pay the return postage when you drop it off">ผู้เช่าจ่ายค่าส่งคืนตอนฝาก</p><p data-en="Fur goes back in its own box">มีเฟอร์ ใส่คืนในกล่องของเฟอร์</p><p><a href="rental-terms.html#return-time" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Type คืน followed by the tracking number">พิมพ์ <b>คืน</b> ตามด้วยเลขพัสดุ</span><button type="button" class="ib">i</button></div>
@@ -246,7 +248,11 @@
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Your deposit comes back after we check the dress">มัดจำได้คืนหลังเราตรวจชุด</span><button type="button" class="ib">i</button></div>
-          <div class="ip" hidden><p data-en="The deposit is 15% of the dress price, at least ฿500">มัดจำ 15% ของราคาชุด ขั้นต่ำ ฿500</p><p data-en="We transfer it back to your bank account">โอนคืนเข้าบัญชีของคุณ</p></div>
+          <div class="ip" hidden><p data-en="The deposit is 15% of the dress price, at least ฿500, on every booking">มัดจำ 15% ของราคาชุด ขั้นต่ำ ฿500 ทุกการจอง</p><p data-en="We transfer it back to your bank account">โอนคืนเข้าบัญชีของคุณ</p><p><a href="rental-terms.html#s02" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Normal wear is free">สึกหรอจากการใส่ปกติ ไม่คิดเงิน</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Each damage case has a starting price">รอยเสียหายมีราคาเริ่มต้นของแต่ละกรณี</p><p data-en="Props use the replacement price of that piece">พร็อพคิดตามราคาแทนของชิ้นนั้น</p><p data-en="We always send photos on LINE first">เราส่งรูปให้ดูทาง LINE ก่อนเสมอ</p><p><a href="rental-terms.html#damage-table" data-en="See each case">ดูราคาแต่ละกรณี</a></p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Several dresses go in one box">เช่าหลายชุด ส่งกล่องเดียว</span><button type="button" class="ib">i</button></div>
@@ -296,7 +302,7 @@
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Tap Reschedule to move the date">กด <b>เลื่อนวัน</b> ย้ายวันรับชุด</span><button type="button" class="ib">i</button></div>
-          <div class="ip" hidden><p data-en="The button shows on orders marked Booked">ปุ่มขึ้นที่ออเดอร์ จองแล้ว</p><p data-en="And on orders marked Awaiting payment">และออเดอร์ รอชำระเงิน</p><p data-en="Same number of days, you only pick a new first day">จำนวนวันเท่าเดิม เลือกแค่วันรับใหม่</p></div>
+          <div class="ip" hidden><p data-en="The button shows on orders marked Booked">ปุ่มขึ้นที่ออเดอร์ จองแล้ว</p><p data-en="And on orders marked Awaiting payment">และออเดอร์ รอชำระเงิน</p><p data-en="Same number of days, you only pick a new first day">จำนวนวันเท่าเดิม เลือกแค่วันรับใหม่</p><p data-en="Once per booking, at least 7 days before your first day">เลื่อนได้ 1 ครั้ง ก่อนวันใช้วันแรกอย่างน้อย 7 วัน</p><p><a href="rental-terms.html#s07" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Tap Extend to keep the dress longer">กด <b>ต่อเวลา</b> ใส่ชุดนานขึ้น</span><button type="button" class="ib">i</button></div>
