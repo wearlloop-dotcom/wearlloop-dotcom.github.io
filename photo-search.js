@@ -1,6 +1,9 @@
 // ===== ค้นหาชุดจากรูป (draft) =====
 // ลูกค้าถ่าย/เลือกรูปชุดที่ชอบ → หา 3-6 ชุดในคลังที่หน้าตาใกล้เคียงที่สุด · แตะชุด = เปิด popup เดิม (openDetail)
-// ฟรีทั้งหมด: โมเดล MobileCLIP S0 (int8 ~12 MB) รันในเบราว์เซอร์ด้วย transformers.js · รูปลูกค้าไม่ออกจากเครื่อง
+// ฟรีทั้งหมด: โมเดล MobileCLIP S0 (int8 ~12 MB) รันในเบราว์เซอร์ด้วย transformers.js
+// ชุดที่ลูกค้าตามหา (20 ธ.ค. 69): สวิตช์ photo_log เปิด → ส่งรูปเล็ก + เวกเตอร์ + ชุดที่ใกล้สุด ไปเก็บทำข้อมูลสั่งซื้อ
+//   สวิตช์ photo_notify เปิด → มีปุ่ม "แจ้งฉันทาง LINE เมื่อมีชุดแบบนี้" ใต้ผลค้นหา (ต้องล็อกอิน LINE)
+//   สวิตช์ปิด หรือส่งไม่สำเร็จ = รูปอยู่ในเครื่องลูกค้าอย่างเดียวเหมือนเดิม
 // ดัชนีรูปชุดของเรา = data/photo-index.json (สร้างด้วย scripts/build-photo-index.mjs โมเดลเดียวกัน)
 // โหลดโมเดล + ดัชนีเฉพาะตอนกดปุ่มเท่านั้น · โหลดไม่ได้ = บอกสั้น ๆ แล้วหน้าเว็บใช้ต่อได้ตามปกติ
 
@@ -26,8 +29,17 @@ window.LLOOP_PHOTO_SEARCH = true;
     again:   () => TH() ? 'เลือกรูปใหม่' : 'Try another photo',
     fail:    () => TH() ? 'ตอนนี้ค้นจากรูปยังไม่พร้อมค่ะ ลองค้นด้วยชื่อหรือสีได้เลยค่ะ' : 'Photo search is not ready right now. Try searching by name or colour.',
     none:    () => TH() ? 'ยังไม่เจอชุดที่ใกล้เคียงค่ะ ลองรูปอื่นได้เลยค่ะ' : 'No close match yet. Try another photo.',
-    private: () => TH() ? 'รูปของคุณอยู่ในเครื่องนี้เท่านั้นค่ะ' : 'Your photo stays on this device',
+    private: () => _flags.log ? (TH() ? 'เราเก็บรูปนี้ไว้ เพื่อหาชุดแบบนี้มาให้ค่ะ' : 'We keep this photo to find dresses like it')
+                              : (TH() ? 'รูปของคุณอยู่ในเครื่องนี้เท่านั้นค่ะ' : 'Your photo stays on this device'),
+    askT:    () => TH() ? 'ยังไม่ใช่ชุดที่ใช่ใช่ไหมคะ' : 'Not quite the one?',
+    askS:    () => TH() ? 'เมื่อมีชุดแบบนี้เข้าร้าน เราจะแจ้งทาง LINE ค่ะ' : 'We will tell you on LINE when a dress like this arrives',
+    askBtn:  () => TH() ? 'แจ้งฉันทาง LINE' : 'Notify me on LINE',
+    askOk:   () => TH() ? 'เรียบร้อยค่ะ มีชุดแบบนี้เมื่อไร เราแจ้งทาง LINE นะคะ' : 'Done. We will tell you on LINE when it arrives',
+    askFail: () => TH() ? 'ตอนนี้บันทึกไม่ได้ ลองใหม่อีกครั้งนะคะ' : 'Could not save right now. Please try again',
   };
+  const CONF = window.CONFIG || {};
+  let _flags = { log: false, notify: false }, _flagsP = null, _lastId = null;
+  const PEND_KEY = 'lloop_ps_notify';
 
   let _tf = null, _model = null, _proc = null, _index = null, _ready = null;
 
@@ -101,6 +113,79 @@ window.LLOOP_PHOTO_SEARCH = true;
     return x;
   }
 
+  // ---------- ชุดที่ลูกค้าตามหา: สวิตช์ + ส่งรูปเก็บ (พลาดก็ไม่กระทบการค้นหา) ----------
+  function anonRpc(fn, body) {
+    if (!CONF.SUPABASE_URL || !CONF.SUPABASE_ANON_KEY || CONF.USE_MOCK) return Promise.resolve(null);
+    return fetch(CONF.SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CONF.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONF.SUPABASE_ANON_KEY },
+      body: JSON.stringify(body || {}),
+    }).then(r => r.ok ? r.json() : null).catch(() => null);
+  }
+  function loadFlags() {
+    if (!_flagsP) _flagsP = anonRpc('photo_search_flags', {}).then(f => { _flags = { log: !!(f && f.log), notify: !!(f && f.notify) }; return _flags; });
+    return _flagsP;
+  }
+  function sessionId() {
+    try {
+      let s = localStorage.getItem('lloop_ps_sid');
+      if (!s || !/^[A-Za-z0-9_-]{12,40}$/.test(s)) {
+        const a = new Uint8Array(15); crypto.getRandomValues(a);
+        s = Array.from(a, b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'[b & 63]).join('');
+        localStorage.setItem('lloop_ps_sid', s);
+      }
+      return s;
+    } catch (_e) { return null; }
+  }
+  function vecB64(v) {
+    let s = ''; for (let i = 0; i < v.length; i++) s += String.fromCharCode(Math.max(-127, Math.min(127, Math.round(v[i] * 127))) & 255);
+    return btoa(s);
+  }
+  function smallThumb(canvas) {
+    const sc = Math.min(1, 240 / Math.max(canvas.width, canvas.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * sc)); c.height = Math.max(1, Math.round(canvas.height * sc));
+    c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.6);
+  }
+  async function logSearch(ph, q, list) {
+    if (!_flags.log) return null;
+    const sid = sessionId(); if (!sid) return null;
+    const out = await anonRpc('photo_search_log', {
+      p_session: sid, p_vec: vecB64(q), p_hist: ph.hist, p_thumb: smallThumb(ph.canvas),
+      p_top: list.map(x => ({ code: x.g.code, s: +x.s.toFixed(3) })), p_lang: TH() ? 'th' : 'en',
+    });
+    return out && out.ok && out.id ? out.id : null;
+  }
+  // ลูกค้ากดขอแจ้งเตือน: ล็อกอินแล้ว = บันทึกเลย · ยังไม่ล็อกอิน = จำไว้ แล้วพาไปล็อกอิน LINE กลับมาบันทึกให้เอง
+  async function ask() {
+    const id = _lastId, sid = sessionId();
+    if (!id || !sid) return;
+    const btn = document.getElementById('psAskBtn'); if (btn) btn.disabled = true;
+    let loggedIn = false;
+    try { await window.liffReady; if (window.liff && CONF.LIFF_ID) { await liff.init({ liffId: CONF.LIFF_ID }); loggedIn = liff.isLoggedIn(); } } catch (_e) { /**/ }
+    if (!loggedIn) {
+      try { localStorage.setItem(PEND_KEY, JSON.stringify({ id, sid, at: Date.now() })); } catch (_e) { /**/ }
+      if (window.LiffAuth && LiffAuth.signIn) return LiffAuth.signIn();
+      if (btn) btn.disabled = false; return;
+    }
+    const ok = await saveAsk(id, sid);
+    const box = document.getElementById('psAsk');
+    if (box) box.innerHTML = `<div class="phs-askt">${ok ? T.askOk() : T.askFail()}</div>`;
+  }
+  async function saveAsk(id, sid) {
+    if (!window.meRpc) return false;
+    const r = await window.meRpc('photo_search_notify', { p_id: id, p_session: sid }).catch(() => null);
+    return !!(r && r.data && r.data.ok);
+  }
+  // กลับมาจากล็อกอิน LINE → บันทึกคำขอที่ค้างไว้ (ภายใน 1 วัน)
+  async function resumeAsk() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PEND_KEY) || 'null'); } catch (_e) { /**/ }
+    if (!p || !p.id || Date.now() - (p.at || 0) > 86400000) { try { localStorage.removeItem(PEND_KEY); } catch (_e) { /**/ } return; }
+    try { await window.liffReady; if (!window.liff || !CONF.LIFF_ID) return; await liff.init({ liffId: CONF.LIFF_ID }); if (!liff.isLoggedIn()) return; } catch (_e) { return; }
+    try { localStorage.removeItem(PEND_KEY); } catch (_e) { /**/ }
+    const ok = await saveAsk(p.id, p.sid);
+    if (typeof toast === 'function') toast(ok ? T.askOk() : T.askFail());
+  }
+
   // ---------- จัดอันดับ: เฉพาะชุดที่อยู่ในแคตตาล็อกตอนนี้ (กฎเดียวกับหน้าเว็บ) ----------
   function rank(q, hist) {
     const live = new Map((typeof GARMENTS !== 'undefined' ? GARMENTS : []).filter(g => g && g.code).map(g => [String(g.code).toUpperCase(), g]));
@@ -146,7 +231,11 @@ window.LLOOP_PHOTO_SEARCH = true;
       .phs-card .phs-pr{font-size:13px;font-weight:600;margin-top:2px}
       .phs-msg{font-size:14px;color:var(--ink,#1a1a1a);padding:8px 0 4px;line-height:1.6}
       .phs-foot{display:flex;margin-top:16px}
-      .phs-foot .cmdone{flex:1}`;
+      .phs-foot .cmdone{flex:1}
+      .phs-ask{margin-top:16px;padding:14px;border:1px solid var(--line,#e3ddd2);border-radius:12px}
+      .phs-askt{font-size:14px;font-weight:600;line-height:1.5}
+      .phs-asks{font-size:13px;color:var(--muted,#8c8b86);margin:2px 0 10px;line-height:1.5}
+      .phs-ask .cmdone{width:100%}`;
     document.head.appendChild(st);
   }
   function picker() {
@@ -159,6 +248,7 @@ window.LLOOP_PHOTO_SEARCH = true;
     return inp;
   }
   function start() {
+    loadFlags();
     warm().catch(() => {});   // เริ่มโหลดโมเดลระหว่างลูกค้าเลือกรูป
     picker().click();
   }
@@ -185,19 +275,27 @@ window.LLOOP_PHOTO_SEARCH = true;
     try { await warm(); }
     catch (err) { console.warn('photo search: load failed', err); sheet(head(ph.thumb, T.fail()) + foot()); return; }
     const t0 = performance.now();
-    let list;
-    try { list = rank(await embed(ph.canvas), ph.hist); }
+    let list, q;
+    try { q = await embed(ph.canvas); list = rank(q, ph.hist); }
     catch (err) { console.warn('photo search: embed failed', err); sheet(head(ph.thumb, T.fail()) + foot()); return; }
     window._photoSearchLast = { ms: Math.round(performance.now() - t0), loadMs: window._photoSearchLoadMs, top: list.map(x => [x.g.code, +x.s.toFixed(3)]) };
+    await loadFlags();
+    _lastId = null;
+    const logged = logSearch(ph, q, list).catch(() => null);   // ไม่รอ: โชว์ผลก่อน แล้วค่อยขึ้นปุ่มแจ้งเตือน
+    logged.then(id => {
+      _lastId = id;
+      const m = document.getElementById('psheet'), slot = m && m.querySelector('#psAskSlot');
+      if (id && _flags.notify && slot) slot.innerHTML = `<div class="phs-ask" id="psAsk"><div class="phs-askt">${T.askT()}</div><div class="phs-asks">${T.askS()}</div><button class="cmdone" id="psAskBtn" onclick="PhotoSearch.ask()">${T.askBtn()}</button></div>`;
+    });
     if (!document.getElementById('psheet')) return;   // ลูกค้าปิดไปแล้ว
-    if (!list.length) { sheet(head(ph.thumb, T.none()) + foot()); return; }
+    if (!list.length) { sheet(head(ph.thumb, T.none()) + '<div id="psAskSlot"></div>' + foot()); return; }
     const cards = list.map(({ g }) => {
       const img = typeof gPhoto === 'function' ? gPhoto(g) : (g.photo || '');
       const price = typeof priceText === 'function' ? priceText(g) : '';
       return `<button class="phs-card" onclick="PhotoSearch.open('${e(g.id)}')"><div class="phs-ph" style="background:${e(g.bg || '#E7E2DA')}">${img ? `<img src="${e(img)}" alt="" loading="lazy" decoding="async">` : ''}</div>
         <div class="phs-br">${e(g.brand || '')}</div><div class="phs-nm">${e(g.name || g.code)}</div><div class="phs-pr">${price}</div></button>`;
     }).join('');
-    sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + foot());
+    sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + '<div id="psAskSlot"></div>' + foot());
   }
   function open(id) { close(); if (typeof openDetail === 'function') openDetail(id); }
 
@@ -212,6 +310,7 @@ window.LLOOP_PHOTO_SEARCH = true;
     b.onclick = start;
     bar.appendChild(b);
   }
-  window.PhotoSearch = { start, close, open, warm, mount };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+  window.PhotoSearch = { start, close, open, warm, mount, ask };
+  const boot = () => { mount(); if (window.LLOOP_PHOTO_SEARCH) resumeAsk(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
