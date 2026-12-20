@@ -120,8 +120,7 @@
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(14px);background:var(--ink);color:#fff;
     padding:11px 18px;border-radius:24px;font-size:13px;opacity:0;transition:.22s;pointer-events:none;z-index:90;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%)}
-.fromphoto{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:var(--soft,#f5f4f2);border:1px solid var(--line,#e3ddd2);font-size:14px;line-height:1.55}
-.fromphoto b{font-weight:600}.fromphoto span{color:var(--muted,#8c8b86)}
+.fromphoto{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:var(--soft,#f5f4f2);border:1px solid var(--line,#e3ddd2);font-size:14px;font-weight:600;line-height:1.55}
 </style>
 </head>
 <body>
@@ -400,9 +399,7 @@ async function fromPhoto(){
     const img = $('#upPrev'); img.src = URL.createObjectURL(blob); img.hidden = false;
     $('#upHint').hidden = true; $('#upRm').hidden = false;
     const box = $('#fromPhoto');
-    box.innerHTML = '<b>' + t('ชุดในรูปที่คุณค้นไว้ แนบให้แล้วค่ะ', 'Your photo is attached') + '</b><span>'
-      + t('ไม่ต้องซื้อเองให้แพง LLOOP ช่วยออกเงินซื้อเข้าร้านให้ คุณเช่าใส่ได้เลย กดส่งคำขอได้ทันที ที่เหลือใส่เท่าที่อยากบอกค่ะ',
-          'No need to pay full price. LLOOP buys it for the wardrobe and you rent it. Send the wish now, add more only if you like.') + '</span>';
+    box.textContent = t('แนบรูปให้แล้ว กดส่งได้เลยค่ะ', 'Photo attached. Just send it');
     box.hidden = false;
     // รูปขึ้นเป็นช่องแรก ลูกค้าเห็นว่าแนบแล้ว ไม่ต้องเลื่อนหา
     const fld = $('#upBox').closest('.fld'), row = fld && fld.parentElement;

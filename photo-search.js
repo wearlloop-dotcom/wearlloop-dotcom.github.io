@@ -32,10 +32,9 @@ window.LLOOP_PHOTO_WISH = true;
     again:   () => TH() ? 'เลือกรูปใหม่' : 'Try another photo',
     fail:    () => TH() ? 'ตอนนี้ค้นจากรูปยังไม่พร้อมค่ะ ลองค้นด้วยชื่อหรือสีได้เลยค่ะ' : 'Photo search is not ready right now. Try searching by name or colour.',
     none:    () => TH() ? 'ยังไม่เจอชุดที่ใกล้เคียงค่ะ ลองรูปอื่นได้เลยค่ะ' : 'No close match yet. Try another photo.',
-    private: () => _flags.log ? (TH() ? 'เราเก็บรูปนี้ไว้ เพื่อหาชุดแบบนี้มาให้ค่ะ' : 'We keep this photo to find dresses like it')
+    private: () => _flags.log ? (TH() ? 'เราเก็บรูปไว้หาชุดให้ค่ะ' : 'We keep this photo to find it for you')
                               : (TH() ? 'รูปของคุณอยู่ในเครื่องนี้เท่านั้นค่ะ' : 'Your photo stays on this device'),
-    askT:    () => TH() ? 'ชอบชุดในรูปนี้ใช่ไหมคะ' : 'Love the dress in your photo?',
-    askS:    () => TH() ? 'ไม่ต้องซื้อเองให้แพงค่ะ ส่งรูปมาให้เรา LLOOP ซื้อชุดเข้าร้านให้ แล้วคุณเช่าใส่ในราคาเช่า' : 'No need to buy it at full price. Send us the photo, LLOOP buys it for the wardrobe and you rent it.',
+    askT:    () => TH() ? 'ไม่ต้องซื้อเองให้แพงค่ะ' : 'No need to pay full price',
     askBtn:  () => TH() ? 'ให้ LLOOP ซื้อมาให้เช่า' : 'Ask LLOOP to get it',
   };
   const CONF = window.CONFIG || {};
@@ -213,7 +212,7 @@ window.LLOOP_PHOTO_WISH = true;
       .phs-foot{display:flex;margin-top:16px}
       .phs-foot .cmdone{flex:1}
       .phs-ask{margin-top:16px;padding:14px;border:1px solid var(--line,#e3ddd2);border-radius:12px;background:var(--soft,#f5f4f2)}
-      .phs-askt{font-size:14px;font-weight:600;line-height:1.5}
+      .phs-askt{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:10px}
       .phs-asks{font-size:13px;color:var(--muted,#8c8b86);margin:2px 0 10px;line-height:1.5}
       .phs-ask .cmdone{width:100%}`;
     document.head.appendChild(st);
@@ -273,7 +272,7 @@ window.LLOOP_PHOTO_WISH = true;
     sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + askBox() + foot());
   }
   const askBox = () => window.LLOOP_PHOTO_WISH
-    ? `<div class="phs-ask" id="psAsk"><div class="phs-askt">${T.askT()}</div><div class="phs-asks">${T.askS()}</div><button class="cmdone" id="psAskBtn" onclick="PhotoSearch.ask()">${T.askBtn()}</button></div>` : '';
+    ? `<div class="phs-ask" id="psAsk"><div class="phs-askt">${T.askT()}</div><button class="cmdone" id="psAskBtn" onclick="PhotoSearch.ask()">${T.askBtn()}</button></div>` : '';
   function open(id) { close(); if (typeof openDetail === 'function') openDetail(id); }
 
   // ---------- ปุ่มในแถบค้นหาแคตตาล็อก ----------
