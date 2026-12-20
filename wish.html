@@ -122,6 +122,9 @@
   .toast.show{opacity:1;transform:translateX(-50%)}
 .fromphoto{display:flex;align-items:center;gap:10px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:var(--soft,#f5f4f2);border:1px solid var(--line,#e3ddd2);font-size:14px;font-weight:600;line-height:1.55}
 .fromphoto svg{width:30px;height:30px;flex:none;padding:6px;border-radius:50%;background:var(--ink,#1a1a1a);fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.bchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bchip{border:1px solid var(--line,#e3ddd2);background:#fff;border-radius:999px;padding:7px 14px;font:500 13px var(--sans,inherit);color:var(--ink,#1a1a1a);cursor:pointer;min-height:34px}
+.bchip.on{background:var(--ink,#1a1a1a);border-color:var(--ink,#1a1a1a);color:#fff}
 </style>
 </head>
 <body>
@@ -163,7 +166,7 @@
           <label data-i18n="The piece you want">ชุดที่อยากได้</label>
           <textarea id="f_desc" maxlength="300" placeholder="เช่น เดรสยาวสีเขียวมรกต ผ้าซาติน สายเดี่ยว ใส่ไปงานแต่งริมทะเล"></textarea>
         </div>
-        <div class="fld"><label data-i18n="Brand (if you know it)">แบรนด์ (ถ้ารู้)</label><input id="f_brand" maxlength="60" placeholder="ไม่รู้ก็เว้นไว้ได้"></div>
+        <div class="fld wide" id="brandFld"><label data-i18n="Brand (if you know it)">แบรนด์ (ถ้ารู้)</label><input id="f_brand" maxlength="60" list="brandList" autocomplete="off" placeholder="ไม่รู้ก็เว้นไว้ได้"><datalist id="brandList"></datalist><div class="bchips" id="brandChips"></div></div>
         <div class="fld"><label data-i18n="Size">ไซส์</label><select id="f_size">
           <option value="" data-i18n="Not sure">ยังไม่แน่ใจ</option>
           <option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
@@ -211,6 +214,7 @@
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="config.js?v=50"></script>
 <script src="data.js?v=39"></script>
+<script src="brands.js?v=6"></script>
 <script src="liffAuth.js?v=56"></script>
 <script src="me-api.js?v=56"></script>
 <script src="api.js?v=74"></script>
@@ -341,7 +345,7 @@ async function send(){
   btn.textContent = label;
   const r = await window.API.submitWish({
     p_description: desc,
-    p_brand: $('#f_brand').value.trim() || null,
+    p_brand: (window.LLOOP_BRANDS ? LLOOP_BRANDS.canon($('#f_brand').value) : $('#f_brand').value.trim()) || null,
     p_size: $('#f_size').value || null,
     p_occasion: $('#f_occ').value || null,
     p_budget: $('#f_budget').value ? Number($('#f_budget').value) : null,
@@ -350,7 +354,7 @@ async function send(){
   });
   btn.disabled = false;
   if (!r || r.error) { $('#err').textContent = (r && r.error) || t('ส่งคำขอไม่สำเร็จ ลองใหม่นะคะ','Could not send, try again'); return; }
-  $('#f_desc').value=''; $('#f_brand').value=''; $('#f_budget').value=''; $('#f_url').value='';
+  $('#f_desc').value=''; $('#f_brand').value=''; markChip(); $('#f_budget').value=''; $('#f_url').value='';
   if (pickedPhoto) clearPhoto({ stopPropagation(){} });
   try { localStorage.removeItem('lloop_wish_photo'); } catch (_e) {}
   $('#fromPhoto').hidden = true;
@@ -367,8 +371,25 @@ async function send(){
   var p=v.play(); if(p && p.catch) p.catch(function(){});
 })();
 
+// แบรนด์: แตะชิปแบรนด์ยอดนิยม หรือพิมพ์แล้วเลือกจากรายการ (ชื่อไทย/ชื่อเล่นก็เจอ) · ส่งเป็นชื่อมาตรฐาน
+function renderBrands(){
+  const B = window.LLOOP_BRANDS; if (!B) return;
+  const opts = new Set(); B.BRANDS.forEach(b => { opts.add(b.name); (b.aliases || []).forEach(a => /[\u0E00-\u0E7F]/.test(a) && opts.add(a)); });
+  $('#brandList').innerHTML = [...opts].map(n => `<option value="${esc(n)}">`).join('');
+  const hot = B.BRANDS.filter(b => b.hot).slice(0, 10);
+  $('#brandChips').innerHTML = hot.map(b => `<button type="button" class="bchip" data-b="${esc(b.name)}">${esc(b.name)}</button>`).join('');
+  $('#brandChips').onclick = e => { const c = e.target.closest('.bchip'); if (!c) return;
+    $('#f_brand').value = $('#f_brand').value === c.dataset.b ? '' : c.dataset.b; markChip(); };
+  $('#f_brand').addEventListener('input', markChip);
+}
+function markChip(){
+  const v = (window.LLOOP_BRANDS ? LLOOP_BRANDS.canon($('#f_brand').value) : $('#f_brand').value).toLowerCase();
+  document.querySelectorAll('#brandChips .bchip').forEach(c => c.classList.toggle('on', !!v && c.dataset.b.toLowerCase() === v));
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   renderOcc();
+  renderBrands();
   $('#sendBtn').onclick = send;
   $('#signinBtn').onclick = () => window.LiffAuth.signIn();
   window.addEventListener('lloop:lang', () => { renderOcc(); reload(); });
@@ -406,6 +427,8 @@ async function fromPhoto(){
     // รูปขึ้นเป็นช่องแรก ลูกค้าเห็นว่าแนบแล้ว ไม่ต้องเลื่อนหา
     const fld = $('#upBox').closest('.fld'), row = fld && fld.parentElement;
     if (row && row.firstElementChild !== fld) row.insertBefore(fld, row.firstElementChild);
+    // แบรนด์ต่อจากรูป ทีมรู้ว่าต้องไปซื้อที่ไหน
+    const bf = $('#brandFld'); if (row && bf) row.insertBefore(bf, fld.nextElementSibling);
     box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   } catch (_e) { /* แนบไม่ได้ = ลูกค้าเลือกรูปเองได้ตามปกติ */ }
 }
