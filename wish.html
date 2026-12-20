@@ -120,6 +120,8 @@
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(14px);background:var(--ink);color:#fff;
     padding:11px 18px;border-radius:24px;font-size:13px;opacity:0;transition:.22s;pointer-events:none;z-index:90;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%)}
+.fromphoto{display:flex;flex-direction:column;gap:4px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:var(--soft,#f5f4f2);border:1px solid var(--line,#e3ddd2);font-size:14px;line-height:1.55}
+.fromphoto b{font-weight:600}.fromphoto span{color:var(--muted,#8c8b86)}
 </style>
 </head>
 <body>
@@ -153,6 +155,7 @@
 
   <div id="app" hidden>
     <div class="sec">
+      <div class="fromphoto" id="fromPhoto" hidden></div>
       <div class="sectitle" data-i18n="Tell us what you're after">บอกชุดที่อยากได้</div>
       <div class="seccap" data-i18n="Only the description is required · the rest helps us find the right one">กรอกแค่คำอธิบายก็พอ ที่เหลือใส่เท่าที่รู้ ช่วยให้เราหาได้ตรงขึ้นค่ะ</div>
       <div class="frow">
@@ -349,6 +352,8 @@ async function send(){
   if (!r || r.error) { $('#err').textContent = (r && r.error) || t('ส่งคำขอไม่สำเร็จ ลองใหม่นะคะ','Could not send, try again'); return; }
   $('#f_desc').value=''; $('#f_brand').value=''; $('#f_budget').value=''; $('#f_url').value='';
   if (pickedPhoto) clearPhoto({ stopPropagation(){} });
+  try { localStorage.removeItem('lloop_wish_photo'); } catch (_e) {}
+  $('#fromPhoto').hidden = true;
   toast(t('รับคำขอแล้ว เดี๋ยวเราไปตามหาให้ค่ะ','Got it. We will start looking.'));
   window.track && window.track('wish_submit', null, { occasion: $('#f_occ').value || null, has_photo: !!photoUrl });
   reload();
@@ -379,7 +384,32 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#gate').hidden = signedIn;
   $('#app').hidden = !signedIn;
   if (signedIn) reload();
+  if (signedIn) fromPhoto();
 });
+
+// มาจากปุ่ม "ให้ LLOOP ซื้อมาให้เช่า" ใต้ผลค้นจากรูป (photo-search.js) → แนบรูปที่ค้นไว้ให้เลย ลูกค้าไม่ต้องเลือกรูปซ้ำ
+// รูปฝากไว้ในเครื่องลูกค้าไม่เกิน 1 วัน · ส่งคำขอแล้วลบทิ้ง
+async function fromPhoto(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('lloop_wish_photo') || 'null'); } catch (_e) {}
+  if (!d || !d.img || Date.now() - (d.at || 0) > 86400000) { try { localStorage.removeItem('lloop_wish_photo'); } catch (_e) {} return; }
+  try {
+    const blob = await (await fetch(d.img)).blob();
+    if (!/^image\//.test(blob.type) || blob.size > MAX_PHOTO) return;
+    pickedPhoto = new File([blob], 'search.jpg', { type: blob.type });
+    const img = $('#upPrev'); img.src = URL.createObjectURL(blob); img.hidden = false;
+    $('#upHint').hidden = true; $('#upRm').hidden = false;
+    const box = $('#fromPhoto');
+    box.innerHTML = '<b>' + t('ชุดในรูปที่คุณค้นไว้ แนบให้แล้วค่ะ', 'Your photo is attached') + '</b><span>'
+      + t('ไม่ต้องซื้อเองให้แพง LLOOP ช่วยออกเงินซื้อเข้าร้านให้ คุณเช่าใส่ได้เลย กดส่งคำขอได้ทันที ที่เหลือใส่เท่าที่อยากบอกค่ะ',
+          'No need to pay full price. LLOOP buys it for the wardrobe and you rent it. Send the wish now, add more only if you like.') + '</span>';
+    box.hidden = false;
+    // รูปขึ้นเป็นช่องแรก ลูกค้าเห็นว่าแนบแล้ว ไม่ต้องเลื่อนหา
+    const fld = $('#upBox').closest('.fld'), row = fld && fld.parentElement;
+    if (row && row.firstElementChild !== fld) row.insertBefore(fld, row.firstElementChild);
+    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (_e) { /* แนบไม่ได้ = ลูกค้าเลือกรูปเองได้ตามปกติ */ }
+}
 </script>
 </body>
 </html>
