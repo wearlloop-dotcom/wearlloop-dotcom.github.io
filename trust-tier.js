@@ -58,7 +58,8 @@
   const _info = {};          // key = code|from|to → คำตอบ trust_checkout_info
   let _pick = { key: '', buffer: false, free: false };
   const keyOf = (code, from, to) => `${code}|${from}|${to}`;
-  async function checkout(code, from, to) {
+  // opts.noBuffer = วันรับถูกเลื่อนมาก่อนวันงาน 1 วันแล้ว (event_date_flow ใน app.js) · ไม่เสนอรับก่อนซ้ำอีกวัน
+  async function checkout(code, from, to, opts) {
     const k = keyOf(code, from, to);
     if (!(k in _info)) {
       const d = await rpc('trust_checkout_info', { p_code: code, p_from: from, p_to: to });
@@ -68,6 +69,7 @@
     const d = _info[k];
     if (d && !(d.buffer && d.buffer.offer)) _pick.buffer = false;
     if (d && !(d.free_rental && d.free_rental.available)) _pick.free = false;
+    if (d && opts && opts.noBuffer) { _pick.buffer = false; return Object.assign({ _key: k }, d, { buffer: null }); }
     return d ? Object.assign({ _key: k }, d) : null;
   }
   // ปรับตัวเลขในสรุปยอดตามระดับและสิ่งที่ติ๊ก (ระบบคิดซ้ำตอนจองจริง)

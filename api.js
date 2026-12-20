@@ -51,14 +51,26 @@ window.API = (function () {
   }
 
   // map garment row (DB) รูปการ์ดหน้าเว็บ
+  // [อุดรู 2026-12 · สวิตช์ photo_safe] โชว์เฉพาะรูปที่ยืนยันที่มาแล้ว (garments.photos_safe = own/brand_ok, own ก่อน)
+  //   สวิตช์ปิด หรือระบบยังไม่ส่ง photos_safe มา = ใช้ photos แบบเดิม · ว่าง = ป้าย "รูปจริงเร็ว ๆ นี้" แทนรูป
+  const safeOn = () => !(CONFIG.HOLES && CONFIG.HOLES.photoSafe === false) && !!(window.LLHoles && LLHoles.flagSync('photo_safe'));
+  const isOwnPhoto = u => /\/shoot/i.test(String(u || '')) || /^shoot/i.test(String(u || '').split(/[?#]/)[0].split('/').pop());
+  function safePhotos(r) {
+    if (!safeOn() || !Array.isArray(r.photos_safe)) return null;
+    return orderPhotos(r.photos_safe.filter(Boolean), r.source_meta && r.source_meta.size_chart_url);
+  }
   function mapGarment(r) {
-    const photos = orderPhotos(r.photos, r.source_meta && r.source_meta.size_chart_url);
+    const safe = safePhotos(r);
+    const photos = safe || orderPhotos(r.photos, r.source_meta && r.source_meta.size_chart_url);
+    const own = Array.isArray(r.photos_own) ? r.photos_own : null;   // ระบบส่งรายการรูปของร้านมาเมื่อมี (ไม่มี = ดูจากชื่อไฟล์ shoot)
     return {
+      photoSoon: !!safe && !safe.length,
+      photoOwn: !!photos[0] && (own ? own.indexOf(photos[0]) >= 0 : isOwnPhoto(photos[0])),
       id: r.id, code: r.code, name: r.name || r.code, brand: r.brand, tier: r.tier, price: r.rental_price, category: r.category,
       retail: r.retail_value != null ? Number(r.retail_value) : (r.replacement_value != null ? Number(r.replacement_value) : null),  // มูลค่าชุด/ราคาเต็ม (โชว์ความคุ้ม) — อ่าน retail_value ก่อน
       grade: r.condition_grade || null, washCount: r.wash_count ?? null,         // ความสะอาด/ดูแล
       timesRented: r.times_rented ?? 0,
-      photo: photos[0] || r.photo || null,
+      photo: photos[0] || (safe ? null : r.photo) || null,
       photos,
       size: r.size || null,
       sourceMeta: r.source_meta || null,
@@ -85,8 +97,10 @@ window.API = (function () {
     const get = async () => { try { return await c.from('garments_public').select('*').eq('data_status','ready'); } catch (e) { return { error: e }; } };
     // [19 ธ.ค. 69] ราคาวันเพิ่ม (วิว garment_day_rates) · ไม่มีวิวหรือดึงไม่ได้ = ไม่โชว์ ไม่ขวางแคตตาล็อก
     const ratesP = Promise.resolve().then(() => c.from('garment_day_rates').select('id,day_rate')).then(r => (r && !r.error ? r.data : null)).catch(() => null);
+    const flagsP = window.LLHoles ? LLHoles.flags().catch(() => null) : null;   // photo_safe ต้องรู้ก่อนแปลงรูป
     let res = await get();
     if (res.error) res = await get();
+    if (flagsP) await flagsP;
     if (res.error) throw res.error;
     const rates = {};
     (await ratesP || []).forEach(x => { if (x && x.id && Number(x.day_rate) > 0) rates[x.id] = Math.round(Number(x.day_rate)); });
@@ -96,7 +110,10 @@ window.API = (function () {
   // onCatalog(garments) = ได้ชุดแล้ว โชว์ได้เลยโดยไม่ต้องรอ LINE ตอบ
   async function init(onCatalog) {
     if (CONFIG.USE_MOCK) {
-      return {...window.MOCK, lineUid: null };
+      if (window.LLHoles) { try { await LLHoles.flags(); } catch (_e) { /**/ } }
+      const G = (window.MOCK.GARMENTS || []).map(g => { const s = safePhotos(g);
+        return s ? Object.assign({}, g, { photos: s, photo: s[0] || null, photoSoon: !s.length, photoOwn: !!s[0] && isOwnPhoto(s[0]) }) : Object.assign({}, g, { photoOwn: isOwnPhoto(g.photo || (g.photos || [])[0]) }); });
+      return {...window.MOCK, GARMENTS: G, lineUid: null };
     }
     const c = client();
     const catalog = loadCatalog(c).then(list => { try { onCatalog && onCatalog(list); } catch (e) { console.warn('early paint', e); } return list; });
@@ -394,8 +411,9 @@ window.API = (function () {
   const PARCEL_DAYS = { near: 2, far: 3 };
   let _dispatch = null;
   async function loadDispatch() {
-    if (CONFIG.USE_MOCK) return;
-    try { const { data } = await client().rpc('express_cutoff_status'); _dispatch = data || null; } catch (_e) { /* ใช้ 13:00 */ }
+    const nP = window.LLHoles ? LLHoles.notice().catch(() => null) : null;   // วันปิดร้าน + ช่วงพัสดุแน่น (site_notice)
+    if (!CONFIG.USE_MOCK) { try { const { data } = await client().rpc('express_cutoff_status'); _dispatch = data || null; } catch (_e) { /* ใช้ 13:00 */ } }
+    if (nP) await nP;
   }
   // → { zone:'near'|'far'|'' (ยังไม่รู้ที่อยู่), near, far, parcel = พัสดุทันตั้งแต่วันไหน, first = วันแรกที่เลือกได้ }
   function shipDates(address) {
@@ -403,16 +421,20 @@ window.API = (function () {
     const [h, m] = String((_dispatch && _dispatch.cutoff) || '13:00').split(':').map(Number);
     const now = new Date(Date.now() + 7 * 36e5);   // เวลาไทย อ่านด้วย getUTC*
     let d = Date.parse(iso(now));
-    const off = () => [0, 6].includes(new Date(d).getUTCDay());
+    // [อุดรู 2026-12] วันปิดร้าน (site_notice.closed_days) ไม่ส่งของ เหมือนเสาร์อาทิตย์ · โหลดไม่ได้ = แบบเดิม
+    const LH = window.LLHoles, closed = ms => !!(LH && LH.isClosed(iso(ms)));
+    const off = () => [0, 6].includes(new Date(d).getUTCDay()) || closed(d);
     if (off() || now.getUTCHours() * 60 + now.getUTCMinutes() >= h * 60 + (m || 0)) do { d += DAY; } while (off());
     d = Math.max(d, Date.parse((_dispatch && _dispatch.dispatch_date) || '') || 0);   // ระบบบอกวันที่ช้ากว่า (เช่นวันหยุดร้าน) ให้เชื่อระบบ
+    while (off()) d += DAY;   // วันที่ระบบบอกตกวันปิดร้าน → เลื่อนไปวันส่งถัดไป
+    const pk = LH && LH.inPeak(iso(d)) ? 1 : 0;   // ส่งในช่วงพัสดุแน่น (11.11, 12.12, ก่อนหยุดยาว) เผื่อเพิ่ม 1 วัน
     const txt = String(address || '').trim(), zip = (txt.match(/\b\d{5}\b/g) || []).pop();
     // ที่อยู่กรุงเทพฯ ที่ไม่ได้ใส่รหัสไปรษณีย์ (หรือมีเลข 5 หลักอื่นในที่อยู่) ก็นับเป็นกรุงเทพฯ · เขียนว่า กทม ก็ได้
     const fix = !(CONFIG.FLOW && CONFIG.FLOW.fix === false);
     const bkk = fix && /กรุงเทพ|กทม|ก\.ท\.ม|bangkok|\bbkk\b/i.test(txt);
     const zone = !txt ? '' : (bkk || (zip ? /^1[0-2]/.test(zip) : /กรุงเทพ|นนทบุรี|ปทุมธานี|สมุทรปราการ|bangkok|nonthaburi|pathum|samut prakan/i.test(txt))) ? 'near' : 'far';
-    const near = iso(d + PARCEL_DAYS.near * DAY), far = iso(d + PARCEL_DAYS.far * DAY);
-    return { zone, near, far, parcel: zone === 'far' ? far : near, first: zone === 'far' ? far : iso(d) };
+    const near = iso(d + (PARCEL_DAYS.near + pk) * DAY), far = iso(d + (PARCEL_DAYS.far + pk) * DAY);
+    return { zone, near, far, parcel: zone === 'far' ? far : near, first: zone === 'far' ? far : iso(d), dispatch: iso(d), peak: !!pk };
   }
   // เปิดแชต LINE ของร้าน · มือถือใส่ข้อความรอไว้ให้ในช่องพิมพ์ ลูกค้ากดส่งเอง
   function lineChat(text) {
