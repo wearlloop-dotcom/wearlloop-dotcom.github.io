@@ -44,6 +44,11 @@
   .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
   .btn.line{background:#06C755}
   .btn:disabled{opacity:.45;cursor:not-allowed}
+  .real{margin:12px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .real img{width:100%;max-height:340px;object-fit:contain;border-radius:8px;background:var(--line);display:block}
+  .real .rt{font-size:13px;margin-top:8px;line-height:1.6}
+  .ack{display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+  .ack input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--ink)}
   .empty{text-align:center;padding:40px 18px;color:var(--muted)}
   .mine{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:20px}
   .mrow{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -170,6 +175,20 @@
   const head = (t) => `<button class="x" aria-label="ปิด">×</button><div class="sh">${esc(t)}</div>`;
   const bindX = () => { const x = $('sheet').querySelector('.x'); if (x) x.addEventListener('click', close); };
 
+  // [อุดรู 2026-12] รูปจริงล่าสุด + สภาพชุด (sale_public ส่งมาเมื่อพร้อม) · ไม่มีข้อมูล = แบบเดิม ไม่มีช่องรับทราบ
+  function realOf(it) {
+    const photo = it.latest_photo || it.real_photo || it.condition_photo || '';
+    const cond = it.condition_note || (typeof it.condition === 'string' ? it.condition : '') || '';
+    const day = it.last_checked ? new Date(String(it.last_checked).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
+    return (photo || cond) ? { photo, cond, day } : null;
+  }
+  function realHtml(r) {
+    if (!r) return '';
+    return `<div class="real">${r.photo ? `<img src="${esc(r.photo)}" alt="รูปจริงล่าสุด" loading="lazy">` : ''}
+      <div class="rt">${r.day ? `ตรวจล่าสุด ${esc(r.day)}` : 'รูปจริงล่าสุด'}${r.cond ? `<br>${esc(r.cond)}` : ''}</div></div>
+      <label class="ack"><input type="checkbox" id="ack"><span>เห็นรูปจริงและสภาพชุดแล้ว</span></label>`;
+  }
+
   async function openBuy(it) {
     cur = it; sale = null; open();
     const title = [it.brand, it.name].filter(Boolean).join(' ') || it.code;
@@ -188,14 +207,16 @@
       <div class="row"><span>ราคาชุด</span><span>${baht(it.price)}</span></div>
       ${it.save > 0 ? `<div class="row"><span>คุ้มขึ้นจากราคาเต็ม</span><span>${baht(it.save)}</span></div>` : ''}
       <div class="row hl"><span>ยอดโอน</span><span>${baht(it.price)}</span></div>
+      ${realHtml(realOf(it))}
       <label class="lbl">ชื่อผู้รับ<input class="in" id="nm" autocomplete="name" value="${esc(pre.name || '')}"></label>
       <label class="lbl">เบอร์โทร<input class="in" id="ph" inputmode="tel" autocomplete="tel" value="${esc(pre.phone || '')}"></label>
       <span class="lbl">ส่งไปที่</span>
       <div class="chips" id="chips">${addrs.map((a, i) => `<button type="button" class="chip" data-a="${i}" aria-pressed="${i === pick}"><b>${esc(a.label || 'ที่อยู่')}</b>${esc(a.address)}</button>`).join('')}
         <button type="button" class="chip" data-a="-1" aria-pressed="${pick === -1}"><b>ที่อยู่ใหม่</b>พิมพ์ที่อยู่สำหรับชุดนี้</button></div>
       <textarea class="in" id="ad" autocomplete="street-address" placeholder="บ้านเลขที่ ถนน แขวง เขต จังหวัด รหัสไปรษณีย์" style="display:${pick === -1 ? 'block' : 'none'}"></textarea>
-      <div class="gap"></div><button class="btn" id="go">ยืนยันและไปโอนเงิน</button><p class="msg" id="m"></p>`;
+      <div class="gap"></div><button class="btn" id="go"${realOf(it) ? ' disabled' : ''}>ยืนยันและไปโอนเงิน</button><p class="msg" id="m"></p>`;
     bindX();
+    if ($('ack')) $('ack').addEventListener('change', (e) => { $('go').disabled = !e.target.checked; });
     $('chips').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
       pick = Number(c.dataset.a);
       $('chips').querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
@@ -203,6 +224,7 @@
     }));
     $('go').addEventListener('click', async () => {
       const name = $('nm').value.trim(), phone = $('ph').value.replace(/[^\d+]/g, ''), addr = pick >= 0 ? addrs[pick].address : $('ad').value.trim();
+      if ($('ack') && !$('ack').checked) { $('m').textContent = 'แตะ เห็นรูปจริงและสภาพชุดแล้ว ก่อนนะคะ'; return; }
       if (!name || phone.length < 9 || addr.length < 10) { $('m').textContent = 'ใส่ชื่อ เบอร์ และที่อยู่ให้ครบนิดนึงนะคะ'; return; }
       $('go').disabled = true; $('m').textContent = '';
       const r = await window.meRpc('sale_buy', { p_sale: it.id, p_name: name, p_phone: phone, p_address: addr });
