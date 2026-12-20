@@ -212,7 +212,11 @@ window.LLOOP_PHOTO_WISH = true;
       .phs-foot{display:flex;margin-top:16px}
       .phs-foot .cmdone{flex:1}
       .phs-ask{margin-top:16px;padding:14px;border:1px solid var(--line,#e3ddd2);border-radius:12px;background:var(--soft,#f5f4f2)}
-      .phs-askt{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:10px}
+      .phs-askh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+      .phs-askt{font-size:15px;font-weight:600;line-height:1.4}
+      .phs-bag{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+      .phs-bag.big{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--ink,#1a1a1a);color:#fff;stroke-width:1.6}
+      .phs-askb{display:inline-flex;align-items:center;justify-content:center;gap:8px}
       .phs-asks{font-size:13px;color:var(--muted,#8c8b86);margin:2px 0 10px;line-height:1.5}
       .phs-ask .cmdone{width:100%}`;
     document.head.appendChild(st);
@@ -272,7 +276,7 @@ window.LLOOP_PHOTO_WISH = true;
     sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + askBox() + foot());
   }
   const askBox = () => window.LLOOP_PHOTO_WISH
-    ? `<div class="phs-ask" id="psAsk"><div class="phs-askt">${T.askT()}</div><button class="cmdone" id="psAskBtn" onclick="PhotoSearch.ask()">${T.askBtn()}</button></div>` : '';
+    ? `<div class="phs-ask" id="psAsk"><div class="phs-askh"><svg class="phs-bag big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><div class="phs-askt">${T.askT()}</div></div><button class="cmdone phs-askb" id="psAskBtn" onclick="PhotoSearch.ask()"><svg class="phs-bag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span>${T.askBtn()}</span></button></div>` : '';
   function open(id) { close(); if (typeof openDetail === 'function') openDetail(id); }
 
   // ---------- ปุ่มในแถบค้นหาแคตตาล็อก ----------
