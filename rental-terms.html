@@ -301,12 +301,12 @@
   .dolist summary::-webkit-details-marker { display: none; }
   .dolist .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
   .dolist .idet { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.6; }
-  #return-insure summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; }
-  #return-insure summary::-webkit-details-marker { display: none; }
-  #return-insure details { flex: 1; }
-  #return-insure, #return-time, #summary { scroll-margin-top: 80px; }
-  #return-insure .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
-  #return-insure .idet { color: var(--muted); font-size: 13px; margin: 0 0 6px; line-height: 1.6; }
+  #return-insure summary, #messenger summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; }
+  #messenger summary::-webkit-details-marker, #return-insure summary::-webkit-details-marker { display: none; }
+  #return-insure details, #messenger details { flex: 1; }
+  #return-insure, #messenger, #return-time, #summary { scroll-margin-top: 80px; }
+  #return-insure .ii, #messenger .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+  #return-insure .idet, #messenger .idet { color: var(--muted); font-size: 13px; margin: 0 0 6px; line-height: 1.6; }
 
   /* ---- Warning callout ---- */
   .callout-warn {
@@ -675,6 +675,7 @@
       <li>จองและชำระก่อน 13:00 น. วันทำการ เราส่งวันนั้น</li>
       <li>ขนส่งขาไปทำหาย เสียหาย หรือส่งช้าจนไม่ได้ใช้ เรารับผิดชอบ คืนเงินเต็มจำนวนรวมค่าส่ง หรือส่งชุดทดแทน</li>
       <li>พัสดุขาไปไม่ถึงเช้าวันใช้วันแรก เลือกชุดทดแทนหรือรับเงินคืนเต็มจำนวน</li>
+      <li id="messenger"><details><summary>ส่งด้วยเมสเซนเจอร์ จ่ายค่ารถกับไรเดอร์ตอนรับชุด <span class="ii">i</span></summary><div class="idet">ค่ารถขึ้นอยู่กับระยะทางและเวลาที่เรียก เราแจ้งราคาจริงทาง LINE และเรียกรถเมื่อคุณตอบตกลง ถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ผู้เช่าดูแลค่ารอและค่ารถรอบใหม่ตามจริง · สัญญาข้อ 7.2 ถึง 7.2c</div></details></li>
       <li data-closed-days hidden>ช่วงร้านหยุดส่งของ <span data-closed-text></span> ปฏิทินบนเว็บเลือกวันที่ส่งทันให้แล้ว</li>
       <li>ได้ชุดแล้ว ตรวจและนับชิ้นภายใน 24 ชั่วโมง ก่อนสวมใส่ เจอตำหนิส่งรูปทาง LINE ได้เลย</li>
       <li>ผิดแบบ ผิดไซส์ ผิดสีจากรูป หรือใส่ไม่ได้ เลือกเปลี่ยนชุดหรือรับเงินคืนเต็ม เราจ่ายค่าส่งคืน</li>
@@ -682,7 +683,7 @@
     </ul>
     <details class="more"><summary>ตัวอย่างนับวัน และกรณีอื่น <span class="ii">i</span></summary>
       <p>เช่า 3 วัน ใช้วันแรก 10 ก.ค. วันใช้วันสุดท้าย 12 ก.ค. ฝากขนส่งคืนก่อน 14:00 น. ของวันที่ 13 ก.ค.</p>
-      <p>ส่งด้วยเมสเซนเจอร์ ผู้เช่าจ่ายค่ารถตามระยะทาง · ที่อยู่ที่แจ้งผิด ผู้เช่าจ่ายค่าส่งซ้ำ · ปฏิเสธรับพัสดุ ถือเป็นยกเลิกหลังส่ง (สัญญาข้อ 7)</p>
+      <p>ที่อยู่ที่แจ้งผิด ผู้เช่าจ่ายค่าส่งซ้ำ · ปฏิเสธรับพัสดุ ถือเป็นยกเลิกหลังส่ง (สัญญาข้อ 7)</p>
       <p>ก่อนแพ็ก เราถ่ายรูปชุดทั้งตัว จุดสำคัญ และรักแร้ทั้งสองข้าง ไว้เทียบตอนรับคืน (สัญญาข้อ 8.1)</p>
       <p>พัสดุช้า เราดูเลขพัสดุทุกเช้า ถ้าไม่ทันวันรับ ทีมทักใน LINE ให้เลือกชุดทดแทนหรือรับเงินคืนเต็มจำนวน กรุงเทพและปริมณฑล ถ้ามีชุดที่ส่งทัน เราส่งเมสเซนเจอร์และจ่ายค่ารถให้</p>
       <p>รูปแรกบนหน้าชุดอาจเป็นรูปจากแบรนด์ ขอรูปชุดจริงทาง LINE ได้ก่อนจอง (สัญญาข้อ 21)</p>
@@ -1269,7 +1270,7 @@
 (() => {
   const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (!el) return;
-  const d = el.querySelector('details'); if (d && el.id === 'return-insure') d.open = true;
+  const d = el.querySelector('details'); if (d && ['return-insure', 'messenger'].includes(el.id)) d.open = true;
   let moved = false;
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(k => addEventListener(k, () => { moved = true; }, { once: true, passive: true }));
   const go = () => { if (!moved) el.scrollIntoView({ block: 'start' }); };

@@ -444,11 +444,13 @@ window.API = (function () {
   // จอง — ชุดสำรองเป็นทางเลือกของลูกค้า:
   //   wantBackup=false → p_backups:[] (ไม่เตรียมสำรอง)  ·  true → null (ระบบเลือกชุดสำรองที่เข้ากันให้)
   // backupCodes = อาเรย์โค้ดชุดสำรองที่ "ลูกค้าเลือกเอง" ([] = ไม่เอาสำรอง)
-  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes, remote) {
+  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes, remote, messenger) {
     const p_backups = Array.isArray(backupCodes) ? backupCodes : [];
     if (CONFIG.USE_MOCK) return { data: { primary: { code: primaryCode }, backups: p_backups.map(c => ({ code: c, name: c })) } };
     const c = client();
     if (lineUid) await c.from('customer_touchpoints').insert({ line_uid: lineUid, kind:'reserve', detail: { garment: primaryCode } });
+    // ส่งเมสเซนเจอร์ (สวิตช์ messenger_fare): ไม่คิดค่าพัสดุ โน้ตทีมติดไปกับการจอง
+    if (messenger) return await window.meRpc('book_messenger', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups });
     const { data, error } = await window.meRpc('book_with_backups', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups, ...(remote ? { p_remote: true } : {}) });
     return { data, error };
   }
@@ -710,7 +712,7 @@ window.API = (function () {
       const rate = days <= 1 ? 262 : days <= 3 ? 320 : 416;
       const dep = (customer && customer.kyc_verified && (customer.rentals_count|0) > 0) ? 0
                 : (customer && customer.kyc_verified) ? rate : 500;
-      const ship = (String(courier||'flash')==='ems') ? 60 : (days >= 3 ? 0 : 55) + (remote ? 30 : 0);
+      const ship = courier === 'messenger' ? 0 : (String(courier||'flash')==='ems') ? 60 : (days >= 3 ? 0 : 55) + (remote ? 30 : 0);
       return { code, days, rate, deposit: dep, shipping: ship, total: rate+dep+ship,
         ship_date: fromStr, use_date: fromStr, return_date: toStr,
         kyc_required: !(customer && customer.kyc_verified), free_shipping: ship===0 };

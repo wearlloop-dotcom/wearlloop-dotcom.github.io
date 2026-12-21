@@ -1283,6 +1283,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
   const tipText = x => String(x).replace(/([ก-๙])([A-Za-z])/g,'$1 $2').replace(/([A-Za-z])([ก-๙])/g,'$1 $2');
   const tips = tipList.map((x,i) =>`<div class="trow">${tipLabels[i]?`<b class="tl">${tipLabels[i]}</b>`:'<i></i>'}${tipText(x)}</div>`).join('');
 
+  gMess = false;
   const useDate = gUseDate && dateMode(gUseDate) !== 'no' ? gUseDate : '';   // วันที่ค้างมาจากหน้าแรกหรือลิงก์ ต้องยังส่งทัน
   const galImgs = galleryPhotos(g);
   const chart = sizeChartPhoto(g);
@@ -1697,6 +1698,12 @@ function fmtDate(s) {
 }
 
 // ===== เลือกได้เฉพาะวันที่ส่งทัน (เกณฑ์อยู่ใน api.js · shipDates) =====
+let gMess = false;     // เช่า 1 วัน พัสดุทัน แต่ลูกค้าเลือกเมสเซนเจอร์เอง
+// [21 ธ.ค. 69 · สวิตช์ messenger_fare] ค่ารถจ่ายไรเดอร์ตอนรับชุด · เช่า 1 วันส่งเมสเซนเจอร์ได้ ไม่คิดค่าพัสดุ (book_messenger) · ปิด = แบบเดิม
+const messFare = () => !!(window.LLHoles && LLHoles.flagSync('messenger_fare'));
+const messMin = () => messFare() ? 1 : MESS_DAYS;
+const messPick = ds => messFare() && gDur === 1 && dateMode(ds) === 'ok' && shipDates().zone !== 'far';   // เลือกวิธีส่งเองได้
+const isMess = ds => dateMode(ds) === 'mess' || (gMess && messPick(ds));   // การจองนี้ส่งเมสเซนเจอร์
 const MESS_DAYS = 3;   // เมสเซนเจอร์เช่าตั้งแต่ 3 วัน · สั้นกว่านี้ยอดมีค่าพัสดุอยู่ด้วย ลูกค้าจะจ่ายซ้ำกับค่ารถ
 const shipDates = () => window.API.shipDates(shipAddress());   // ที่อยู่ที่เลือกสำหรับการจองนี้ (ไม่ได้เลือก = ที่อยู่ในโปรไฟล์)
 // 'ok' = พัสดุทัน · 'mess' = ต้องใช้เมสเซนเจอร์ · 'no' = เลือกไม่ได้
@@ -1716,25 +1723,34 @@ function tooSoon() {
 // วันที่เลือกต้องใช้เมสเซนเจอร์ → ลูกค้ากดตกลงเรื่องค่ารถก่อน ถึงจะจองได้
 function syncMess(id, free) {
   const box = $('#messBox'); if (!box) return;
-  const th = lang === 'th', date = $('#useDate').value, on = !!date && free !== false && dateMode(date) === 'mess';
-  if (on && gDur < MESS_DAYS) gDur = MESS_DAYS;
-  document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = on && d < MESS_DAYS; });
+  const th = lang === 'th', date = $('#useDate').value, must = !!date && free !== false && dateMode(date) === 'mess', min = messMin();
+  if (must && gDur < min) gDur = min;
+  const pick = !must && !!date && free !== false && messPick(date), on = must || (pick && gMess), fare = messFare();
+  document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = must && d < min; });
   const cart = $('#sheet .cartbtn'); if (cart) cart.hidden = on;
   const g = GARMENTS.find(x => x.id === id), btn = $('#bookBtn');
   if (btn && hasPrice(g)) btn.textContent = on ? (th ? 'จอง ส่งเมสเซนเจอร์' : 'Book by messenger') : t('reserveBtn');
-  const next = shipDates().parcel;
-  box.innerHTML = !on ? '' : `<div class="messbox">
-    <b>${th ? `${fmtDay(date)} ส่งด้วยเมสเซนเจอร์ค่ะ` : `${fmtDay(date)} goes by messenger`}${infoI(`พัสดุส่งไม่ทันวันนี้ค่ะ\nค่ารถไม่รวมในยอดโอน ทีมแจ้งยอดในแชต\nเช่าตั้งแต่ ${MESS_DAYS} วัน`, `This date is too soon for a parcel\nThe fare is not in the transfer total. Our team confirms it in chat\nRentals of ${MESS_DAYS} days or more`)}</b>
-    <p>${th ? 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง' : 'Bangkok and nearby only. You pay the fare by distance'}</p>
-    <label><input type="checkbox" id="messOk">${th ? 'ตกลง ส่งด้วยเมสเซนเจอร์' : 'OK, send it by messenger'}</label>
+  const next = shipDates().parcel, was = !!($('#messOk') && $('#messOk').checked);
+  const info = !fare ? infoI(`พัสดุส่งไม่ทันวันนี้ค่ะ\nค่ารถไม่รวมในยอดโอน ทีมแจ้งยอดในแชต\nเช่าตั้งแต่ ${MESS_DAYS} วัน`, `This date is too soon for a parcel\nThe fare is not in the transfer total. Our team confirms it in chat\nRentals of ${MESS_DAYS} days or more`)
+    : infoI('ค่ารถขึ้นอยู่กับระยะทางและเวลาที่เรียก\nเราแจ้งราคาจริงทาง LINE และเรียกรถเมื่อคุณตอบตกลง\nถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ค่ารอและค่ารถรอบใหม่คิดตามจริงค่ะ', 'The fare depends on distance and time of day\nWe send you the real fare on LINE and call the rider once you say yes\nIf nobody is there to receive it, waiting and a new trip are charged at cost');
+  const ok = `<label><input type="checkbox" id="messOk"${was && on ? ' checked' : ''}>${th ? (fare ? 'ตกลง จ่ายค่ารถกับไรเดอร์' : 'ตกลง ส่งด้วยเมสเซนเจอร์') : (fare ? 'OK, I pay the rider' : 'OK, send it by messenger')}</label>`;
+  const line = `<p>${th ? (fare ? 'กรุงเทพฯ และปริมณฑล จ่ายค่ารถตอนรับชุด' : 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง') : (fare ? 'Bangkok and nearby. Pay the rider when the dress arrives' : 'Bangkok and nearby only. You pay the fare by distance')}</p>`;
+  box.innerHTML = must ? `<div class="messbox">
+    <b>${th ? `${fmtDay(date)} ส่งด้วยเมสเซนเจอร์ค่ะ` : `${fmtDay(date)} goes by messenger`}${info}</b>
+    ${line}${ok}
     <button type="button" onclick="jumpDate('${id}','${next}')">${th ? `เปลี่ยนเป็น ${fmtDay(next)} ส่งพัสดุทัน` : `Switch to ${fmtDay(next)}, parcel arrives in time`}</button>
-  </div>`;
+  </div>` : pick ? `<div class="messbox">
+    <b>${th ? 'เช่า 1 วัน เลือกวิธีส่งค่ะ' : '1 day rental. How should we send it?'}${info}</b>
+    <div class="messpick" role="group" aria-label="${th ? 'วิธีส่ง' : 'Delivery'}"><button type="button" class="${gMess ? '' : 'on'}" aria-pressed="${!gMess}" onclick="setMess('${id}',false)">${th ? 'พัสดุ' : 'Parcel'}</button><button type="button" class="${gMess ? 'on' : ''}" aria-pressed="${gMess}" onclick="setMess('${id}',true)">${th ? 'เมสเซนเจอร์' : 'Messenger'}</button></div>
+    ${gMess ? line + ok : ''}
+  </div>` : '';
 }
+function setMess(id, v) { gMess = v; syncMess(id); renderQuote(id, $('#useDate').value); }
 function jumpDate(id, ds) { gCalSel = ds; gCalMo = calMonthOf(ds); $('#useDate').value = ds; renderAvailCalendar(id); checkAvail(id); }
 // ก่อนจอง: วันที่ส่งทันจริง และถ้าต้องใช้เมสเซนเจอร์ ลูกค้ากดตกลงแล้ว
 function dateGate(id, date) {
   const mode = dateMode(date), ok = $('#messOk');
-  if (mode === 'ok' || (mode === 'mess' && ok && ok.checked)) return true;
+  if ((mode === 'ok' && !isMess(date)) || (mode !== 'no' && ok && ok.checked)) return true;
   if (mode === 'no') { tooSoon(); $('#useDate').value = ''; gCalSel = null; $('#availMsg').textContent = ''; syncMess(id); $('#quotebox') && ($('#quotebox').innerHTML = ''); renderAvailCalendar(id); return false; }
   if (!ok) syncMess(id);
   toast(lang === 'th' ? 'กดตกลงเรื่องเมสเซนเจอร์ก่อนนะคะ' : 'Please accept the messenger option first');
@@ -1831,7 +1847,9 @@ async function renderQuote(id, date) {
   let q = null;
   // ระดับ + รับก่อน 1 วัน (trust-tier.js) · วันรับเลื่อนมาก่อนงาน 1 วันแล้ว (event_date_flow) = ไม่เสนอรับก่อนซ้ำอีกวัน
   const txP = window.Trust ? Trust.checkout(g.code || g.id, date, to, evShifted(date) ? { noBuffer: true } : null).catch(() => null) : null;
-  try { q = await quoteShip(g.code || g.id, date, to); } catch (e) { /**/ }
+  const byMess = isMess(date);
+  try { q = await quoteShip(g.code || g.id, date, to, messFare() && byMess ? 'messenger' : undefined); } catch (e) { /**/ }
+  if (isMess(date) !== byMess) return;   // ลูกค้าสลับวิธีส่งระหว่างรอ ยอดของรอบใหม่กำลังมา
   if (!q || q.error) {
     // โหลดสรุปยอดไม่สำเร็จ (เช่น เซสชัน LINE หมดอายุ) · อย่าให้หน้าจอว่างเงียบ ๆ
     box.innerHTML = `<div class="qdates" style="color:var(--muted,#8C8B86);text-align:center;padding:6px 0">${lang === 'th' ? 'โหลดยอดไม่สำเร็จ แตะวันที่อีกครั้งค่ะ' : "Couldn't load the summary · tap the date again or sign in"}</div>`;
@@ -1840,7 +1858,7 @@ async function renderQuote(id, date) {
   const TH = lang === 'th';
   const row = (k, v, hl) => `<div class="qrow${hl ? ' hl' : ''}"><span>${k}</span><b>${v}</b></div>`;
   const baht = n => '฿' + Number(n || 0).toLocaleString('en-US');
-  const mess = dateMode(date) === 'mess';
+  const mess = isMess(date);
   const sp = shipSplit(q.shipping, q._rm);
   // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
@@ -1865,7 +1883,7 @@ async function renderQuote(id, date) {
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
     ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`${depPctLine(true)}ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ${depWhen(true) || ' หลังได้รับชุดคืนและตรวจเรียบร้อย'}`, `${depPctLine(false)}The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account${depWhen(false) || ' once the dress is returned and checked'}`), baht(q.deposit)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
+    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (messFare() ? (TH ? 'จ่ายไรเดอร์ตอนรับชุด' : 'Pay the rider on arrival') : TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
     ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
     ${remoteRow(sp.extra)}
     ${tx ? Trust.quoteRows(tx, q, id) : ''}
@@ -1947,7 +1965,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
       ${hold ? `<div class="ps-sub">${TH ? `เรากันชุดนี้ไว้ให้ ${holdFor}ค่ะ` : `We hold the dress for ${holdFor} while you pay`}</div>` : ''}
       ${q.deposit && !(fix && parts) ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? `มัดจำโอนคืน${depWhen(true) || 'หลังเราตรวจชุด'}ค่ะ` : `The deposit is transferred back${depWhen(false) || ' after we check the dress'}`}</div>` : ''}
       ${payChannels(pay)}` : ''}
-    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
+    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${messFare() ? (TH ? 'ค่ารถจ่ายกับไรเดอร์ตอนรับชุด ไม่รวมในยอดนี้ค่ะ' : 'Pay the rider when the dress arrives. The fare is not in this total') + infoI('เราแจ้งราคาจริงทาง LINE และเรียกรถเมื่อคุณตอบตกลง', 'We send the real fare on LINE and call the rider once you say yes') : TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
     ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
     ${slipUp}
     ${due || mess ? `<a class="${slipUp && !mess ? 'ps-alt' : 'ps-line'}" href="${chat}" target="_blank" rel="noopener">${due ? (slipUp ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
@@ -2193,7 +2211,7 @@ async function reserve(id, useCredit) {
   // ต้องมีที่อยู่จัดส่งก่อนจอง · กันจ่ายเงินแล้วไม่มีที่ส่งของ
   if (!requireAddress()) return;
   if (!dateGate(id, date)) return;   // รู้ที่อยู่แล้ว เช็กอีกทีว่าวันนี้ส่งทันจริง
-  const mess = dateMode(date) === 'mess';
+  const mess = isMess(date);
   // ด่าน KYC · เต็มเฉพาะชุดพรีเมียม/ดีไซเนอร์
   if (!(await kycGate(g.tier))) return;
   if (!(await ensureContract())) return;
@@ -2225,7 +2243,7 @@ async function reserve(id, useCredit) {
   try {
     const rm = await shipRemote().catch(() => null);
     if (window.Trust) await Trust.intent([g.code || g.id], date, toDate);   // ติ๊กรับก่อน 1 วัน / เช่าฟรี
-    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes, !!(rm && rm.on && rm.remote));
+    const res = await window.API.bookWithBackups(CUSTOMER, g.code || g.id, date, toDate, backupCodes, !!(rm && rm.on && rm.remote), mess && messFare());
     ok =!res.error && res.data &&!res.data.error;
     backups = (res.data && res.data.backups) || [];
     booked = res.data || {}; rentalId = booked.rental;
@@ -2241,7 +2259,7 @@ async function reserve(id, useCredit) {
   if (!ok) { checkAvail(id); return; }
   if (window.Trust && rentalId) booked = Trust.mergeBooked(booked, await Trust.result({ rental: rentalId }));   // ยอดจริงหลังส่วนลด/รับก่อน 1 วัน
   // ทีมแพ็กเห็นใน ERP ว่าตัวนี้ห้ามส่งพัสดุ
-  if (mess && rentalId) window.API.addAlteration(rentalId, `ส่งเมสเซนเจอร์ ไม่ส่งพัสดุ ให้ถึงวันที่ ${date} · ลูกค้าจ่ายค่ารถเอง`).catch(() => {});
+  if (mess && rentalId && !booked.messenger) window.API.addAlteration(rentalId, `ส่งเมสเซนเจอร์ ไม่ส่งพัสดุ ให้ถึงวันที่ ${date} · ลูกค้าจ่ายค่ารถเอง`).catch(() => {});
   // จ่ายด้วยเครดิตในกระเป๋า · หักจริงฝั่ง backend (Dr2050/Cr4010) + ยืนยันจองทันที ไม่ต้องแนบสลิป
   if (useCredit && rentalId) {
     const pr = await window.API.payWithCredit(rentalId);
@@ -5324,11 +5342,11 @@ async function shipRemote() {
   return _remoteMemo[key];
 }
 // ถามราคาโดยบอกระบบว่าที่อยู่ที่เลือกอยู่ห่างไกลไหม · rm ติดกลับไปกับคำตอบ ไว้แยกบรรทัดค่าส่ง
-async function quoteShip(code, date, to) {
+async function quoteShip(code, date, to, courier) {
   let rm = null;
   try { rm = await shipRemote(); } catch (e) { /**/ }
   const on = !!(rm && rm.on);
-  const q = await window.API.quote(code, CUSTOMER, date, to, undefined, on && rm.remote, on ? rm.id : null);
+  const q = await window.API.quote(code, CUSTOMER, date, to, courier, on && rm.remote, on ? rm.id : null);
   if (q && !q.error) q._rm = on && rm.remote ? rm.fee : 0;
   return q;
 }
