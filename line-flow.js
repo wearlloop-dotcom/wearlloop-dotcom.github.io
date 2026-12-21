@@ -424,6 +424,17 @@
     if (btn) btn.classList.remove('busy');
     if (label) label.textContent = th ? 'ลองถ่ายอีกครั้งได้เลยค่ะ' : 'Try the photo again';
   }
+  // [21 ธ.ค. 69] เหตุฉุกเฉิน: เอกสาร 1 รูป เก็บที่ปิด ทีมเปิดดูใน ERP เท่านั้น
+  async function emergencySend(file, rentals, reason) {
+    try {
+      const b64 = await shrink(file);
+      const res = await fetch(FUNCTIONS + '/me-return', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: idToken(), image_base64: b64, kind: 'emergency', rentals, reason }),
+      });
+      return await res.json().catch(() => ({ ok: false }));
+    } catch (_e) { return { ok: false }; }
+  }
   function returnDone(rentalId, line2, saved, left) {
     const th = TH();
     try { localStorage.setItem(RET_KEY(rentalId), JSON.stringify(saved)); } catch (_e) { /**/ }
@@ -565,7 +576,7 @@
   // ตัวเลขที่ใช้แสดง: โหลดเมื่อรู้ว่าล็อกอินแล้ว (ไม่บังคับล็อกอิน ไม่กระทบหน้าเว็บถ้าโหลดไม่ได้)
   setTimeout(() => { try { loadInfo(); } catch (_e) { /**/ } }, 2500);
 
-  window.Flow = { noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, graceText, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
+  window.Flow = { emergencySend, noteDate, goDate, seenStart, seenStop, on: ON, fix: FIX, info, loadInfo, graceText, holdText, payables, payPick, slipBlock, slipPick, friendSlot, friendTapped,
     returnRow, returnBtn, lateBtn, lateTell, openReturn, sendReturn, returnPhoto, returnInfo, syncReturns, copyAddr, goPay, goReturn,
     returnBag, cutoffOn, cutoffLine, cutoffRule, cutoffWhy };
 })();
