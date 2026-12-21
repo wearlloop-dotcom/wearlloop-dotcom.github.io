@@ -4351,9 +4351,9 @@ function _renderSwap() {
   const list = S.items === null ? `<div class="rsd-hint">${th ? 'กำลังหาชุดที่ว่างวันนั้น' : 'Finding dresses free on your dates'}</div>`
     : !S.items.length ? `<div class="rsd-hint">${th ? 'ทักทีมในแชต เราช่วยหาชุดให้ค่ะ' : 'Message us and we will find one for you'}</div>
       <a class="rvsubmit" style="display:block;text-align:center;text-decoration:none" href="${window.API.lineChat(th ? `ขอเปลี่ยนชุด ${S.r.name || ''}` : `Swap my dress ${S.r.name || ''}`)}" target="_blank" rel="noopener">${th ? 'คุยกับทีม' : 'Message us'}</a>`
-    : S.items.map((a, i) => `<button type="button" class="ps-pick" aria-pressed="${S.pick === i}" style="${S.pick === i ? 'box-shadow:inset 0 0 0 1.5px var(--ink)' : ''}" onclick="pickSwap(${i})">
+    : S.items.map((a, i) => `${S.items.some(x => x.same_color) && (i === 0 || !!a.same_color !== !!S.items[i - 1].same_color) ? `<div class="swp-h">${a.same_color ? (th ? 'สีเดียวกัน' : 'Same colour') : (th ? 'สีอื่น' : 'Other colours')}</div>` : ''}<button type="button" class="ps-pick" aria-pressed="${S.pick === i}" style="${S.pick === i ? 'box-shadow:inset 0 0 0 1.5px var(--ink)' : ''}" onclick="pickSwap(${i})">
         ${a.photo ? `<img src="${esc(a.photo)}" alt="" loading="lazy" style="width:84px;height:112px;object-fit:cover;border-radius:8px;flex:0 0 auto">` : ''}
-        <span style="flex:1"><b>${esc(a.name || a.code)}</b>${a.size ? `<i>${th ? 'ไซส์' : 'Size'} ${esc(a.size)}</i>` : ''}</span><em>${more(a)}</em></button>`).join('');
+        <span style="flex:1"><b>${esc(a.name || a.code)}</b>${a.size ? `<i>${th ? 'ไซส์' : 'Size'} ${esc(a.size)}${a.same_size ? (th ? ' เท่าเดิม' : ', same as now') : ''}</i>` : ''}</span><em>${more(a)}</em></button>`).join('');
   const a = S.pick != null ? S.items[S.pick] : null;
   const part = a ? [Number(a.extra) > 0 ? `${th ? 'ค่าเช่าส่วนต่าง' : 'Rental difference'} ${baht(a.extra)}` : '', Number(a.deposit_extra) > 0 ? `${th ? 'มัดจำเพิ่ม' : 'Extra deposit'} ${baht(a.deposit_extra)}${infoI('มัดจำคิดตามราคาช็อปของชุดใหม่\nคืนหลังเราตรวจชุดค่ะ', 'The deposit follows the new dress retail price\nIt comes back after we check the dress')}` : ''].filter(Boolean).join(' · ') : '';
   sheet.innerHTML = `<button class="close" onclick="closeResched()">×</button>
