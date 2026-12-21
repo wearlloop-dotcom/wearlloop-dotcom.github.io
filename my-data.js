@@ -164,6 +164,27 @@
   async function lastBill() {
     try { const { data } = await window.meRpc('my_bill_last', {}); return data && data.found ? data : null; } catch (e) { return null; }
   }
+  // รูปก่อนส่งคู่กับหลังคืน ของแต่ละรายการที่คิดเงิน · แตะ = เต็มจอ ปัดดูได้ทุกรูป
+  let _pf = null;
+  function proof(b) {
+    _pf = b && b.proof && Array.isArray(b.proof.items) && b.proof.items.length ? b.proof : null;
+    if (!_pf) return '';
+    const pic = (u, t, i, n, more) => `<button type="button" onclick="LLData.look(${i},${n})" aria-label="ดูรูป${t}"><img src="${esc(u)}" alt="${t}" loading="lazy" onerror="this.parentNode.remove()"><span>${t}${more > 0 ? ` ${more + 1} รูป` : ''}</span></button>`;
+    return `<div class="mdpf">${_pf.items.map((x, i) => `${x.label && _pf.items.length > 1 ? `<div class="mdpfh"><span>${esc(x.label)}</span><span>฿${Number(x.amount).toLocaleString('en-US')}</span></div>` : ''}
+      <div class="mdpair">${_pf.before[0] ? pic(_pf.before[0], 'ก่อนส่ง', i, 0, _pf.before.length - 1) : ''}${pic(x.after[0], 'หลังคืน', i, _pf.before.length, x.after.length - 1)}</div>`).join('')}</div>`;
+  }
+  function look(i, n) {
+    if (!_pf) return;
+    const all = [..._pf.before.map(u => [u, 'ก่อนส่ง']), ..._pf.items[i].after.map(u => [u, 'หลังคืน'])];
+    const v = document.createElement('div');
+    v.className = 'mdlook'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+    v.innerHTML = `<button type="button" aria-label="ปิด">×</button><div class="mdstrip">${all.map(([u, t]) => `<figure><img src="${esc(u)}" alt="${t}"><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
+    const shut = () => { v.remove(); document.removeEventListener('keydown', key); };
+    const key = (e) => { if (e.key === 'Escape') shut(); };
+    v.firstChild.onclick = shut; document.addEventListener('keydown', key);
+    document.body.appendChild(v); v.firstChild.focus();
+    const s = v.querySelector('.mdstrip'); s.scrollLeft = n * s.clientWidth;
+  }
   function billNote(b) {
     if (!b) return '';
     if (b.objection) return `<p class="ps-sub">${b.objection.status === 'open' ? 'แจ้งยอดไม่ตรงแล้ว ทีมกำลังดูให้ค่ะ' : 'คำตอบจากทีม ' + esc(b.objection.reply || '')}</p>`;
@@ -190,8 +211,12 @@
 .mdwide{width:100%;margin-top:14px}.mdmain{background:#1B1A17;color:#fff}.mdreply{margin:14px 0;line-height:1.6}.mydata .mdrow>b{text-align:right}
 .mdsay,.mdobj label{display:block;margin-top:16px;font-size:14px;text-align:left}.mdsay textarea,.mdobj textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid #cfccc6;border-radius:4px;font:inherit;font-size:16px}
 .mdobj{margin-top:14px;text-align:center}.mdobj summary{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.mdobj summary::-webkit-details-marker{display:none}
+.mdpf{margin:14px 0 4px}.mdpfh{display:flex;justify-content:space-between;gap:12px;margin:14px 0 6px;font-size:14px;text-align:left}.mdpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mdpair button{padding:0;border:0;background:none;font:inherit;font-size:13px;color:#4a4741;cursor:pointer;min-width:0}.mdpair img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:#f1efeb}.mdpair span{display:block;padding-top:6px}
+.mdlook{position:fixed;inset:0;z-index:100000;background:#000}.mdlook>button{position:absolute;top:max(8px,env(safe-area-inset-top));right:8px;z-index:1;width:48px;height:48px;border:0;background:rgba(0,0,0,.45);border-radius:50%;color:#fff;font-size:28px;line-height:1}
+.mdstrip{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory}.mdstrip figure{flex:0 0 100%;margin:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;scroll-snap-align:center}.mdstrip img{max-width:100%;max-height:86%;object-fit:contain}.mdstrip figcaption{color:#fff;padding:12px;font-size:15px}
 @media(max-width:480px){#adsBar{flex-direction:column;align-items:stretch}#adsBar button{flex:1}}`;
   document.head.appendChild(css);
-  window.LLData = { lessorText, fillLessor, bar, setAds, saveAds, open, sw, off, terms, back: draw, standing, say: sayIt, comeBack, pay, lastBill, billNote, object };
+  window.LLData = { lessorText, fillLessor, bar, setAds, saveAds, open, sw, off, terms, back: draw, standing, say: sayIt, comeBack, pay, lastBill, billNote, object, proof, look };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillLessor); else fillLessor();
 })();

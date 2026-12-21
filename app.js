@@ -1990,6 +1990,7 @@ async function openBill(why) {
       ${Number(b.deposit_used) > 0 ? row(TH ? 'หักจากมัดจำ' : 'From your deposit', '−' + baht(b.deposit_used)) : ''}
       ${last && last.code === b.code && Number(last.credit_used) > 0 ? row(TH ? 'หักจากเครดิต' : 'From your credit', '−' + baht(last.credit_used)) : ''}
       ${Number(b.waived) > 0 ? row(TH ? 'ส่วนลดพิเศษ' : 'Discount', '−' + baht(b.waived)) : ''}</div>
+    ${last && last.code === b.code ? LLData.proof(last) : ''}
     ${!Number(b.one) ? `<div class="ps-sub">${TH ? 'ไม่มียอดที่ต้องโอนค่ะ' : 'Nothing to pay'}</div>${LLData.billNote(last)}` : `<div class="ps-amt">${baht(b.one)}</div>
     ${Number(b.due) > Number(b.one) ? `<div class="ps-sub">${TH ? `มีอีกบิล รวมทั้งหมด ${baht(b.due)} โอนทีละบิลนะคะ` : `Another bill follows, ${baht(b.due)} in total`}</div>` : ''}
     ${payChannels(pay)}
