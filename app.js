@@ -1913,7 +1913,7 @@ function payChannels(pay) {
 }
 // rentalId = การจองที่กำลังโอน (ส่งไปกับสลิป) · late = เลยเวลากันชุดแล้วแต่ยังโอนได้ · others = รายการอื่นที่ยังรอโอน
 // q.flat = รู้แค่ยอดรวมของการจองนั้นจากระบบ (ไม่แจกแจงรายการ)
-async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, rentalId, late, others, shipTo }) {   // ext = จ่ายส่วนต่างต่อเวลา
+async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, rentalId, late, others, shipTo, pics }) {   // ext = จ่ายส่วนต่างต่อเวลา
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
   const fix = flowFix();
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
@@ -1939,6 +1939,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
     <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
     <div class="ps-ok">${ext === 'swap' ? (TH ? 'โอนแล้วเปลี่ยนชุดให้เลยค่ะ' : 'We swap the dress once paid') : ext ? (TH ? 'โอนแล้ววันคืนใหม่มีผลค่ะ' : 'Your new return date starts once paid') : due && late && fix ? (TH ? 'โอนเพื่อยืนยันได้เลยค่ะ' : 'Pay to confirm your booking') : due ? (TH ? 'ล็อกชุดให้แล้วค่ะ โอนเพื่อยืนยันได้เลย' : 'Booked. Payment is next') : (TH ? 'จองสำเร็จ ไม่ต้องโอนเพิ่ม' : 'Booked. Nothing more to pay')}</div>
     <div class="ps-sub">${esc(title)} · ${ext && ext !== 'swap' ? (TH ? 'คืนใหม่' : 'New return') : TH ? 'วันรับ' : 'Day 1'} ${fmtDay(date)}${backups ? (TH ? ` · ชุดสำรอง ${backups} ตัว` : ` · ${backups} spare(s)`) : ''}${shipTo && !ext ? ` · ${TH ? 'ส่งที่' : 'to'} ${esc(shipTo)}` : ''}</div>
+    ${pics || ''}
     ${note ? `<div class="ps-note">${note}</div>` : ''}
     ${due ? `<div class="ps-amt">${baht(q.net)}</div>${parts ? `<div class="ps-sub">${parts}${q.deposit && fix ? infoI(`มัดจำโอนคืนเข้าบัญชีของคุณ${depWhen(true) || ' หลังเราตรวจชุด'}ค่ะ`, `We transfer the deposit back to your bank account${depWhen(false) || ' after we check the dress'}`) : ''}</div>` : ''}
       ${late && fix ? `<div class="ps-sub">${TH ? 'โอนแล้วเราเช็กคิวชุด และยืนยันทาง LINE ค่ะ' : 'After you pay we recheck the dress and confirm on LINE'}</div>` : ''}
@@ -3695,9 +3696,13 @@ function rentalStatusLabel(s) {
   return (lang ==='th'? th : en)[s] || s;
 }
 // thumbnail ของออเดอร์ — ใช้รูปจริงถ้ามี ไม่งั้น fallback สีพื้น (เทียบกับ GARMENTS ที่โหลดไว้)
+function orderPhoto(r) {
+  const g = GARMENTS.find(x => x.code === r.code);
+  return r.photo || (g && (g.photo || (Array.isArray(g.photos) && g.photos[0]))) || '';
+}
 function orderThumb(r) {
   const g = GARMENTS.find(x => x.code === r.code);
-  const photo = r.photo || (g && (g.photo || (Array.isArray(g.photos) && g.photos[0])));
+  const photo = orderPhoto(r);
   return photo ? `background-image:url('${photo}')` : `background:${(g && g.bg) || '#E7E2DA'}`;
 }
 async function openOrders() {
@@ -4321,6 +4326,12 @@ async function confirmResched(newCode) {
   toast(lang ==='th'?(xtra>0?`เลื่อนวันให้แล้ว ส่วนต่าง ฿${xtra} โอนได้เลยค่ะ`:'เลื่อนวันให้แล้ว ฟรีค่ะ'):(xtra>0?`Rescheduled · +฿${xtra}`:'Rescheduled')); openOrders();
 }
 // ===== เปลี่ยนชุดในวันเดิม (สัญญา 2026i ข้อ 19) =====
+// รูปคู่ ชุดเดิม → ชุดใหม่ (เจ้าของ 21 ธ.ค. 69: เห็นรูปแล้วรู้ทันทีว่าหมายถึงชุดไหน)
+function swapPair(old, neu) {
+  const th = lang === 'th';
+  const cell = (o, label) => `<figure class="swp-c${o ? '' : ' wait'}"><div class="swp-i">${o && o.photo ? `<img src="${esc(o.photo)}" alt="${esc(o.name || '')}">` : `<span>${o ? esc(o.name || '') : (th ? 'แตะเลือกด้านล่าง' : 'Pick below')}</span>`}</div><figcaption>${label}${o && o.name ? `<b>${esc(o.name)}</b>` : ''}</figcaption></figure>`;
+  return `<div class="swp">${cell(old, th ? 'ชุดเดิม' : 'Now')}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${cell(neu, th ? 'ชุดใหม่' : 'New')}</div>`;
+}
 let _swap = null;   // { rentalId, r, items, pick }
 async function openSwap(rentalId) {
   const r = _myRentals.find(x => x.rental_id === rentalId); if (!r) return;
@@ -4341,13 +4352,14 @@ function _renderSwap() {
     : !S.items.length ? `<div class="rsd-hint">${th ? 'ทักทีมในแชต เราช่วยหาชุดให้ค่ะ' : 'Message us and we will find one for you'}</div>
       <a class="rvsubmit" style="display:block;text-align:center;text-decoration:none" href="${window.API.lineChat(th ? `ขอเปลี่ยนชุด ${S.r.name || ''}` : `Swap my dress ${S.r.name || ''}`)}" target="_blank" rel="noopener">${th ? 'คุยกับทีม' : 'Message us'}</a>`
     : S.items.map((a, i) => `<button type="button" class="ps-pick" aria-pressed="${S.pick === i}" style="${S.pick === i ? 'box-shadow:inset 0 0 0 1.5px var(--ink)' : ''}" onclick="pickSwap(${i})">
-        ${a.photo ? `<img src="${esc(a.photo)}" alt="" loading="lazy" style="width:54px;height:72px;object-fit:cover;border-radius:6px;flex:0 0 auto">` : ''}
+        ${a.photo ? `<img src="${esc(a.photo)}" alt="" loading="lazy" style="width:84px;height:112px;object-fit:cover;border-radius:8px;flex:0 0 auto">` : ''}
         <span style="flex:1"><b>${esc(a.name || a.code)}</b>${a.size ? `<i>${th ? 'ไซส์' : 'Size'} ${esc(a.size)}</i>` : ''}</span><em>${more(a)}</em></button>`).join('');
   const a = S.pick != null ? S.items[S.pick] : null;
   const part = a ? [Number(a.extra) > 0 ? `${th ? 'ค่าเช่าส่วนต่าง' : 'Rental difference'} ${baht(a.extra)}` : '', Number(a.deposit_extra) > 0 ? `${th ? 'มัดจำเพิ่ม' : 'Extra deposit'} ${baht(a.deposit_extra)}${infoI('มัดจำคิดตามราคาช็อปของชุดใหม่\nคืนหลังเราตรวจชุดค่ะ', 'The deposit follows the new dress retail price\nIt comes back after we check the dress')}` : ''].filter(Boolean).join(' · ') : '';
   sheet.innerHTML = `<button class="close" onclick="closeResched()">×</button>
     <div class="rsd-head">${th ? 'เปลี่ยนชุด' : 'Swap dress'}</div>
-    <div class="rsd-name">${esc(S.r.name || '')} · ${fmtDate(S.r.use_date)}</div>
+    <div class="rsd-name">${th ? 'วันใช้' : 'Day 1'} ${fmtDate(S.r.use_date)}</div>
+    ${swapPair({ name: S.r.name, photo: orderPhoto(S.r) }, S.pick != null ? S.items[S.pick] : null)}
     <div class="rsd-hint">${th ? 'ชุดที่ว่างในวันของคุณ' : 'Free on your dates'}${infoI(`เปลี่ยนได้ 1 ครั้ง ก่อนวันใช้ ${days} วัน\nชุดค่าเช่าสูงกว่า จ่ายเฉพาะส่วนต่าง\nชุดค่าเช่าต่ำกว่า เปลี่ยนได้เลยในราคาเดิม`, `One swap, up to ${days} days before day 1\nA dearer dress: pay the difference only\nA lower priced dress: swap at your current price`)}</div>
     ${list}
     ${a ? `<div style="position:sticky;bottom:-28px;background:#FBF7EE;padding:12px 0 28px;margin-bottom:-28px">${part ? `<div class="rsd-sum">${part}</div>` : ''}
@@ -4365,7 +4377,7 @@ async function confirmSwap() {
     return openSwap(S.rentalId);
   }
   closeResched(); _swap = null;
-  if (res.pending) return showPayConfirm({ title: res.name || a.name, date: S.r.use_date, ext: 'swap', q: { rate: Number(res.extra) || 0, deposit: Number(res.deposit_extra) || 0, shipping: 0, credit: 0, net: Number(res.extra_charge) } });
+  if (res.pending) return showPayConfirm({ title: res.name || a.name, date: S.r.use_date, ext: 'swap', pics: swapPair({ name: S.r.name, photo: orderPhoto(S.r) }, a), q: { rate: Number(res.extra) || 0, deposit: Number(res.deposit_extra) || 0, shipping: 0, credit: 0, net: Number(res.extra_charge) } });
   toast(th ? 'เปลี่ยนชุดให้แล้วค่ะ' : 'Dress swapped'); openOrders();
 }
 // ===== เหตุฉุกเฉิน (สัญญา 2026i ข้อ 18.4) · ขึ้นเฉพาะตอนเหลือน้อยกว่ากำหนด (มากกว่านั้น ยกเลิกได้เครดิตเต็มอยู่แล้ว) =====
@@ -4384,7 +4396,7 @@ function openEmergency(rentalId) {
   _emg = { ids: mates.map(x => x.rental_id), reason: null };
   const title = document.querySelector('#payConfirmOverlay .ps-ok'); if (title) title.textContent = th ? 'แจ้งเหตุฉุกเฉิน' : 'Tell us what happened';
   body.innerHTML = `<div class="ps-note">${th ? 'ขอให้ทุกอย่างผ่านไปด้วยดีนะคะ' : 'We hope everything will be alright'}</div>
-    ${mates.length > 1 ? mates.map(x => `<label class="ps-pick"><span><b>${esc(x.name || x.code)}</b></span><input type="checkbox" checked onchange="emgDress('${x.rental_id}',this.checked)"></label>`).join('') : ''}
+    ${mates.length > 1 ? mates.map(x => `<label class="ps-pick">${orderPhoto(x) ? `<img src="${esc(orderPhoto(x))}" alt="" style="width:54px;height:72px;object-fit:cover;border-radius:6px;flex:0 0 auto">` : ''}<span style="flex:1"><b>${esc(x.name || x.code)}</b></span><input type="checkbox" checked onchange="emgDress('${x.rental_id}',this.checked)"></label>`).join('') : ''}
     <button type="button" class="ps-pick" data-emg="family" onclick="emgReason('family')"><span><b>${th ? 'ครอบครัวใกล้ชิดเสียชีวิต' : 'Loss of a close family member'}</b></span></button>
     <button type="button" class="ps-pick" data-emg="hospital" onclick="emgReason('hospital')"><span><b>${th ? 'ผู้เช่าเข้าโรงพยาบาล' : 'The renter is in hospital'}</b></span></button>
     <label class="ps-up" id="emgUp" style="display:none"><input type="file" accept="image/*" hidden onchange="sendEmergency(this)"><span>${th ? 'แนบรูปเอกสาร 1 รูป' : 'Attach one document photo'}</span></label>
