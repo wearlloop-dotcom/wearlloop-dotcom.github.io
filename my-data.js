@@ -3,6 +3,8 @@
 //   LLData.open()          เมนู สัญญาและข้อมูลของฉัน: เปิดฉบับที่ยอมรับ ถอนความยินยอม ลบรูปบัตร
 //   LLData.bar()           ถามครั้งเดียวว่าให้วัดผลโฆษณาไหม · ยังไม่ตอบ = ไม่โหลด Meta Pixel
 //   LLData.fillLessor()    หน้านโยบายและข้อตกลง: เติมชื่อผู้รับผิดชอบจาก [data-lessor]
+//   LLData.standing()      สถานะบัญชี: ชี้แจง ขอทบทวน ขอกลับมาเช่า (system_2026i_standing_2026_12.sql)
+//   LLData.billNote(b)     ปุ่ม ยอดไม่ตรง ในหน้ายอดหลังคืนชุด (system_2026i_match_2026_12.sql)
 //   สวิตช์: CONFIG.ADS_ASK = false → Pixel ทำงานแบบเดิม ไม่มีแถบถาม
 (function () {
   const C = window.CONFIG || {};
@@ -66,7 +68,7 @@
     _box.innerHTML = '<div class="ksheet mydata"><div class="khd">สัญญาและข้อมูลของฉัน</div><p class="mdnote">กำลังโหลด</p></div>';
     const { data, error } = await window.meRpc('my_privacy', {});
     if (error || !data) { _box.querySelector('.mdnote').textContent = 'โหลดไม่สำเร็จ ลองเปิดใหม่นะคะ'; return; }
-    _p = data; draw();
+    _p = data; _st = await loadSt(); draw();
   }
   function draw() {
     const p = _p, row = (t, s, act) => `<div class="mdrow"><div><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div>${act}</div>`;
@@ -75,6 +77,7 @@
     _box.innerHTML = `<div class="ksheet mydata"><button class="close" onclick="closeKyc()" aria-label="ปิด">×</button>
       <div class="khd">สัญญาและข้อมูลของฉัน</div>
       ${p.terms ? row('สัญญาเช่าที่ยอมรับ', `ฉบับ ${esc(verName(p.terms.version))} เมื่อ ${date(p.terms.accepted_at)}`, btn('LLData.terms()', 'เปิดอ่าน')) : ''}
+      ${_st ? row('สถานะบัญชี', ST_NAME[_st.state], btn('LLData.standing()', 'ดู')) : ''}
       ${row('ข่าวและโปรโมชันทาง LINE', '', sw('marketing', p.marketing, 'ข่าวและโปรโมชันทาง LINE'))}
       ${row('วัดผลโฆษณา Facebook และ Instagram', '', sw('ads', p.ads, 'วัดผลโฆษณา Facebook และ Instagram'))}
       ${p.review_photos > 0 ? row('รูปรีวิวที่ให้ LLOOP ใช้', '', btn("LLData.off('review_photos')", 'หยุดใช้')) : ''}
@@ -109,6 +112,74 @@
     _box.querySelector('.mdbody').textContent = data.body + lessorText(data);
   }
 
+  // ───── สถานะบัญชี (สัญญาข้อ 16.6 16.7 25.6) · ปกติ = ไม่แสดงอะไร ─────
+  const ST_NAME = { notice: 'มีเรื่องที่ขอให้ช่วยดู', paused: 'พักบัญชีชั่วคราว', proving: 'กลับมาเช่าได้แล้ว', closed: 'ปิดบัญชีแล้ว' };
+  const SAY_ERR = { review_waiting: 'ทีมกำลังดูให้อยู่ค่ะ', need_text: 'พิมพ์ข้อความก่อนนะคะ', owed: 'ชำระและคืนครบก่อนนะคะ', too_early: 'ยังไม่ถึงวันที่กลับมาเช่าได้ค่ะ', already: 'ส่งเรื่องไว้แล้ว ทีมกำลังดูให้ค่ะ' };
+  let _st = null;
+  async function loadSt() {
+    try { const { data } = await window.meRpc('my_standing', {}); return data && ST_NAME[data.state] ? data : null; } catch (e) { return null; }
+  }
+  async function standing(box) {
+    _box = box && box.nodeType ? box : _box; if (!_box) return;
+    _st = await loadSt();
+    if (!_st) { _box.innerHTML = '<div class="ksheet mydata"><button class="close" onclick="closeKyc()" aria-label="ปิด">×</button><div class="khd">สถานะบัญชี</div><p class="mdnote">บัญชีใช้ได้ตามปกติค่ะ</p></div>'; return; }
+    const s = _st, line = (a, b) => `<div class="mdrow"><div><span>${a}</span></div><b>${esc(b)}</b></div>`;
+    const waiting = s.state === 'notice' ? s.replied : s.review && !s.review.done;
+    const ask = s.state === 'notice' ? (s.replied ? '' : 'เล่าให้ทีมฟัง') : (s.state === 'paused' || s.state === 'closed') && !waiting ? 'ขอให้ทบทวน' : '';
+    _box.innerHTML = `<div class="ksheet mydata"><button class="close" onclick="closeKyc()" aria-label="ปิด">×</button>
+      <div class="khd">${ST_NAME[s.state]}</div>
+      ${s.state !== 'proving' ? line('เรื่อง', s.reason) : ''}
+      ${s.detail && s.state !== 'proving' ? line('รายละเอียด', s.detail) : ''}
+      ${s.reply_until ? line('ชี้แจงได้ถึง', date(s.reply_until)) : ''}
+      ${s.state === 'paused' ? line('กลับมาเช่าได้', s.pause_until ? date(s.pause_until) : '6 เดือนหลังชำระและคืนครบ') : ''}
+      ${s.state === 'proving' ? line('เช่าเรียบร้อยแล้ว', `${s.clean} จาก ${s.clean_need} ครั้ง`) + line('ถึงวันที่', date(s.prove_until)) : ''}
+      ${s.owed ? '<button type="button" class="mdbtn mdwide" onclick="LLData.pay()">ดูยอดหรือแจ้งคืนชุด</button>' : ''}
+      ${s.can_return ? '<button type="button" class="mdbtn mdwide mdmain" onclick="LLData.comeBack()">กลับมาเช่า</button>' : ''}
+      ${s.review && s.review.done && s.review.reply ? `<p class="mdnote mdreply">คำตอบจากทีม<br>${esc(s.review.reply)}</p>` : ''}
+      ${waiting ? '<p class="mdnote mdreply">ส่งแล้ว ทีมกำลังดูให้ค่ะ</p>' : ''}
+      ${ask ? `<label class="mdsay">${ask}<textarea id="mdSay" rows="3" maxlength="1000"></textarea></label><button type="button" class="mdbtn mdwide" onclick="LLData.say(this)">ส่ง</button>` : ''}
+      </div>`;
+  }
+  async function sayIt(b) {
+    const t = document.getElementById('mdSay').value.trim();
+    if (!t) { say(SAY_ERR.need_text); return; }
+    b.disabled = true;
+    const { data, error } = await window.meRpc('my_standing_say', { p_text: t }).catch(() => ({ error: 1 }));
+    b.disabled = false;
+    if (error || !data || data.error) { say(SAY_ERR[data && data.error] || 'ยังส่งไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    say('ส่งแล้วค่ะ'); standing();
+  }
+  async function comeBack() {
+    const { data, error } = await window.meRpc('my_standing_return', {}).catch(() => ({ error: 1 }));
+    if (error || !data || data.error) { say(SAY_ERR[data && data.error] || 'ยังไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    say('ยินดีต้อนรับกลับมาค่ะ'); standing();
+  }
+  async function pay() {
+    window.closeKyc();
+    const b = await window.loadMyBill();
+    if (b) window.openBill(); else window.openOrders();
+  }
+
+  // ───── ยอดไม่ตรง (สัญญาข้อ 13.6) ─────
+  async function lastBill() {
+    try { const { data } = await window.meRpc('my_bill_last', {}); return data && data.found ? data : null; } catch (e) { return null; }
+  }
+  function billNote(b) {
+    if (!b) return '';
+    if (b.objection) return `<p class="ps-sub">${b.objection.status === 'open' ? 'แจ้งยอดไม่ตรงแล้ว ทีมกำลังดูให้ค่ะ' : 'คำตอบจากทีม ' + esc(b.objection.reply || '')}</p>`;
+    if (!b.can_object) return '';
+    return `<details class="mdobj"><summary>ยอดไม่ตรง</summary><label>เล่าให้ทีมฟัง<textarea id="mdObj" rows="3" maxlength="1000"></textarea></label><button type="button" class="mdbtn mdwide" onclick="LLData.object('${esc(b.bill)}',this)">ส่งให้ทีมดู</button></details>`;
+  }
+  async function object(id, b) {
+    const t = document.getElementById('mdObj').value.trim();
+    if (!t) { say(SAY_ERR.need_text); return; }
+    b.disabled = true;
+    const { data, error } = await window.meRpc('my_bill_object', { p_bill: id, p_text: t }).catch(() => ({ error: 1 }));
+    b.disabled = false;
+    if (error || !data || data.error) { say(SAY_ERR[data && data.error] || 'ยังส่งไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    b.closest('.mdobj').outerHTML = '<p class="ps-sub">ส่งแล้ว ทีมกำลังดูให้ค่ะ</p>';
+  }
+
   const css = document.createElement('style');
   css.textContent = `#adsBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:70;max-width:520px;margin:0 auto;background:#fff;border:1px solid #E7E5E1;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.5;color:#1B1A17}
 #adsBar a{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #6b6a66;border-radius:50%;font-size:12px;color:#6b6a66;text-decoration:none}
@@ -116,8 +187,11 @@
 .mdrow{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:8px 0;border-bottom:1px solid #E7E5E1;font-size:15px}
 .mdrow b{font-weight:500;display:block}.mdrow span,.mdnote{font-size:13px;color:#6b6a66}.mdsw{width:22px;height:22px;flex:none;accent-color:#1B1A17}
 .mdlink{display:inline-block;padding:14px 0;font-size:14px;color:#1B1A17}.mdbody{max-height:56vh;overflow-y:auto;white-space:pre-wrap;font-size:13px;line-height:1.7;margin:12px 0}
+.mdwide{width:100%;margin-top:14px}.mdmain{background:#1B1A17;color:#fff}.mdreply{margin:14px 0;line-height:1.6}.mydata .mdrow>b{text-align:right}
+.mdsay,.mdobj label{display:block;margin-top:16px;font-size:14px;text-align:left}.mdsay textarea,.mdobj textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border:1px solid #cfccc6;border-radius:4px;font:inherit;font-size:16px}
+.mdobj{margin-top:14px;text-align:center}.mdobj summary{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}.mdobj summary::-webkit-details-marker{display:none}
 @media(max-width:480px){#adsBar{flex-direction:column;align-items:stretch}#adsBar button{flex:1}}`;
   document.head.appendChild(css);
-  window.LLData = { lessorText, fillLessor, bar, setAds, saveAds, open, sw, off, terms, back: draw };
+  window.LLData = { lessorText, fillLessor, bar, setAds, saveAds, open, sw, off, terms, back: draw, standing, say: sayIt, comeBack, pay, lastBill, billNote, object };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillLessor); else fillLessor();
 })();

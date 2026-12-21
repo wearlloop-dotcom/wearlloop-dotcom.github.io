@@ -1969,7 +1969,9 @@ async function loadMyBill() {
 }
 async function openBill(why) {
   const TH = lang === 'th', baht = n => '฿' + Number(n).toLocaleString('en-US');
-  const b = _myBill || await loadMyBill();
+  let b = _myBill || await loadMyBill();
+  const last = window.LLData && LLData.lastBill ? await LLData.lastBill() : null;   // ยอดล่าสุด รวมที่หักจากมัดจำครบแล้ว
+  if (!b && last && last.status !== 'open') { b = { ...last, one: 0, due: 0 }; }
   if (!b) { toast(TH ? 'ตอนนี้ไม่มียอดที่ต้องโอนค่ะ' : 'Nothing to pay'); return; }
   let pay = null; try { pay = await window.API.payInfo(); } catch (e) { /**/ }
   pay = pay || {};
@@ -1981,17 +1983,19 @@ async function openBill(why) {
   ov.onclick = (e) => { if (e.target === ov) closePayConfirm(); };
   ov.innerHTML = `<div class="paysheet" role="dialog" aria-modal="true">
     <button class="psx" onclick="closePayConfirm()" aria-label="${TH ? 'ปิด' : 'Close'}">×</button>
-    <div class="ps-ok">${TH ? 'ยอดรอโอน' : 'Amount due'}</div>
+    <div class="ps-ok">${!Number(b.one) ? (TH ? 'สรุปยอดหลังคืนชุด' : 'After your return') : TH ? 'ยอดรอโอน' : 'Amount due'}</div>
     <div class="ps-sub">${esc(b.name || '')}</div>
     ${why ? `<div class="ps-note">${TH ? 'โอนยอดนี้แล้วจองต่อได้เลยค่ะ' : 'Pay this and you can book right away'}</div>` : ''}
     <div class="pb-list">${(b.items || []).map(i => row(i.label, baht(i.amount))).join('')}
       ${Number(b.deposit_used) > 0 ? row(TH ? 'หักจากมัดจำ' : 'From your deposit', '−' + baht(b.deposit_used)) : ''}
+      ${last && last.code === b.code && Number(last.credit_used) > 0 ? row(TH ? 'หักจากเครดิต' : 'From your credit', '−' + baht(last.credit_used)) : ''}
       ${Number(b.waived) > 0 ? row(TH ? 'ส่วนลดพิเศษ' : 'Discount', '−' + baht(b.waived)) : ''}</div>
-    <div class="ps-amt">${baht(b.one)}</div>
+    ${!Number(b.one) ? `<div class="ps-sub">${TH ? 'ไม่มียอดที่ต้องโอนค่ะ' : 'Nothing to pay'}</div>${LLData.billNote(last)}` : `<div class="ps-amt">${baht(b.one)}</div>
     ${Number(b.due) > Number(b.one) ? `<div class="ps-sub">${TH ? `มีอีกบิล รวมทั้งหมด ${baht(b.due)} โอนทีละบิลนะคะ` : `Another bill follows, ${baht(b.due)} in total`}</div>` : ''}
     ${payChannels(pay)}
     ${billSlip}
     <a class="${billSlip ? 'ps-alt' : 'ps-line'}" href="${window.API.lineChat(TH ? `ส่งสลิปยอดของ ${b.name || 'ชุด'} ค่ะ` : `Slip for ${b.name || 'my rental'}`)}" target="_blank" rel="noopener">${billSlip ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip'}</a>
+    ${last && last.status === 'open' ? LLData.billNote(last) : ''}`}
   </div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
@@ -2357,6 +2361,7 @@ async function kycGate(tier) {
   if (g.ok !== false) return true;
   if (g.reason === 'unpaid') { _myBill = null; openBill(true); return false; }
   if (g.reason === 'overdue') { toast(TH ? 'ส่งชุดเดิมคืนแล้วแจ้งเลขพัสดุก่อนนะคะ แล้วจองต่อได้เลย' : 'Please return your current piece first'); openOrders(); return false; }
+  if ((g.reason === 'paused' || g.reason === 'closed') && window.LLData) { openStanding(); return false; }
   if (g.reason === 'case') { toast(TH ? 'ทักเราใน LINE ก่อนจองนะคะ' : 'Please message us on LINE before booking'); return false; }
   if (!isPremiumTier(tier) && !g.id_required) return true;
   openKycRequired();
@@ -4144,7 +4149,7 @@ async function pickExtendDate(ds) {
     if (q && q.error) {
       toast(q.error ==='unavailable'
         ? (lang ==='th'?'ชุดมีคิวจองต่อ ต่อถึงวันนี้ไม่ได้ค่ะ':'Not available · booked after this')
-        : q.error ==='too_late' ? (lang ==='th'?'ต่อเวลาได้ก่อนวันครบกำหนดค่ะ':'Extend before the return date')
+        : q.error ==='too_late' ? (lang ==='th'?'ต่อเวลาได้ก่อนถึงเวลาคืนค่ะ':'Extend before the return date')
         : q.error ==='must_be_later' ? (lang ==='th'?'ต้องเป็นวันหลังวันคืนเดิมค่ะ':'Must be after current return')
         : (lang ==='th'?'ต่อเวลาวันนี้ไม่ได้ค่ะ':'Cannot extend to this date'));
       _extend.pick = null; _renderExtend(); return;
@@ -5092,6 +5097,11 @@ function openMyData() {
   $('#kycOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
   LLData.open($('#kycSheet'));
 }
+function openStanding() {
+  if (!requireCustomer('profile')) return;
+  $('#kycOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
+  LLData.standing($('#kycSheet'));
+}
 async function setNotifPref(on) {
   if (flowFix() && !CONFIG.USE_MOCK) {
     // เปลี่ยนสวิตช์ได้ก็ต่อเมื่อระบบบันทึกสำเร็จ
@@ -5805,6 +5815,7 @@ function routeDeepLink() {
       else if (go === 'pay' && window.Flow) Flow.goPay();        // การ์ด LINE: ดูยอดและแนบสลิป
       else if (go === 'return' && window.Flow) Flow.goReturn();  // การ์ด LINE: แจ้งเลขพัสดุส่งคืน
       else if (go === 'date' && window.Flow) Flow.goDate(qs.get('date') || (ls && ls.get('date')));   // การ์ด LINE: ดูชุดที่ว่างวันนั้น
+      else if (go === 'standing') openStanding();   // การ์ด LINE: สถานะบัญชี
       else if (go === 'wallet') openWallet();
       else if (go === 'invite') openWallet(true);
       else if (go === 'saved') { if (!fWishOnly) toggleWishOnly(); scrollToEdit(); }
