@@ -3948,7 +3948,7 @@ async function orderCancelOld(rentalId) {
     const q = await window.API.quoteCancellation(rentalId, true);
     if (q && !q.error) {
       const rf = q.rental_refund||0, df = q.deposit_refund||0;
-      const mth = q.method==='credit'?(lang==='th'?'เครดิต':'credit'):q.method==='cash'?(lang==='th'?'เงินสด':'cash'):'-';
+      const mth = q.method==='credit'?(lang==='th'?'เครดิต':'credit'):q.method==='cash'?(lang==='th'?'โอนเข้าบัญชี':'bank transfer'):'';
       msg = lang ==='th'
         ? `ยกเลิกการเช่านี้?\n• คืนค่าเช่า ฿${rf}${rf>0?` (${mth})`:''}\n• คืนมัดจำ ฿${df}`
         : `Cancel this rental?\n• Rental refund ฿${rf}${rf>0?` (${mth})`:''}\n• Deposit ฿${df}`;
