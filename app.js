@@ -2367,7 +2367,7 @@ async function kycGate(tier) {
 async function openKycRequired(toRent = true) {
   if (!requireCustomer('kyc')) return;
   const TH = lang === 'th';
-  let consent = { body: '', version: '1' };
+  let consent = { body: '', version: '2026-12' };
   try {
     const sb = kycSb();
     if (sb) {
@@ -2377,8 +2377,8 @@ async function openKycRequired(toRent = true) {
   } catch (e) { console.warn('consent_text', e); }
   const ver = String(consent.version || '1');
   const body = (consent.body || (TH
-    ? 'รูปบัตรและเซลฟี่ใช้ยืนยันตัวตนเท่านั้น เก็บปลอดภัย ไม่เปิดเผยต่อบุคคลภายนอกค่ะ'
-    : 'We collect your ID card and selfie solely to verify renter identity. Stored securely and not shared.'));
+    ? 'LLOOP ใช้รูปบัตรและเซลฟี่ยืนยันตัวตน ระบบ AI ช่วยอ่านเลขบัตร\nปิดศาสนาและหมู่เลือดบนบัตรก่อนถ่ายได้\nรูปถูกลบอัตโนมัติ 1 ปีหลังการเช่าครั้งสุดท้าย ใช้เป็นหลักฐานกับตำรวจหรือศาลเฉพาะเมื่อผิดสัญญา'
+    : 'We use your ID photo and selfie to verify you. AI helps read the ID number.\nYou may cover religion and blood type.\nPhotos are deleted 1 year after your last rental and are used with police or courts only for a breach.'));
   $('#kycSheet').innerHTML = `
     <div class="ksheet">
       <button class="close" onclick="closeKyc()">×</button>
@@ -2386,8 +2386,8 @@ async function openKycRequired(toRent = true) {
       <div class="ksub">${TH ? 'ทำครั้งเดียวค่ะ' : 'Just once'}</div>
       <div class="kconsent" style="max-height:140px;overflow:auto;border:1px solid var(--line,#E7E5E1);border-radius:8px;padding:10px;font-size:12px;line-height:1.6;color:var(--muted,#6b6a66);white-space:pre-wrap;margin:8px 0">${body}</div>
       <label class="klabel" style="display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:8px 0">
-        <input type="checkbox" id="kycConsent" data-ver="${ver}" style="margin-top:2px">
-        <span>${TH ? 'ฉันยินยอมให้เก็บรูปบัตรและเซลฟี่เพื่อยืนยันตัวตน' : 'I consent to storing my ID & selfie for verification'}</span>
+        <input type="checkbox" id="kycConsent" data-ver="${ver}" style="margin-top:2px" onchange="if(this.checked)kycOcr($('#kycIdImg'))">
+        <span>${TH ? 'ฉันยินยอมให้ใช้รูปบัตรและเซลฟี่ตามข้อความนี้' : 'I consent to storing my ID & selfie for verification'}</span>
       </label>
       <label class="klabel">${TH ? 'เลขบัตรประชาชน 13 หลัก' : 'ID card number'}</label>
       <input type="text" id="kycIdNo" inputmode="numeric" maxlength="20" placeholder="${TH ? 'กรอกเลขบัตร' : 'ID number'}" class="kinput">
@@ -2426,6 +2426,7 @@ async function _kycUpload(idToken, kind, dataUrl, mediaType, extra) {
 async function kycOcr(input) {
   const TH = lang === 'th';
   const f = input && input.files && input.files[0]; if (!f) return;
+  const ce = $('#kycConsent'); if (!ce || !ce.checked) return;   // ยังไม่ยินยอม = ไม่ส่งรูปบัตรให้ระบบอ่าน ติ๊กแล้วอ่านให้เอง
   const idEl = $('#kycIdNo'); if (idEl && idEl.value.trim()) return;  // มีเลขแล้วไม่ทับ
   let idToken = null; try { idToken = window.liff && liff.getIDToken && liff.getIDToken(); } catch (e) { idToken = null; }
   if (!idToken) return;
@@ -2434,7 +2435,7 @@ async function kycOcr(input) {
     const dataUrl = await _fileToDataUrl(f);
     const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/kyc`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'ocr', id_token: idToken, role: 'customer', image: dataUrl, media_type: f.type }),
+      body: JSON.stringify({ action: 'ocr', id_token: idToken, role: 'customer', consent_version: ce.dataset.ver || '1', image: dataUrl, media_type: f.type }),
     });
     const out = await res.json().catch(() => ({}));
     if (out && out.id_number && idEl && !idEl.value.trim()) {
@@ -2770,6 +2771,7 @@ function openMenu() {
       rented && item(I.impact, en ? 'Your impact' : 'คุณช่วยโลกไปแล้วเท่าไหร่', 'openImpact()'),
       item(I.about, en ? 'About us' : 'เกี่ยวกับเรา', "location.href='about.html'"),
       item(I.terms, en ? 'Rental terms' : 'ข้อตกลงการเช่า', "location.href='rental-terms.html'"),
+      signedIn && window.LLData && item(I.terms, en ? 'My agreement and data' : 'สัญญาและข้อมูลของฉัน', 'openMyData()'),
       item(I.privacy, en ? 'Privacy policy' : 'นโยบายความเป็นส่วนตัว', "location.href='privacy.html'"),
     ])}
 
@@ -4780,7 +4782,7 @@ async function maybeShowTerms() {
   let _lsTerms = null; try { _lsTerms = localStorage.getItem('lloop_terms_v'); } catch (e) {}
   if (!CUSTOMER.id && _lsTerms === terms.version) return;
   _termsVersion = terms.version;
-  $('#termsBody').textContent = terms.body;
+  $('#termsBody').textContent = terms.body + (window.LLData ? LLData.lessorText(terms) : '');
   $('#termsOverlay').classList.add('open');
   document.body.style.overflow ='hidden';
 }
@@ -4789,7 +4791,7 @@ async function ensureContract() {
   let terms; try { terms = await window.API.getTerms?.(); } catch (e) { return true; }   // ดึงสัญญาไม่ได้ = ไม่กันการจอง
   if (!terms || !terms.version || CUSTOMER.terms_accepted_version === terms.version) return true;
   _termsVersion = terms.version;
-  $('#termsBody').textContent = terms.body;
+  $('#termsBody').textContent = terms.body + (window.LLData ? LLData.lessorText(terms) : '');
   $('#termsOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   toast(lang === 'th' ? 'อ่านและยอมรับสัญญา แล้วกดจองอีกครั้งนะคะ' : 'Please accept the agreement, then book again');
@@ -5083,6 +5085,13 @@ function closeInbox() { $('#inboxMask')?.classList.remove('open'); }
 // แตะการ์ดแจ้งเตือนที่อ้างถึงชุด → ปิดกล่อง แล้วเปิดดู/เช่าชุดนั้น
 function openNotifGarment(code) { if (!code) return; closeInbox(); reRentByCode(code); }
 async function markAllRead() { await window.API.notifMarkRead?.(null); refreshUnread(); $('#inboxList')?.querySelectorAll('.ix-item.unread').forEach(el => { el.classList.remove('unread'); el.querySelector('.ix-dot')?.classList.add('read'); }); }
+window.LLCustomerId = () => CUSTOMER.id || '';
+window.LLSetMarketing = (on) => { CUSTOMER.marketing_opt_in = on; const e = $('#prefMarketing'); if (e) e.checked = on; };
+function openMyData() {
+  if (!requireCustomer('profile')) return;
+  $('#kycOverlay').classList.add('open'); document.body.style.overflow = 'hidden';
+  LLData.open($('#kycSheet'));
+}
 async function setNotifPref(on) {
   if (flowFix() && !CONFIG.USE_MOCK) {
     // เปลี่ยนสวิตช์ได้ก็ต่อเมื่อระบบบันทึกสำเร็จ
@@ -5260,6 +5269,7 @@ async function boot() {
   if (!gPainted && window.renderSpotlight) window.renderSpotlight(GARMENTS.filter(hasPrice));   // ยังไม่มีราคา = ยังจองไม่ได้ ไม่ดันขึ้นแถวเด่น
   const vd = $('#venueDate'); if (vd) { vd.min = shipDates().first; vd.value = shownDate(); }
   refreshStylistQuota();
+  window.LLData?.bar();   // ถามคุกกี้โฆษณา หรือเก็บคำตอบเดิมไว้กับบัญชี
   if (loggedIn || CONFIG.USE_MOCK) { await maybeShowTerms(); maybeOnboard(); }
   restoreRentalChoice();
   routeDeepLink();

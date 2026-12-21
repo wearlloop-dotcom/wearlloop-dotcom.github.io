@@ -564,9 +564,10 @@
   }
 </style>
 <script>window.CONFIG=window.CONFIG||{};</script>
-<script src="config.js?v=54"></script>
+<script src="config.js?v=55"></script>
 <script src="holes.js?v=1"></script>
 <script src="analytics.js"></script>
+<script src="my-data.js?v=1" defer></script>
 </head>
 <body>
 
@@ -628,7 +629,7 @@
     <table class="info-table">
       <tbody>
         <tr><td style="width:38%">ชื่อสัญญา</td><td>สัญญาเช่าชุด LLOOP ฉบับ 2026i</td></tr>
-        <tr><td>ผู้ให้บริการ</td><td>LLOOP แพลตฟอร์มเช่าชุดออนไลน์ ในประเทศไทย</td></tr>
+        <tr><td>ผู้ให้เช่า</td><td data-lessor>LLOOP ร้านเช่าชุดออนไลน์ในประเทศไทย</td></tr>
         <tr><td>การยอมรับ</td><td>กดยอมรับครั้งเดียว มีผลกับการจองทุกครั้งหลังจากนั้น เท่ากับการลงลายมือชื่อ</td></tr>
         <tr><td>ภาษา</td><td>ภาษาไทยเป็นหลัก</td></tr>
         <tr><td>กฎหมาย</td><td>กฎหมายไทย</td></tr>
@@ -975,21 +976,7 @@
     </div>
     <p>ลูกค้ากดรับสัญญาในระบบครั้งเดียว มีผลตั้งแต่กดรับ และใช้กับการเช่าทุกครั้งหลังจากนั้น การกดรับเท่ากับการลงลายมือชื่อ</p>
 
-    <div class="accept-box">
-      <div class="accept-title">ยืนยันการยอมรับ <span class="en">Acknowledgement</span></div>
-      <label class="checkbox-row" onclick="toggleCheck(this)">
-        <div class="custom-check" id="chk">
-          <svg width="13" height="10" viewBox="0 0 13 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M1.5 5L5 8.5L11.5 1.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="checkbox-text">
-          ข้าพเจ้าได้อ่านและยอมรับสัญญาเช่าชุด LLOOP ทุกข้อแล้ว
-          <span class="en">I have read and agree to all terms of the LLOOP Rental Agreement.</span>
-        </div>
-      </label>
-      <div class="accept-note">การยืนยันนี้มีผลผูกพันตามกฎหมาย และใช้เป็นหลักฐานได้หากมีข้อพิพาท</div>
-    </div>
+    <p>เปิดฉบับที่ยอมรับแล้วได้ที่เมนู สัญญาและข้อมูลของฉัน</p>
   </div>
 
   <div class="part-divider"><span>ติดต่อ LLOOP</span></div>
@@ -1002,8 +989,7 @@
     <p>สงสัยข้อไหน ทักเราก่อนจองได้เลย</p>
     <div style="background:#fff;border:1px solid var(--line);border-radius:4px;padding:24px;">
       <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">ผู้ให้บริการ / Service Provider</div>
-      <p style="font-weight:500;margin-bottom:6px;">LLOOP</p>
-      <p style="font-size:14px;font-weight:300;margin-bottom:4px;">อีเมล / Email: <a href="mailto:thanchanok.khong@gmail.com" style="color:var(--sage);text-decoration:none;font-weight:500;">thanchanok.khong@gmail.com</a></p>
+      <p data-lessor style="font-weight:500;margin-bottom:6px;">LLOOP</p>
       <p style="font-size:14px;font-weight:300;">LINE OA: <a href="https://line.me/R/ti/p/@lloop" style="color:var(--sage);text-decoration:none;font-weight:500;">@lloop</a></p>
       <p style="font-size:13px;color:var(--muted);margin-top:12px;font-weight:300;">ตอบกลับภายใน 1 วันทำการ</p>
     </div>
@@ -1266,16 +1252,10 @@
 
 <footer>
   LLOOP &nbsp;&middot;&nbsp; ข้อตกลงการเช่าชุด &nbsp;&middot;&nbsp; อัปเดต ธันวาคม 2569<br>
-  <span style="margin-top:4px;display:inline-block;">thanchanok.khong@gmail.com</span>
+  <span style="margin-top:4px;display:inline-block;">LINE @lloop</span>
 </footer>
 
 <script>LLHoles.footer(); LLHoles.fillClosed();</script>
-<script>
-  function toggleCheck(label) {
-    var chk = document.getElementById('chk');
-    chk.classList.toggle('checked');
-  }
-</script>
 
 </body>
 </html>

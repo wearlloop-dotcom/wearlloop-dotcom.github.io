@@ -23,6 +23,7 @@ window.CONFIG = {
           photoReport:true, // ลิงก์ แจ้งเรื่องรูป ท้ายหน้า
           shareTick:true,   // review_share_consent: ช่องติ๊กอนุญาตลงรูปรีวิว
           boxList:true },   // ออเดอร์โชว์ ในกล่องมี + รูปก่อนส่ง
+  ADS_ASK:true,                    // ถามก่อนโหลด Meta Pixel (my-data.js) · false = โหลดทันทีแบบเดิม
   META_PIXEL_ID:'1303659898642811', // LLOOP Pixel — เก็บ PageView / ViewContent / InitiateCheckout
   GA4_ID:'G-XXXXXXXXXX',           // TODO: แทนด้วย Measurement ID จาก GA4 > Admin > Data Streams
   N8N_BASE_URL:'',                 // TODO: ใส่ URL เมื่อ deploy n8n เช่น https://n8n.lloop.app

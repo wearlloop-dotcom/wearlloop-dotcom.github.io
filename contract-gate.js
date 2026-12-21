@@ -14,7 +14,7 @@ window.contractGate = async function (customer) {
         <button type="button" class="cg-yes" style="background:#1B1A17;color:#fff;border:0;min-height:48px;font:600 14px inherit;font-family:inherit;border-radius:4px">ยอมรับสัญญา</button>
         <button type="button" class="cg-no" style="background:none;border:0;min-height:44px;font:14px inherit;font-family:inherit;color:#6b6a66">ไว้ก่อน</button>
       </div></div>`;
-    ov.querySelector('.cg-body').textContent = t.body;
+    ov.querySelector('.cg-body').textContent = t.body + (window.LLData ? LLData.lessorText(t) : '');
     const end = (v) => { ov.remove(); document.body.style.overflow = ''; done(v); };
     const yes = ov.querySelector('.cg-yes');
     yes.onclick = async () => {

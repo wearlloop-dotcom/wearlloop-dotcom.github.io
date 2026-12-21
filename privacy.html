@@ -307,7 +307,9 @@
   }
 </style>
 <script>window.CONFIG=window.CONFIG||{};</script>
+<script src="config.js?v=55"></script>
 <script src="analytics.js"></script>
+<script src="my-data.js?v=1" defer></script>
 </head>
 <body>
 
@@ -321,7 +323,7 @@
 <div class="page-hero">
   <div class="label">Legal</div>
   <h1>นโยบายความเป็นส่วนตัว<br><span style="font-size:18px;font-weight:400;color:var(--muted);">Privacy Policy</span></h1>
-  <p class="effective">มีผลบังคับใช้ตั้งแต่ / Effective date: 18 December 2026</p>
+  <p class="effective">มีผลบังคับใช้ตั้งแต่ / Effective date: 21 December 2026</p>
 </div>
 
 <!-- Main content -->
@@ -329,9 +331,9 @@
 
   <!-- Intro note -->
   <div class="callout">
-    <strong>LLOOP</strong> เป็นแพลตฟอร์มเช่าชุดออนไลน์ดำเนินงานโดยบริษัทในประเทศไทย เราให้ความสำคัญกับความเป็นส่วนตัวของคุณ
+    <strong>LLOOP</strong> เป็นร้านเช่าชุดออนไลน์ในประเทศไทย เราให้ความสำคัญกับความเป็นส่วนตัวของคุณ
     นโยบายนี้อธิบายว่าเราเก็บ ใช้ และปกป้องข้อมูลของคุณอย่างไร<br>
-    <span style="color:var(--muted);font-size:13px;">LLOOP is a Thai-based online dress rental platform. This policy explains how we collect, use, and protect your personal information.</span>
+    <span style="color:var(--muted);font-size:13px;">LLOOP is an online dress rental shop in Thailand. This policy explains how we collect, use, and protect your personal information.</span>
   </div>
 
   <!-- Section 1 -->
@@ -346,41 +348,16 @@
     <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">When you use LLOOP via LINE or our website, we may collect the following information:</p>
 
     <table class="info-table">
-      <thead>
-        <tr>
-          <th>ประเภทข้อมูล / Data Type</th>
-          <th>ตัวอย่าง / Examples</th>
-        </tr>
-      </thead>
+      <thead><tr><th>ประเภทข้อมูล / Data Type</th><th>ตัวอย่าง / Examples</th></tr></thead>
       <tbody>
-        <tr>
-          <td>ข้อมูลส่วนตัว<br><span style="color:var(--muted);font-size:12px;">Identity</span></td>
-          <td>ชื่อ-นามสกุล, วันเกิด<br><span style="color:var(--muted);font-size:12px;">Full name, date of birth</span></td>
-        </tr>
-        <tr>
-          <td>ข้อมูลการติดต่อ<br><span style="color:var(--muted);font-size:12px;">Contact</span></td>
-          <td>หมายเลขโทรศัพท์, ที่อยู่จัดส่ง<br><span style="color:var(--muted);font-size:12px;">Phone number, delivery address</span></td>
-        </tr>
-        <tr>
-          <td>LINE UID</td>
-          <td>รหัสเฉพาะตัวจาก LINE Platform<br><span style="color:var(--muted);font-size:12px;">Unique identifier from LINE Platform</span></td>
-        </tr>
-        <tr>
-          <td>รูปโปรไฟล์ LINE<br><span style="color:var(--muted);font-size:12px;">LINE Profile Photo</span></td>
-          <td>รูปภาพที่คุณตั้งใน LINE (อ่านอย่างเดียว ไม่บันทึก)<br><span style="color:var(--muted);font-size:12px;">Your LINE profile picture (read-only, not stored)</span></td>
-        </tr>
-        <tr>
-          <td>ข้อมูลการทำธุรกรรม<br><span style="color:var(--muted);font-size:12px;">Transaction</span></td>
-          <td>ประวัติการเช่า, วันที่รับ-คืน, มัดจำ<br><span style="color:var(--muted);font-size:12px;">Rental history, pick-up/return dates, deposit</span></td>
-        </tr>
-        <tr>
-          <td>บัญชีรับเงินคืน<br><span style="color:var(--muted);font-size:12px;">Refund account</span></td>
-          <td>เลขบัญชีธนาคารหรือพร้อมเพย์สำหรับรับเงินคืน เมื่อคุณให้ไว้<br><span style="color:var(--muted);font-size:12px;">Bank account or PromptPay number for refunds, when you provide it</span></td>
-        </tr>
-        <tr>
-          <td>ข้อมูลอุปกรณ์<br><span style="color:var(--muted);font-size:12px;">Device</span></td>
-          <td>ประเภทเบราวเซอร์, ภาษา (อัตโนมัติ)<br><span style="color:var(--muted);font-size:12px;">Browser type, language (collected automatically)</span></td>
-        </tr>
+        <tr><td>ข้อมูลส่วนตัว<br><span style="color:var(--muted);font-size:12px;">Identity</span></td><td>ชื่อและนามสกุล วันเกิด เลขบัตรประชาชน<br><span style="color:var(--muted);font-size:12px;">Full name, date of birth, national ID number</span></td></tr>
+        <tr><td>รูปยืนยันตัวตน<br><span style="color:var(--muted);font-size:12px;">ID photos</span></td><td>รูปบัตรประชาชนและเซลฟี่ถือบัตร ปิดศาสนาและหมู่เลือดบนบัตรก่อนถ่ายได้<br><span style="color:var(--muted);font-size:12px;">ID card photo and selfie. You may cover religion and blood type</span></td></tr>
+        <tr><td>ข้อมูลการติดต่อ<br><span style="color:var(--muted);font-size:12px;">Contact</span></td><td>เบอร์โทร ที่อยู่จัดส่ง บัญชีโซเชียลที่คุณให้ไว้<br><span style="color:var(--muted);font-size:12px;">Phone, delivery address, social account you give us</span></td></tr>
+        <tr><td>บัญชี LINE<br><span style="color:var(--muted);font-size:12px;">LINE account</span></td><td>รหัสผู้ใช้ ชื่อ รูปโปรไฟล์ และข้อความที่คุณส่งถึงร้าน<br><span style="color:var(--muted);font-size:12px;">User ID, name, profile photo and messages you send us</span></td></tr>
+        <tr><td>สัดส่วนและรูป<br><span style="color:var(--muted);font-size:12px;">Sizes and photos</span></td><td>ไซส์ สัดส่วน รูปรีวิว และรูปที่คุณส่งให้ช่วยเลือกชุด<br><span style="color:var(--muted);font-size:12px;">Sizes, measurements, review photos and photos you send for styling</span></td></tr>
+        <tr><td>การเช่าและการชำระเงิน<br><span style="color:var(--muted);font-size:12px;">Rentals and payments</span></td><td>ประวัติการเช่า สลิป มัดจำ รูปสภาพชุด บัญชีรับเงินคืน<br><span style="color:var(--muted);font-size:12px;">Rental history, slips, deposits, dress condition photos, refund account</span></td></tr>
+        <tr><td>สมาชิกในกลุ่ม<br><span style="color:var(--muted);font-size:12px;">Group members</span></td><td>ชื่อ ไซส์ และที่อยู่ของเพื่อนที่คุณจองให้ แจ้งเพื่อนก่อนให้ข้อมูล<br><span style="color:var(--muted);font-size:12px;">Name, size and address of friends you book for. Please tell them first</span></td></tr>
+        <tr><td>หลักฐานการยอมรับสัญญา<br><span style="color:var(--muted);font-size:12px;">Agreement record</span></td><td>ฉบับสัญญา วันเวลา หมายเลข IP และรุ่นเครื่อง<br><span style="color:var(--muted);font-size:12px;">Agreement version, time, IP address and device</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -411,11 +388,14 @@
       <li>ส่งของขวัญวันเกิดและสิทธิพิเศษสำหรับสมาชิก (ถ้ามี)<br>
         <span style="color:var(--muted);font-size:13px;">Sending birthday gifts and member benefits (where applicable)</span>
       </li>
+      <li>ทวงถาม แจ้งความ หรือดำเนินคดี เมื่อไม่คืนชุด ใช้หลักฐานเท็จ หรือค้างชำระ<br>
+        <span style="color:var(--muted);font-size:13px;">Recovering dresses or payments and taking legal action after a breach</span>
+      </li>
       <li>ปรับปรุงบริการและวิเคราะห์แนวโน้มการใช้งาน<br>
         <span style="color:var(--muted);font-size:13px;">Improving our service and analysing usage trends</span>
       </li>
-      <li>การตลาดและโปรโมชันที่คุณให้ความยินยอม<br>
-        <span style="color:var(--muted);font-size:13px;">Marketing and promotions with your consent</span>
+      <li>ส่งข่าวและโปรโมชันทาง LINE ปิดได้ทุกเมื่อ<br>
+        <span style="color:var(--muted);font-size:13px;">News and promotions on LINE. You can turn them off at any time</span>
       </li>
     </ul>
   </div>
@@ -432,34 +412,16 @@
     <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">We do not sell your personal data. We may share data with the following service providers to operate the platform:</p>
 
     <table class="info-table">
-      <thead>
-        <tr>
-          <th>ผู้ให้บริการ / Provider</th>
-          <th>วัตถุประสงค์ / Purpose</th>
-          <th>ที่ตั้ง / Location</th>
-        </tr>
-      </thead>
+      <thead><tr><th>ผู้รับข้อมูล / Recipient</th><th>วัตถุประสงค์ / Purpose</th><th>ที่ตั้ง / Location</th></tr></thead>
       <tbody>
-        <tr>
-          <td><strong>Supabase</strong></td>
-          <td>ฐานข้อมูลและการยืนยันตัวตน<br><span style="color:var(--muted);font-size:12px;">Database and authentication</span></td>
-          <td>สหรัฐอเมริกา / US</td>
-        </tr>
-        <tr>
-          <td><strong>LINE Corporation</strong></td>
-          <td>การแจ้งเตือนและการเข้าสู่ระบบ<br><span style="color:var(--muted);font-size:12px;">Notifications and login</span></td>
-          <td>ญี่ปุ่น / Japan</td>
-        </tr>
-        <tr>
-          <td><strong>Meta Pixel</strong><br><span style="color:var(--muted);font-size:12px;">(Facebook/Instagram)</span></td>
-          <td>วัดผลโฆษณาและกำหนดกลุ่มเป้าหมาย<br><span style="color:var(--muted);font-size:12px;">Ad measurement and audience targeting</span></td>
-          <td>สหรัฐอเมริกา / US</td>
-        </tr>
-        <tr>
-          <td><strong>PromptPay / QR</strong></td>
-          <td>ระบบชำระเงิน<br><span style="color:var(--muted);font-size:12px;">Payment processing</span></td>
-          <td>ไทย / Thailand</td>
-        </tr>
+        <tr><td><strong>Supabase</strong></td><td>ฐานข้อมูลและที่เก็บไฟล์<br><span style="color:var(--muted);font-size:12px;">Database and file storage</span></td><td>ต่างประเทศ<br><span style="color:var(--muted);font-size:12px;">Overseas</span></td></tr>
+        <tr><td><strong>LINE</strong></td><td>เข้าสู่ระบบ ข้อความ และการแจ้งเตือน<br><span style="color:var(--muted);font-size:12px;">Login, messages and notifications</span></td><td>ต่างประเทศ<br><span style="color:var(--muted);font-size:12px;">Overseas</span></td></tr>
+        <tr><td><strong>Anthropic</strong></td><td>ระบบ AI อ่านเลขบัตร ช่วยเลือกชุด และตรวจรูปรีวิว<br><span style="color:var(--muted);font-size:12px;">AI for reading ID numbers, styling and checking review photos</span></td><td>ต่างประเทศ<br><span style="color:var(--muted);font-size:12px;">Overseas</span></td></tr>
+        <tr><td><strong>Google Maps</strong></td><td>ค้นหาสถานที่จัดงาน<br><span style="color:var(--muted);font-size:12px;">Venue search</span></td><td>ต่างประเทศ<br><span style="color:var(--muted);font-size:12px;">Overseas</span></td></tr>
+        <tr><td><strong>Meta</strong></td><td>วัดผลโฆษณา เฉพาะเมื่อคุณยินยอม<br><span style="color:var(--muted);font-size:12px;">Ad measurement, only with your consent</span></td><td>ต่างประเทศ<br><span style="color:var(--muted);font-size:12px;">Overseas</span></td></tr>
+        <tr><td><strong>บริษัทขนส่ง</strong><br><span style="color:var(--muted);font-size:12px;">Couriers</span></td><td>ส่งชุด รับคืน และเคลมพัสดุ<br><span style="color:var(--muted);font-size:12px;">Delivery, returns and parcel claims</span></td><td>ไทย<br><span style="color:var(--muted);font-size:12px;">Thailand</span></td></tr>
+        <tr><td><strong>ธนาคารและผู้ตรวจสลิป</strong><br><span style="color:var(--muted);font-size:12px;">Banks and slip checking</span></td><td>รับชำระ โอนเงินคืน และตรวจสลิป<br><span style="color:var(--muted);font-size:12px;">Payments, refunds and slip checks</span></td><td>ไทย<br><span style="color:var(--muted);font-size:12px;">Thailand</span></td></tr>
+        <tr><td><strong>ตำรวจ ศาล ทนาย และหน่วยงานรัฐ</strong><br><span style="color:var(--muted);font-size:12px;">Police, courts, lawyers, authorities</span></td><td>เมื่อผิดสัญญาหรือกฎหมายกำหนด<br><span style="color:var(--muted);font-size:12px;">After a breach or when required by law</span></td><td>ไทย<br><span style="color:var(--muted);font-size:12px;">Thailand</span></td></tr>
       </tbody>
     </table>
 
@@ -477,8 +439,15 @@
         <span class="en">Data Retention</span>
       </h2>
     </div>
-    <p>เราเก็บข้อมูลส่วนตัวของคุณไว้ตราบเท่าที่จำเป็นสำหรับวัตถุประสงค์ที่ระบุ หรือตามที่กฎหมายกำหนด ข้อมูลธุรกรรมจะถูกเก็บไว้อย่างน้อย 5 ปีตามข้อกำหนดทางบัญชีของประเทศไทย</p>
-    <p style="font-size:13px;color:var(--muted);">We retain your personal data for as long as necessary for the stated purpose or as required by law. Transaction records are kept for at least 5 years in accordance with Thai accounting requirements.</p>
+    <table class="info-table">
+      <thead><tr><th>ข้อมูล / Data</th><th>เก็บนานเท่าไร / Kept for</th></tr></thead>
+      <tbody>
+        <tr><td>รูปบัตรและเซลฟี่<br><span style="color:var(--muted);font-size:12px;">ID photos</span></td><td>1 ปีหลังการเช่าครั้งสุดท้าย แล้วลบอัตโนมัติ<br><span style="color:var(--muted);font-size:12px;">1 year after your last rental, then deleted automatically</span></td></tr>
+        <tr><td>ข้อมูลการเช่าและการชำระเงิน<br><span style="color:var(--muted);font-size:12px;">Rental and payment records</span></td><td>อย่างน้อย 5 ปี ตามกฎหมายบัญชี<br><span style="color:var(--muted);font-size:12px;">At least 5 years under accounting law</span></td></tr>
+        <tr><td>ข้อมูลที่เกี่ยวกับข้อพิพาท<br><span style="color:var(--muted);font-size:12px;">Dispute records</span></td><td>จนกว่าข้อพิพาทจะสิ้นสุด<br><span style="color:var(--muted);font-size:12px;">Until the dispute ends</span></td></tr>
+        <tr><td>ข้อมูลอื่น<br><span style="color:var(--muted);font-size:12px;">Other data</span></td><td>ตราบที่ยังใช้บริการ หรือจนกว่าคุณขอลบ<br><span style="color:var(--muted);font-size:12px;">While you use LLOOP, or until you ask us to delete it</span></td></tr>
+      </tbody>
+    </table>
   </div>
 
   <!-- Section 5 -->
@@ -513,8 +482,9 @@
       </li>
     </ul>
 
-    <p style="margin-top:16px;">หากต้องการใช้สิทธิ์ใด กรุณาติดต่อเราที่อีเมลด้านล่าง เราจะตอบกลับภายใน 30 วัน</p>
-    <p style="font-size:13px;color:var(--muted);">To exercise any right, please contact us at the email below. We will respond within 30 days.</p>
+    <p style="margin-top:16px;">ปิดข่าวสาร ถอนความยินยอม และลบรูปบัตรได้เองที่เมนู สัญญาและข้อมูลของฉัน เรื่องอื่นทักเราทาง LINE ตอบภายใน 30 วัน</p>
+    <p style="font-size:13px;color:var(--muted);">Turn off news, withdraw consent and delete ID photos in the menu under My agreement and data. For other requests, message us on LINE. We reply within 30 days.</p>
+    <p>ร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคลได้<br><span style="color:var(--muted);font-size:13px;">You may also complain to the Personal Data Protection Committee.</span></p>
   </div>
 
   <!-- Section 6 -->
@@ -525,8 +495,8 @@
         <span class="en">Data Security</span>
       </h2>
     </div>
-    <p>เราใช้มาตรการรักษาความปลอดภัยที่เหมาะสม รวมถึงการเข้ารหัส SSL, Row-Level Security บน Supabase, และการควบคุมการเข้าถึงตามบทบาท (RBAC) เพื่อปกป้องข้อมูลของคุณจากการเข้าถึง การเปิดเผย หรือการแก้ไขโดยไม่ได้รับอนุญาต</p>
-    <p style="font-size:13px;color:var(--muted);">We use appropriate security measures including SSL encryption, Supabase Row-Level Security, and role-based access controls (RBAC) to protect your data from unauthorised access, disclosure, or modification.</p>
+    <p>เราใช้มาตรการรักษาความปลอดภัยที่เหมาะสม เช่น การเข้ารหัส และการจำกัดสิทธิ์ตามหน้าที่ เพื่อปกป้องข้อมูลของคุณจากการเข้าถึง การเปิดเผย หรือการแก้ไขโดยไม่ได้รับอนุญาต</p>
+    <p style="font-size:13px;color:var(--muted);">We use appropriate security measures such as encryption and role-based access to protect your data from unauthorised access, disclosure, or modification.</p>
     <p style="margin-top:12px;">เลขบัญชีรับเงินคืน เห็นเลขเต็มได้เฉพาะเจ้าของร้าน มีบันทึกทุกครั้งที่เปิดดู และคุณลบได้เองในโปรไฟล์</p>
     <p style="font-size:13px;color:var(--muted);">Only the shop owner can see your full refund account number. Every view is logged, and you can delete it yourself in your profile.</p>
   </div>
@@ -534,13 +504,14 @@
   <!-- Section 7 -->
   <div class="section">
     <div class="section-header">
-      <span class="section-num">07</span>
+      <span class="section-num" id="cookies">07</span>
       <h2>คุกกี้และการติดตาม
         <span class="en">Cookies and Tracking</span>
       </h2>
     </div>
-    <p>เว็บไซต์ LLOOP ใช้คุกกี้และ Meta Pixel เพื่อวัดผลการใช้งานและประสิทธิภาพโฆษณา คุณสามารถปิดคุกกี้ได้ผ่านการตั้งค่าเบราวเซอร์ของคุณ แต่อาจส่งผลต่อประสบการณ์การใช้งานบางส่วน</p>
-    <p style="font-size:13px;color:var(--muted);">The LLOOP website uses cookies and Meta Pixel to measure usage and ad performance. You can disable cookies in your browser settings, though some features may be affected.</p>
+    <p>ระบบใช้พื้นที่เก็บข้อมูลในเครื่องที่จำเป็น เช่น จำการเข้าสู่ระบบและตะกร้า</p>
+    <p>คุกกี้โฆษณาของ Meta ทำงานเมื่อคุณกด ใช้ได้ เท่านั้น เปลี่ยนได้ทุกเมื่อที่เมนู สัญญาและข้อมูลของฉัน</p>
+    <p style="font-size:13px;color:var(--muted);">Essential storage remembers your login and cart. Meta advertising cookies run only if you accept, and you can change this any time in My agreement and data.</p>
   </div>
 
   <!-- Section 8 -->
@@ -556,9 +527,9 @@
 
     <div class="contact-box">
       <div class="contact-label">ผู้ควบคุมข้อมูลส่วนบุคคล / Data Controller</div>
-      <p style="font-weight:500;margin-bottom:6px;">LLOOP</p>
-      <p style="font-size:14px;font-weight:300;margin-bottom:4px;">อีเมล / Email: <a href="mailto:thanchanok.khong@gmail.com">thanchanok.khong@gmail.com</a></p>
-      <p style="font-size:13px;color:var(--muted);margin-top:10px;font-weight:300;">เราจะตอบกลับภายใน 30 วันทำการ<br>We respond within 30 business days.</p>
+      <p data-lessor style="font-weight:500;margin-bottom:6px;">LLOOP</p>
+      <p style="font-size:14px;font-weight:300;">LINE: <a href="https://line.me/R/ti/p/@lloop">@lloop</a></p>
+      <p style="font-size:13px;color:var(--muted);margin-top:10px;font-weight:300;">ตอบภายใน 30 วัน<br>We reply within 30 days.</p>
     </div>
   </div>
 
@@ -632,8 +603,8 @@
 </div><!-- end .wrap -->
 
 <footer>
-  LLOOP &nbsp;&middot;&nbsp; นโยบายความเป็นส่วนตัว &nbsp;&middot;&nbsp; มีผลบังคับใช้ 18 ธันวาคม 2569<br>
-  <span style="margin-top:4px;display:inline-block;">thanchanok.khong@gmail.com</span>
+  LLOOP &nbsp;&middot;&nbsp; นโยบายความเป็นส่วนตัว &nbsp;&middot;&nbsp; มีผลบังคับใช้ 21 ธันวาคม 2569<br>
+  <span style="margin-top:4px;display:inline-block;">LINE @lloop</span>
 </footer>
 
 </body>

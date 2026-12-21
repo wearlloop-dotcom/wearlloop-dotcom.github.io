@@ -1,0 +1,123 @@
+// สัญญาและข้อมูลของฉัน + ถามเรื่องคุกกี้โฆษณา (21 ธ.ค. 69 · system_2026i_sign_2026_12.sql ใน repo lloop)
+//   LLData.lessorText(t)   ท้ายสัญญา: ใครคือผู้ให้เช่า ใครลงนาม เมื่อไร
+//   LLData.open()          เมนู สัญญาและข้อมูลของฉัน: เปิดฉบับที่ยอมรับ ถอนความยินยอม ลบรูปบัตร
+//   LLData.bar()           ถามครั้งเดียวว่าให้วัดผลโฆษณาไหม · ยังไม่ตอบ = ไม่โหลด Meta Pixel
+//   LLData.fillLessor()    หน้านโยบายและข้อตกลง: เติมชื่อผู้รับผิดชอบจาก [data-lessor]
+//   สวิตช์: CONFIG.ADS_ASK = false → Pixel ทำงานแบบเดิม ไม่มีแถบถาม
+(function () {
+  const C = window.CONFIG || {};
+  const KEY = 'lloop_ads', SYNC = 'lloop_ads_sync';
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /**/ } };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const date = (v) => { const t = new Date(v); return isNaN(t) ? '' : t.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Bangkok' }); };
+  const verName = (v) => String(v || '').replace(/^rental-/, '');
+  const say = (m) => (window.toast ? window.toast(m) : 0);
+
+  // ───── ผู้ให้เช่า ─────
+  function lessorText(t) {
+    const l = t && t.lessor;
+    if (!l || !l.name) return '';
+    return ['', '', 'ผู้ให้เช่า', l.name, l.reg_no ? 'เลขทะเบียนนิติบุคคล ' + l.reg_no : '', l.address, 'ติดต่อ ' + l.contact,
+      'ลงนามโดย ' + l.signer + ' ' + l.title + ' วันที่ ' + date(l.signed_at)].filter((x, i) => i < 2 || x).join('\n');
+  }
+  async function fillLessor() {
+    const els = document.querySelectorAll('[data-lessor]');
+    if (!els.length || C.USE_MOCK || !C.SUPABASE_URL) return;
+    try {
+      const r = await fetch(C.SUPABASE_URL + '/rest/v1/rpc/lessor_public', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY }, body: '{}' });
+      const l = r.ok ? await r.json() : null;
+      if (!l || !l.name) return;   // ยังไม่ได้ลงนาม = คงข้อความเดิม (LLOOP + LINE)
+      els.forEach((e) => { e.innerHTML = [l.name, l.reg_no && 'เลขทะเบียนนิติบุคคล ' + l.reg_no, l.address, l.contact].filter(Boolean).map(esc).join('<br>'); });
+    } catch (e) { /* คงข้อความเดิม */ }
+  }
+
+  // ───── โฆษณา ─────
+  const asked = () => C.ADS_ASK === false || get(KEY) != null;
+  async function setAds(on) {
+    put(KEY, on ? '1' : '0');
+    if (on && window.loadPixel) window.loadPixel();
+    if (!on && window.fbq) { try { window.fbq('consent', 'revoke'); } catch (e) { /**/ } window.fbTrack = function () {}; }
+    return saveAds();
+  }
+  // เข้าสู่ระบบแล้ว = เก็บคำตอบไว้กับบัญชี (ฝั่งระบบใช้ตัดสินว่าจะส่งยอดจ่ายไปวัดผลไหม)
+  async function saveAds() {
+    const me = window.LLCustomerId && window.LLCustomerId(), v = get(KEY);
+    if (!me || v == null || C.USE_MOCK || get(SYNC) === me + v) return true;
+    const { data, error } = await window.meRpc('my_consent_set', { p_purpose: 'ads', p_on: v === '1' });
+    if (error || !data || data.ok !== true) return false;
+    put(SYNC, me + v); return true;
+  }
+  function bar() {
+    if (asked()) { saveAds().catch(() => {}); return; }
+    if (document.getElementById('adsBar')) return;
+    const el = document.createElement('div');
+    el.id = 'adsBar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'คุกกี้โฆษณา');
+    el.innerHTML = '<span>ให้ LLOOP ใช้คุกกี้วัดผลโฆษณาได้ไหมคะ <a href="privacy.html#cookies" aria-label="อ่านเรื่องคุกกี้">i</a></span><div><button type="button" data-v="0">ไม่ใช้</button><button type="button" data-v="1">ใช้ได้</button></div>';
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setAds(b.dataset.v === '1').catch(() => {}); el.remove(); });
+    document.body.appendChild(el);
+  }
+
+  // ───── สัญญาและข้อมูลของฉัน ─────
+  const KEEP = { rental: 'ลบได้หลังคืนชุด', unpaid: 'ลบได้หลังชำระครบ', case: 'ทักเราใน LINE เพื่อขอลบ' };
+  let _p = null, _box = null;
+  async function open(box) {
+    _box = box || _box; if (!_box) return;
+    _box.innerHTML = '<div class="ksheet mydata"><div class="khd">สัญญาและข้อมูลของฉัน</div><p class="mdnote">กำลังโหลด</p></div>';
+    const { data, error } = await window.meRpc('my_privacy', {});
+    if (error || !data) { _box.querySelector('.mdnote').textContent = 'โหลดไม่สำเร็จ ลองเปิดใหม่นะคะ'; return; }
+    _p = data; draw();
+  }
+  function draw() {
+    const p = _p, row = (t, s, act) => `<div class="mdrow"><div><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div>${act}</div>`;
+    const btn = (fn, t) => `<button type="button" class="mdbtn" onclick="${fn}">${t}</button>`;
+    const sw = (k, on, t) => `<input type="checkbox" class="mdsw" aria-label="${t}" ${on ? 'checked' : ''} onchange="LLData.sw('${k}',this)">`;
+    _box.innerHTML = `<div class="ksheet mydata"><button class="close" onclick="closeKyc()" aria-label="ปิด">×</button>
+      <div class="khd">สัญญาและข้อมูลของฉัน</div>
+      ${p.terms ? row('สัญญาเช่าที่ยอมรับ', `ฉบับ ${esc(verName(p.terms.version))} เมื่อ ${date(p.terms.accepted_at)}`, btn('LLData.terms()', 'เปิดอ่าน')) : ''}
+      ${row('ข่าวและโปรโมชันทาง LINE', '', sw('marketing', p.marketing, 'ข่าวและโปรโมชันทาง LINE'))}
+      ${row('วัดผลโฆษณา Facebook และ Instagram', '', sw('ads', p.ads, 'วัดผลโฆษณา Facebook และ Instagram'))}
+      ${p.review_photos > 0 ? row('รูปรีวิวที่ให้ LLOOP ใช้', '', btn("LLData.off('review_photos')", 'หยุดใช้')) : ''}
+      ${p.social ? row('บัญชีโซเชียลสำหรับติดต่อ', '', btn("LLData.off('contact_social')", 'ลบ')) : ''}
+      ${p.id_photos > 0 ? row('รูปบัตรและเซลฟี่', p.id_keep ? KEEP[p.id_keep] || '' : p.keep_months > 0 ? `ลบอัตโนมัติ ${p.keep_months} เดือนหลังเช่าครั้งสุดท้าย` : '', p.id_keep ? '' : btn("LLData.off('customer_kyc')", 'ลบ')) : ''}
+      <a class="mdlink" href="privacy.html">นโยบายความเป็นส่วนตัว</a></div>`;
+  }
+  async function sw(k, el) {
+    const on = el.checked; el.disabled = true;
+    let ok = false;
+    try {
+      if (k === 'marketing') { ok = (await window.API.notifSetPref(on)) != null; if (ok && window.LLSetMarketing) window.LLSetMarketing(on); }
+      else ok = await setAds(on);
+    } catch (e) { ok = false; }
+    el.disabled = false;
+    if (!ok) { el.checked = !on; say('ยังบันทึกไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    _p[k] = on; say('บันทึกแล้วค่ะ');
+  }
+  const ASK = { customer_kyc: 'ลบรูปบัตรและเซลฟี่\nเช่าครั้งหน้ายืนยันตัวตนใหม่อีกครั้ง', contact_social: 'ลบบัญชีโซเชียลออกจากข้อมูลของฉัน', review_photos: 'ให้ LLOOP หยุดใช้รูปรีวิวของฉัน' };
+  async function off(k) {
+    if (!window.confirm(ASK[k])) return;
+    const { data, error } = await window.meRpc('my_consent_set', { p_purpose: k, p_on: false });
+    if (error || !data || data.ok !== true) { say(data && KEEP[data.reason] || 'ยังบันทึกไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    say('บันทึกแล้วค่ะ'); open();
+  }
+  async function terms() {
+    const { data, error } = await window.meRpc('my_terms', {});
+    if (error || !data || !data.body) { say('เปิดสัญญาไม่สำเร็จ ลองอีกครั้งนะคะ'); return; }
+    _box.innerHTML = `<div class="ksheet mydata"><button class="close" onclick="closeKyc()" aria-label="ปิด">×</button>
+      <div class="khd">สัญญาเช่าชุด LLOOP</div><p class="mdnote">ยอมรับเมื่อ ${date(data.accepted_at)}</p><div class="mdbody" tabindex="0"></div>
+      <button type="button" class="mdbtn" onclick="LLData.back()">กลับ</button></div>`;
+    _box.querySelector('.mdbody').textContent = data.body + lessorText(data);
+  }
+
+  const css = document.createElement('style');
+  css.textContent = `#adsBar{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:70;max-width:520px;margin:0 auto;background:#fff;border:1px solid #E7E5E1;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;line-height:1.5;color:#1B1A17}
+#adsBar a{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:1px solid #6b6a66;border-radius:50%;font-size:12px;color:#6b6a66;text-decoration:none}
+#adsBar div{display:flex;gap:8px;flex:none}#adsBar button,.mdbtn{min-height:44px;padding:0 14px;border:1px solid #1B1A17;border-radius:4px;background:#fff;color:#1B1A17;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.mdrow{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:8px 0;border-bottom:1px solid #E7E5E1;font-size:15px}
+.mdrow b{font-weight:500;display:block}.mdrow span,.mdnote{font-size:13px;color:#6b6a66}.mdsw{width:22px;height:22px;flex:none;accent-color:#1B1A17}
+.mdlink{display:inline-block;padding:14px 0;font-size:14px;color:#1B1A17}.mdbody{max-height:56vh;overflow-y:auto;white-space:pre-wrap;font-size:13px;line-height:1.7;margin:12px 0}
+@media(max-width:480px){#adsBar{flex-direction:column;align-items:stretch}#adsBar button{flex:1}}`;
+  document.head.appendChild(css);
+  window.LLData = { lessorText, fillLessor, bar, setAds, saveAds, open, sw, off, terms, back: draw };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillLessor); else fillLessor();
+})();
