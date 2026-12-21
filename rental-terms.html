@@ -301,6 +301,12 @@
   .dolist summary::-webkit-details-marker { display: none; }
   .dolist .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
   .dolist .idet { color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.6; }
+  #return-insure summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; }
+  #return-insure summary::-webkit-details-marker { display: none; }
+  #return-insure details { flex: 1; }
+  #return-insure, #return-time, #summary { scroll-margin-top: 80px; }
+  #return-insure .ii { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--sage); color: var(--sage); font-size: 12px; font-style: italic; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+  #return-insure .idet { color: var(--muted); font-size: 13px; margin: 0 0 6px; line-height: 1.6; }
 
   /* ---- Warning callout ---- */
   .callout-warn {
@@ -601,7 +607,7 @@
       <li><details><summary>ได้ชุดแล้ว ตรวจและแจ้งภายใน 24 ชั่วโมง ก่อนสวมใส่ <span class="ii">i</span></summary><div class="idet">ตำหนิที่แจ้งพร้อมรูป เราไม่คิดเงินเลย · สัญญาข้อ 8</div></details></li>
       <li><details><summary>ใส่ตามทรงเดิม ไม่ซัก ไม่รีด เราซักให้ทุกครั้ง <span class="ii">i</span></summary><div class="idet">ไม่ตัด ไม่เย็บ ไม่ติดเข็มกลัดหรือเทปกาว ไม่ให้ยืม · สัญญาข้อ 9</div></details></li>
       <li><details><summary>ฝากขนส่งก่อน 14:00 น. ของวันถัดจากวันใช้วันสุดท้าย <span class="ii">i</span></summary><div class="idet">เพื่อให้ทันรอบขนส่งของวันนั้น และลูกค้าคนถัดไปได้รับชุดตรงวัน · นับจากเวลารับฝากบนใบรับฝากหรือในระบบติดตามพัสดุ · สัญญาข้อ 10</div></details></li>
-      <li><details><summary>คืนด้วย EMS ซื้อประกันเท่าราคาช็อป ผู้เช่าจ่ายค่าส่งตอนฝาก <span class="ii">i</span></summary><div class="idet">ร้านไม่รับพัสดุเก็บเงินปลายทาง ขนส่งอื่นตกลงทาง LINE ก่อน · สัญญาข้อ 10.3 และ 10.4</div></details></li>
+      <li><details><summary>คืนด้วย EMS ผู้เช่าจ่ายค่าส่งตอนฝาก <span class="ii">i</span></summary><div class="idet">ชุดราคาเกิน 2,000 บาท แนะนำให้ซื้อประกันเพิ่มที่เคาน์เตอร์ ไม่บังคับ · ร้านไม่รับพัสดุเก็บเงินปลายทาง ขนส่งอื่นตกลงทาง LINE ก่อน · สัญญาข้อ 10.3 ถึง 10.4</div></details></li>
       <li><details><summary>สึกหรอจากการใส่ปกติ ไม่คิดเงิน <span class="ii">i</span></summary><div class="idet">ยับ กลิ่นตัวหรือเหงื่อจาง กลิ่นน้ำหอมจาง ฝุ่นชายกระโปรงที่ซักรอบปกติออก ด้ายหลุด 1 ถึง 2 เส้น · สัญญาข้อ 14 และ 15</div></details></li>
       <li><details><summary>มีค่าใช้จ่ายเมื่อไร เราส่งรูปทาง LINE ก่อนซักเสมอ <span class="ii">i</span></summary><div class="idet">โต้แย้งได้ภายใน 3 วัน หลักฐานไม่ครบ คิดฐานที่ต่ำลง · สัญญาข้อ 13</div></details></li>
       <li><details><summary>เปลี่ยนชุดได้ 1 ครั้งในวันเดิม ก่อนวันใช้วันแรกอย่างน้อย 10 วัน <span class="ii">i</span></summary><div class="idet">ชุดใหม่ต้องว่างในวันของคุณ รวมเวลาซัก อยากได้วันใหม่ ยกเลิกรับเครดิตแล้วจองใหม่ได้เลย · สัญญาข้อ 18 และ 19</div></details></li>
@@ -695,8 +701,9 @@
       <span style="color:var(--muted);font-size:13px;">นับจากเวลารับฝากบนใบรับฝากหรือในระบบติดตามพัสดุ</span>
     </div>
     <ul class="styled-list" id="return-prepaid">
-      <li>ส่งคืนด้วย EMS ไปรษณีย์ไทย ซื้อประกันเท่าราคาช็อปของชุด</li>
-      <li>ผู้เช่าจ่ายค่าส่งคืนและค่าประกันตอนฝาก ร้านไม่รับพัสดุเก็บเงินปลายทาง</li>
+      <li>ส่งคืนด้วย EMS ไปรษณีย์ไทย</li>
+      <li id="return-insure"><details><summary>ชุดราคาเกิน 2,000 บาท แนะนำให้ซื้อประกันเพิ่มที่เคาน์เตอร์ <span class="ii">i</span></summary><div class="idet">EMS คุ้มครองให้ 2,000 บาทอยู่แล้ว ซื้อเพิ่มหรือไม่ก็ได้ ถ้าพัสดุหายระหว่างส่งคืน ผู้เช่าดูแลค่าชุดส่วนที่เกินวงเงินคุ้มครอง · สัญญาข้อ 10.3a และ 11</div></details></li>
+      <li>ผู้เช่าจ่ายค่าส่งคืนตอนฝาก ร้านไม่รับพัสดุเก็บเงินปลายทาง</li>
       <li>ใช้ถุงคืนที่อยู่ในกล่อง ใส่ชุดแบบไม่ซัก ถ่ายรูปชิ้นทั้งหมดในถุง 1 รูปก่อนปิด</li>
       <li>ก่อนปิดถุง เช็กชิ้นให้ครบตามรายการ ในกล่องมี บนการ์ดออเดอร์ รวมเข็มขัด ผ้าคลุม และพร็อพ</li>
       <li id="fur-return">มีเฟอร์ คืนเฟอร์ในกล่องของมันเสมอ ไม่คืนกล่อง ค่ากล่อง 199 บาท</li>
@@ -1257,5 +1264,18 @@
 
 <script>LLHoles.footer(); LLHoles.fillClosed();</script>
 
+<script>
+// ปุ่ม i ในการ์ด LINE ลิงก์มาที่หัวข้อ · หน้าขยับหลังโหลดฟอนต์และตาราง → พากลับไปที่หัวข้อเดิม (หยุดเมื่อผู้ใช้เลื่อนเอง)
+(() => {
+  const el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!el) return;
+  const d = el.querySelector('details'); if (d && el.id === 'return-insure') d.open = true;
+  let moved = false;
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(k => addEventListener(k, () => { moved = true; }, { once: true, passive: true }));
+  const go = () => { if (!moved) el.scrollIntoView({ block: 'start' }); };
+  go(); addEventListener('load', go); if (document.fonts) document.fonts.ready.then(go);
+  [300, 900, 1800].forEach(t => setTimeout(go, t));
+})();
+</script>
 </body>
 </html>
