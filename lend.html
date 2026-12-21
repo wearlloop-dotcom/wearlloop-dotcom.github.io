@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLOOP · ปล่อยเช่าชุดในตู้คุณ</title>
+<meta name="description" content="ชุดสวยที่ใส่ครั้งเดียว ให้มีรายได้ต่อ ชุดยังเป็นของคุณ LLOOP ทำรูป หาผู้เช่า และดูแลเรื่องยุ่งให้">
+<meta property="og:title" content="ปล่อยเช่าชุดในตู้คุณกับ LLOOP">
+<meta property="og:description" content="ชุดยังเป็นของคุณ LLOOP ทำรูป หาผู้เช่า และดูแลเรื่องยุ่งให้">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="nav.js?v=3"></script>
+<style>
+  :root{--bg:#FBFAF7;--cream2:#F5F4F2;--ink:#1A1A1A;--line:#E7E5E1;--muted:#6F6E69;--sage:#6FB3A6;--sage-bg:#E4F0EC;--ok:#0F6E56;--gold:#C9A86A;--sand:#F2ECDD;
+    --display:'Poppins','Prompt',sans-serif;--sans:'Inter','Prompt',-apple-system,sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;padding-bottom:90px}
+  .contain{max-width:680px;margin:0 auto;padding:0 18px}
+  .vhero{position:relative;height:min(68vh,560px);min-height:380px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;text-align:center;color:#fff;background:#4A4437}
+  .vhero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .vhero .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,18,14,.08) 30%,rgba(20,18,14,.72))}
+  .vhero .in{position:relative;padding:0 20px 34px;max-width:560px}
+  .vhero h1{font-family:var(--display);font-size:clamp(28px,7.4vw,42px);line-height:1.28;font-weight:600}
+  .vhero p{margin-top:10px;font-size:15px}
+  .vhero .btn{margin-top:18px;background:#fff;color:var(--ink)}
+  h2{font-family:var(--display);font-size:21px;font-weight:600;line-height:1.4}
+  section.s{padding-top:44px;scroll-margin-top:40px}
+  .pain{margin-top:16px;border-top:1px solid var(--line)}
+  .pain div{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .pain span{color:var(--muted)}
+  .pain b{font-weight:600}
+  .steps{list-style:none;margin-top:16px;display:grid;gap:14px}
+  .steps li{display:flex;gap:14px}
+  .steps i{font-style:normal;flex:0 0 28px;height:28px;border-radius:50%;background:var(--sand);display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:13px}
+  .earn{margin-top:16px;background:var(--sage-bg);border-radius:14px;padding:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+  .earn .big{font-family:var(--display);font-size:34px;font-weight:600;line-height:1.15;color:var(--ok)}
+  .earn small{display:block;font-size:13px;color:#3d5f57}
+  details.i{margin-top:12px;font-size:14px}
+  details.i summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--muted)}
+  details.i summary::-webkit-details-marker{display:none}
+  details.i summary::before{content:"i";width:20px;height:20px;border:1px solid var(--muted);border-radius:50%;display:grid;place-items:center;font-size:12px;font-family:var(--display)}
+  details.i p{color:#4A4437;padding-bottom:8px}
+  .card{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+  .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .slot{position:relative;aspect-ratio:3/4;border:1.5px dashed #CFCBC2;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;overflow:hidden;padding:4px;line-height:1.4}
+  .slot.full{border-style:solid;border-color:var(--sage)}
+  .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .slot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .slot:focus-within{outline:2px solid var(--ok);outline-offset:2px}
+  label.f{display:block;font-size:13px;color:var(--muted);margin:16px 0 5px}
+  .in1{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg)}
+  .in1:focus{outline:2px solid var(--sage);background:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;border:0}
+  .chips{margin-top:16px}
+  .chips legend{font-size:13px;color:var(--muted);margin-bottom:5px}
+  .chips label{position:relative}
+  .chips input{position:absolute;opacity:0}
+  .chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--bg);cursor:pointer}
+  .chips input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chips input:focus-visible+span{outline:2px solid var(--ok);outline-offset:2px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:0;border-radius:12px;padding:0 24px;background:var(--ink);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn.w{width:100%;margin-top:20px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.5}
+  .err{color:#9B1C1C;font-size:14px;margin-top:10px}
+  .err:empty{display:none}
+  .fine{font-size:13px;color:var(--muted);margin-top:10px}
+  .fine a{color:inherit}
+  .done{text-align:center;padding:30px 20px}
+  .done p{margin:8px 0 18px;color:#4A4437}
+  .done .btn{width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="lloop-topbar" data-back="index.html" data-back-th="หน้าหลัก" data-back-en="Home"></header>
+
+<div class="vhero">
+  <video id="hv" autoplay muted loop playsinline aria-hidden="true"></video>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="in">
+    <h1 data-i18n="Your worn once dress<br>can earn for you">ชุดที่ใส่ครั้งเดียว<br>ให้มีรายได้ต่อ</h1>
+    <p data-i18n="It stays yours. LLOOP finds the renters.">ชุดยังเป็นของคุณ LLOOP หาผู้เช่าให้</p>
+    <a class="btn" href="#join" data-i18n="Send my dress">ส่งชุดของฉัน</a>
+  </div>
+</div>
+
+<main class="contain">
+  <section class="s">
+    <h2 data-i18n="We take care of the hard part">เรื่องยุ่ง LLOOP ดูแลให้</h2>
+    <div class="pain">
+      <div><span data-i18n="Photos that do not sell the dress">ถ่ายรูปเองแล้วชุดไม่สวยเท่าตัวจริง</span><b data-i18n="We turn your photos into a listing people want">เราทำรูปให้น่าเช่า จากรูปที่คุณส่งมา</b></div>
+      <div><span data-i18n="Answering chats all day">ต้องตอบแชตทั้งวัน</span><b data-i18n="We answer, book and collect payment">เราตอบแชต รับจอง และรับเงินให้</b></div>
+      <div><span data-i18n="Not sure who is renting">ไม่รู้ว่าใครมาเช่า</span><b data-i18n="We verify renters and hold a deposit">เราตรวจตัวตนและเก็บมัดจำก่อนส่ง</b></div>
+      <div><span data-i18n="Worried it will not come back">กลัวไม่ได้ชุดคืน</span><b data-i18n="We follow up and prepare every document">เราตามคืน และเตรียมเอกสารให้ครบทุกขั้นตอน</b></div>
+    </div>
+  </section>
+
+  <section class="s">
+    <h2 data-i18n="How it works">เริ่มง่าย ๆ 3 ขั้น</h2>
+    <ol class="steps">
+      <li><i>1</i><div data-i18n="Send photos of your dress">ส่งรูปชุดให้ทีมดู</div></li>
+      <li><i>2</i><div data-i18n="We prepare the photos and list it, the dress stays with you">เราทำรูปและลงเว็บให้ ชุดอยู่กับคุณ</div></li>
+      <li><i>3</i><div data-i18n="Clean and ship when it is booked, then get paid">มีคนเช่าค่อยซักและส่ง แล้วรับเงิน</div></li>
+    </ol>
+  </section>
+
+  <section class="s">
+    <h2 data-i18n="You keep 90%">คุณได้ 90% ของค่าเช่า</h2>
+    <div class="earn">
+      <div><small data-i18n="Example rent 459 baht">ตัวอย่างค่าเช่า 459 บาท</small><small data-i18n="You receive">คุณได้รับ</small><div class="big">413 <span style="font-size:16px" data-i18n="baht">บาท</span></div></div>
+      <small data-i18n="per rental">ต่อครั้ง</small>
+    </div>
+    <details class="i"><summary data-i18n="How this is worked out">คิดอย่างไร</summary>
+      <p data-i18n="LLOOP takes 10% of the rent. Cleaning and shipping are yours to arrange. We agree the rent with you before listing.">LLOOP รับ 10% ของค่าเช่า ค่าซักและค่าส่งเป็นส่วนที่คุณดูแล และเราตกลงค่าเช่ากับคุณก่อนลงเว็บ</p>
+    </details>
+    <details class="i"><summary data-i18n="Your owner score">คะแนนเจ้าของชุด</summary>
+      <p data-i18n="Everyone starts at 100. A dress that matches its photos, arrives clean and on time keeps your score high and gets shown first.">ทุกคนเริ่มที่ 100 คะแนน ชุดตรงรูป สะอาด และส่งตรงเวลา ช่วยรักษาคะแนนให้สูง และได้แสดงก่อน</p>
+    </details>
+  </section>
+
+  <section class="s" id="join">
+    <h2 data-i18n="Send your first dress">ส่งชุดแรกของคุณ</h2>
+
+    <div class="card done" id="closed" hidden>
+      <h2 data-i18n="Opening soon">เปิดรับเร็ว ๆ นี้</h2>
+      <p data-i18n="Add us on LINE to hear first">เพิ่มเพื่อนไว้ รู้ก่อนใคร</p>
+      <a class="btn" href="https://line.me/R/ti/p/@lloop" data-i18n="Add LLOOP on LINE">เพิ่มเพื่อน LINE LLOOP</a>
+    </div>
+
+    <form class="card" id="form" novalidate hidden>
+      <div class="slots" id="slots"></div>
+      <p class="fine" data-i18n="Your own real photos in daylight. If there is a flaw, add it in the last box.">รูปจริงที่คุณถ่ายเอง แสงธรรมชาติ มีตำหนิถ่ายไว้ในช่องสุดท้าย</p>
+      <div class="two">
+        <div><label class="f" for="brand" data-i18n="Brand">แบรนด์</label><input class="in1" id="brand" maxlength="60" autocomplete="off"></div>
+        <div><label class="f" for="price" data-i18n="Shop price (baht)">ราคาช็อป (บาท)</label><input class="in1" id="price" inputmode="numeric" maxlength="7" autocomplete="off"></div>
+      </div>
+      <fieldset class="chips" id="size"><legend data-i18n="Size">ไซซ์</legend></fieldset>
+      <fieldset class="chips" id="cond"><legend data-i18n="Condition">สภาพ</legend></fieldset>
+      <div id="who">
+        <label class="f" for="name" data-i18n="Your name">ชื่อของคุณ</label><input class="in1" id="name" maxlength="80" autocomplete="name">
+        <label class="f" for="phone" data-i18n="Phone">เบอร์โทร</label><input class="in1" id="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
+      </div>
+      <button class="btn w" id="send" type="submit" data-i18n="Send to LLOOP">ส่งให้ทีมดู</button>
+      <div class="err" id="err" role="alert"></div>
+      <p class="fine" data-i18n="By sending, you agree that LLOOP may use this to review your dress and contact you. <a href='privacy.html'>Privacy</a>">กดส่งแล้วถือว่ายินยอมให้ LLOOP ใช้ข้อมูลนี้เพื่อพิจารณาชุดและติดต่อกลับ <a href="privacy.html">ความเป็นส่วนตัว</a></p>
+    </form>
+
+    <div class="card done" id="done" hidden tabindex="-1">
+      <h2 data-i18n="We have your dress">ได้รับชุดของคุณแล้ว</h2>
+      <p data-i18n="Our team will review it and get back to you. Add us on LINE so we can chat.">ทีมจะดูชุดแล้วติดต่อกลับ เพิ่มเพื่อนไว้คุยกันสะดวกขึ้น</p>
+      <a class="btn" href="https://line.me/R/ti/p/@lloop" data-i18n="Add LLOOP on LINE">เพิ่มเพื่อน LINE LLOOP</a>
+      <button class="btn ghost" id="more" type="button" data-i18n="Send another dress">ส่งอีกชุด</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=50"></script>
+<script>
+// รับสมัครเจ้าของชุดฝากเช่า (21 ธ.ค. 69 · ร่าง) · แยกจาก LLOOP Original ไม่ใช้ api.js / app.js
+//   เปิดปิดที่ app_settings.consign_open_enabled (อ่านผ่าน site_flags) · ปิด = เห็นแค่ "เปิดรับเร็ว ๆ นี้"
+//   ?ref=ชื่อ = มาจากอินฟลูคนไหน · ?demo=1 = ลองหน้าได้ ไม่อัปรูป ไม่ส่งข้อมูล
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const t = (th, en) => (window.NAV && NAV.t ? NAV.t(th, en) : th);
+  const q = new URLSearchParams(location.search);
+  const DEMO = q.get('demo') === '1';
+  const sb = window.supabase ? window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY) : null;
+  if (CONFIG.ABOUT_HERO_VIDEO && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('hv').src = CONFIG.ABOUT_HERO_VIDEO;
+
+  const SLOTS = [['หน้า', 'Front', 1], ['หลัง', 'Back', 1], ['ป้าย', 'Label', 1], ['เพิ่ม', 'More', 0]];
+  let pics = [null, null, null, null];           // {blob, url} · url = อัปแล้ว กดส่งใหม่ไม่อัปซ้ำ
+  const view = [];
+
+  // ย่อรูปในเครื่อง: เบาลง และตัดพิกัดที่ฝังมากับรูปออก
+  const shrink = (file) => new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob((b) => (b ? ok(b) : no(new Error('img'))), 'image/jpeg', 0.86);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); };
+    im.src = u;
+  });
+  const uuid = () => {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  };
+
+  function drawSlots() {
+    $('slots').textContent = '';
+    SLOTS.forEach(([th, en], n) => {
+      const el = document.createElement('label'); el.className = 'slot';
+      const s = document.createElement('span'); s.textContent = t(th, en); el.append(s);
+      if (view[n]) { el.classList.add('full'); const im = new Image(); im.src = view[n]; im.alt = t(th, en); el.append(im); }
+      const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.setAttribute('aria-label', t('รูป', 'Photo ') + t(th, en));
+      f.onchange = async () => {
+        if (!f.files[0]) return;
+        try {
+          const blob = await shrink(f.files[0]); pics[n] = { blob, url: null };
+          if (view[n]) URL.revokeObjectURL(view[n]); view[n] = URL.createObjectURL(blob); err(''); drawSlots();
+        } catch (e) { err(t('รูปนี้เปิดไม่ได้ ลองเลือกรูปอื่นหรือแคปหน้าจอ', 'This photo cannot be opened, please try another')); }
+      };
+      el.append(f); $('slots').append(el);
+    });
+  }
+  const CHIPS = { size: [['XS'], ['S'], ['M'], ['L'], ['XL'], ['Free size']], cond: [['new', 'ใหม่ป้ายห้อย', 'New with tag'], ['great', 'ดีมาก', 'Like new'], ['good', 'ดี', 'Good']] };
+  function drawChips() {
+    for (const [k, list] of Object.entries(CHIPS)) {
+      const cur = val(k); [...$(k).querySelectorAll('label')].forEach((x) => x.remove());
+      for (const [v, th, en] of list) {
+        const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+        i.type = 'radio'; i.name = k; i.value = v; i.checked = v === cur; s.textContent = th ? t(th, en) : v; l.append(i, s); $(k).append(l);
+      }
+    }
+  }
+  const val = (k) => (document.querySelector(`input[name="${k}"]:checked`) || {}).value || '';
+  const err = (m) => { $('err').textContent = m; };
+
+  const MSG = {
+    photos: ['ใส่รูปหน้า หลัง และป้ายก่อนนะคะ', 'Please add front, back and label photos'],
+    brand: ['ใส่แบรนด์ก่อนนะคะ', 'Please add the brand'], price: ['ใส่ราคาช็อปเป็นตัวเลขนะคะ', 'Please add the shop price'],
+    size: ['เลือกไซซ์ก่อนนะคะ', 'Please choose a size'], condition: ['เลือกสภาพชุดก่อนนะคะ', 'Please choose the condition'],
+    name: ['ใส่ชื่อก่อนนะคะ', 'Please add your name'], phone: ['ตรวจเบอร์โทรอีกครั้งนะคะ', 'Please check your phone number'],
+    closed: ['ตอนนี้ปิดรับชั่วคราว ทัก LINE ไว้ได้เลยค่ะ', 'Closed for now, please message us on LINE'],
+    contact: ['ทัก LINE LLOOP ให้ทีมช่วยดูนะคะ', 'Please message LLOOP on LINE'],
+    many: ['ทีมกำลังดูชุดที่ส่งมาแล้ว รอผลก่อนส่งเพิ่มนะคะ', 'We are still reviewing your dresses, please wait before sending more'],
+    busy: ['มีคนส่งพร้อมกันเยอะ อีก 1 นาทีลองใหม่นะคะ', 'Many people are sending now, please try again in a minute'],
+    upload: ['ส่งรูปไม่สำเร็จ ตรวจเน็ตแล้วกดส่งอีกครั้งนะคะ', 'Upload failed, please check your connection and send again'],
+    net: ['ส่งไม่สำเร็จ กดส่งอีกครั้งนะคะ', 'Could not send, please try again'],
+  };
+  const say = (k) => err(t(...(MSG[k] || MSG.net)));
+
+  $('form').onsubmit = async (ev) => {
+    ev.preventDefault(); err('');
+    const phone = $('phone').value.replace(/\D/g, '').replace(/^66(?=\d{8,9}$)/, '0'), price = $('price').value.replace(/[,\s฿]/g, '');
+    const bad = SLOTS.some((s, n) => s[2] && !pics[n]) ? 'photos' : !$('brand').value.trim() ? 'brand' : !/^\d{3,6}$/.test(price) || +price > 500000 ? 'price'
+      : !val('size') ? 'size' : !val('cond') ? 'condition' : $('name').value.trim().length < 2 ? 'name' : !/^0\d{8,9}$/.test(phone) ? 'phone' : '';
+    if (bad) { say(bad); const f = { brand: 'brand', price: 'price', name: 'name', phone: 'phone' }[bad]; if (f) $(f).focus(); return; }
+    const b = $('send'); b.disabled = true; b.textContent = t('กำลังส่ง', 'Sending');
+    try {
+      if (!DEMO) {
+        for (const p of pics) {
+          if (!p || p.url) continue;
+          const path = `lend/${uuid()}.jpg`;
+          const { error } = await sb.storage.from('uploads').upload(path, p.blob, { contentType: 'image/jpeg' });
+          if (error) { say('upload'); return; }
+          p.url = sb.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+        }
+        const { data, error } = await sb.rpc('lister_apply', { p: {
+          name: $('name').value.trim(), phone, ref: q.get('ref') || '', consent: true,
+          item: { brand: $('brand').value.trim(), size: val('size'), shop_price: price, condition: val('cond'), photos: pics.filter(Boolean).map((p) => p.url) } } });
+        if (error || !data || !data.ok) { say(data && data.error); return; }
+      }
+      $('form').hidden = true; $('done').hidden = false; $('done').scrollIntoView({ block: 'center' }); $('done').focus({ preventScroll: true });
+    } catch (e) { say('net'); } finally { b.disabled = false; b.textContent = t('ส่งให้ทีมดู', 'Send to LLOOP'); }
+  };
+  // ส่งอีกชุด: จำชื่อกับเบอร์ไว้ให้ ไม่ต้องกรอกซ้ำ
+  $('more').onclick = () => {
+    pics = [null, null, null, null]; view.splice(0).forEach((u) => u && URL.revokeObjectURL(u));
+    $('brand').value = $('price').value = ''; document.querySelectorAll('.chips input').forEach((i) => { i.checked = false; });
+    drawSlots(); $('who').hidden = true; $('done').hidden = true; $('form').hidden = false; $('join').scrollIntoView();
+  };
+
+  drawSlots(); drawChips();
+  window.addEventListener('lloop:lang', () => { drawSlots(); drawChips(); err(''); });
+  (async () => {
+    let on = DEMO;
+    if (!on && sb) { try { const { data } = await sb.rpc('site_flags'); on = !!data && ['true', '1'].includes(String(data.consign_open_enabled)); } catch (e) { on = false; } }
+    $('form').hidden = !on; $('closed').hidden = on;
+  })();
+})();
+</script>
+</body>
+</html>
