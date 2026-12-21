@@ -1300,7 +1300,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
     <div id="backupPicker" class="backuppick" hidden></div>
     <div id="recoWith" class="recowith"></div>
     <div class="cta">
-      <span class="price">${subCovers(g) ? `<span style="color:var(--sage)">${lang==='th'?'รวมในแพ็กเกจ':'Included in plan'}${subCapLabel(g)}</span>` : priceText(g)}</span>
+      <span class="price">${subCovers(g) ? `<span style="color:var(--sage)">${lang==='th'?'รวมในแพ็กเกจ':'Included in plan'}${subCapLabel(g)}</span>` : `<span id="barPrice">${barPriceHtml(g, g.price, 3)}</span>`}</span>
       ${subCovers(g) || !hasPrice(g) ? '' : `<button class="cartbtn" onclick="addToCart('${g.id}')" title="${lang==='th'?'เพิ่มลงตะกร้า':'Add to cart'}">+ ${lang==='th'?'ตะกร้า':'Cart'}</button>`}
       <button id="bookBtn" ${hasPrice(g) ? '' : 'disabled style="opacity:.55"'} onclick="reserve('${g.id}')">${hasPrice(g) ? t('reserveBtn') : (lang==='th'?'เปิดจองเร็ว ๆ นี้':'Opening soon')}</button>
     </div>
@@ -1322,6 +1322,7 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
   loadFit(g.code || g.id);  // สรุปฟิตจากลุคจริงในชุมชน (Lemon8: trust)
   loadSocialProof(g.code || g.id);  // มีคนเช่า/ดู/หมายตา (social proof)
   loadRecommendWith(g.code || g.id);  // คนที่ดูชุดนี้ ดูชุดเหล่านี้ด้วย
+  if (gDur !== 3) refreshBarPrice(g.id);
   if (useDate) checkAvail(g.id);  // โชว์สถานะวันที่เลือกจากหน้าแรกทันที
   else if (gUseDate) { const m = $('#availMsg'); m.className = 'availmsg busy'; m.textContent = lang === 'th' ? `${fmtDay(gUseDate)} ส่งไม่ทันค่ะ เลือกวันใหม่นะคะ` : `${fmtDay(gUseDate)} is too soon to deliver. Please pick another date`; }
   $('#overlay').scrollTop = 0; const sh = $('#sheet'); if (sh) sh.scrollTop = 0;
@@ -1740,6 +1741,28 @@ async function joinQueue(id, date) {
   }
 }
 
+// ราคาแถบล่างต้องบอกว่าเป็นของกี่วัน และเปลี่ยนตามจำนวนวันที่แตะ (เดิมค้างที่เรท 3 วันจนกว่าจะเลือกวันที่)
+function barPriceHtml(g, price, days) {
+  if (!hasPrice(g)) return priceText(g);
+  return `${money(staffPrice(price))}<small style="font-size:11px;font-weight:400;color:var(--muted,#8C8B86);white-space:nowrap"> / ${days} ${lang === 'th' ? 'วัน' : days === 1 ? 'day' : 'days'}</small>${staffTag()}`;
+}
+function setBarPrice(g, price, days) {
+  const el = $('#barPrice'); if (el && days === gDur) el.innerHTML = barPriceHtml(g, price, days);
+}
+// ยังไม่เลือกวันที่: ถามเรทจากระบบด้วยวันแรกที่ส่งทัน · ยังไม่เข้าสู่ระบบ/ถามไม่ได้ = คงเรท 3 วันพร้อมป้าย "/ 3 วัน"
+async function refreshBarPrice(id) {
+  const g = GARMENTS.find(x => x.id === id); if (!g || !hasPrice(g) || subCovers(g)) return;
+  const days = gDur;
+  if (days === 3) { setBarPrice(g, g.price, 3); return; }
+  const el = $('#barPrice'); if (el) el.innerHTML = barPriceHtml(g, g.price, 3);
+  if (!_isLoggedIn() || ($('#useDate') && $('#useDate').value)) return;   // เลือกวันที่แล้ว สรุปยอดเป็นคนเติมราคาให้
+  const from = shipDates().first;
+  try {
+    const q = await window.API.quote(g.code || g.id, CUSTOMER, from, addDays(from, days - 1));
+    if (q && !q.error && q.rate) setBarPrice(g, q.rate, days);
+  } catch (e) { /* คงเรท 3 วันพร้อมป้าย */ }
+}
+
 // เลือกระยะเวลาเช่า → คำนวณยอดใหม่
 function setDur(id, d) {
   gDur = d;
@@ -1747,6 +1770,7 @@ function setDur(id, d) {
   const date = $('#useDate') && $('#useDate').value;
   if (date && flowFix()) checkAvail(id);   // เปลี่ยนจำนวนวัน = เช็กทั้งช่วงใหม่ (ในนั้นคิดยอดใหม่ให้ด้วย)
   else if (date) renderQuote(id, date);
+  refreshBarPrice(id);
 }
 
 // สรุปยอดเต็ม: ค่าเช่า + มัดจำ + ค่าส่ง + วันส่ง/คืน (เรียก quote_rental)
@@ -1773,6 +1797,7 @@ async function renderQuote(id, date) {
   const mess = dateMode(date) === 'mess';
   const sp = shipSplit(q.shipping, q._rm);
   // ราคาพนักงานคิดตอนจอง (ฐานข้อมูลลดให้เอง) หน้าสรุปจึงลดให้เห็นก่อน
+  if (q.rate) setBarPrice(g, q.rate, Number(q.days) || gDur);   // แถบล่าง = เรทเดียวกับสรุปยอด (ก่อนหักราคาพนักงาน)
   q.total = Math.round((q.total || 0) - (q.rate || 0) + staffPrice(q.rate)); q.rate = staffPrice(q.rate);
   const { credit: creditApplied, net: netTotal } = payParts(q);
   const kyc = q.kyc_required ? `<div class="kycnote">
