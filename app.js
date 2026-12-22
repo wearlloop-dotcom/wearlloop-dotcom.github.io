@@ -1283,7 +1283,6 @@ fabric?`<span class="ftag">${fabric}</span>`:'',
   const tipText = x => String(x).replace(/([ก-๙])([A-Za-z])/g,'$1 $2').replace(/([A-Za-z])([ก-๙])/g,'$1 $2');
   const tips = tipList.map((x,i) =>`<div class="trow">${tipLabels[i]?`<b class="tl">${tipLabels[i]}</b>`:'<i></i>'}${tipText(x)}</div>`).join('');
 
-  gMess = false;
   const useDate = gUseDate && dateMode(gUseDate) !== 'no' ? gUseDate : '';   // วันที่ค้างมาจากหน้าแรกหรือลิงก์ ต้องยังส่งทัน
   const galImgs = galleryPhotos(g);
   const chart = sizeChartPhoto(g);
@@ -1698,12 +1697,14 @@ function fmtDate(s) {
 }
 
 // ===== เลือกได้เฉพาะวันที่ส่งทัน (เกณฑ์อยู่ใน api.js · shipDates) =====
-let gMess = false;     // เช่า 1 วัน พัสดุทัน แต่ลูกค้าเลือกเมสเซนเจอร์เอง
-// [21 ธ.ค. 69 · สวิตช์ messenger_fare] ค่ารถจ่ายไรเดอร์ตอนรับชุด · เช่า 1 วันส่งเมสเซนเจอร์ได้ ไม่คิดค่าพัสดุ (book_messenger) · ปิด = แบบเดิม
+// [22 ธ.ค. 69 · สวิตช์ messenger_fare] ค่ารถตามระยะทางจริง จ่ายไรเดอร์ตอนรับชุด · เช่า 1 วันส่งเมสเซนเจอร์เท่านั้น (พัสดุไปกลับไม่ทัน) ไม่คิดค่าพัสดุ (book_messenger) · ปิด = แบบเดิม
 const messFare = () => !!(window.LLHoles && LLHoles.flagSync('messenger_fare'));
 const messMin = () => messFare() ? 1 : MESS_DAYS;
-const messPick = ds => messFare() && gDur === 1 && dateMode(ds) === 'ok' && shipDates().zone !== 'far';   // เลือกวิธีส่งเองได้
-const isMess = ds => dateMode(ds) === 'mess' || (gMess && messPick(ds));   // การจองนี้ส่งเมสเซนเจอร์
+const oneDay = ds => messFare() && gDur === 1 && dateMode(ds) === 'ok';   // เช่า 1 วัน = เมสเซนเจอร์เสมอ
+const isMess = ds => dateMode(ds) === 'mess' || oneDay(ds);   // การจองนี้ส่งเมสเซนเจอร์
+const farOne = () => messFare() && shipDates().zone === 'far';   // ต่างจังหวัด เมสเซนเจอร์ไปไม่ถึง → ไม่มีเช่า 1 วัน
+// ภาพลายเส้นไรเดอร์ (เส้นเดียว ไม่มีสีพื้น)
+const RIDER_ART = `<svg class="riderart" viewBox="0 0 64 40" width="56" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="31" r="6"/><circle cx="51" cy="31" r="6"/><path d="M19 31h22l6-12h-9"/><path d="M47 19l4 12"/><path d="M24 31l3-9h11"/><rect x="6" y="12" width="13" height="11" rx="2"/><path d="M12.5 12v11"/><circle cx="34" cy="6" r="3"/><path d="M33 9l-3 9 8 4"/><path d="M31 12l7 2"/></svg>`;
 const MESS_DAYS = 3;   // เมสเซนเจอร์เช่าตั้งแต่ 3 วัน · สั้นกว่านี้ยอดมีค่าพัสดุอยู่ด้วย ลูกค้าจะจ่ายซ้ำกับค่ารถ
 const shipDates = () => window.API.shipDates(shipAddress());   // ที่อยู่ที่เลือกสำหรับการจองนี้ (ไม่ได้เลือก = ที่อยู่ในโปรไฟล์)
 // 'ok' = พัสดุทัน · 'mess' = ต้องใช้เมสเซนเจอร์ · 'no' = เลือกไม่ได้
@@ -1725,27 +1726,27 @@ function syncMess(id, free) {
   const box = $('#messBox'); if (!box) return;
   const th = lang === 'th', date = $('#useDate').value, must = !!date && free !== false && dateMode(date) === 'mess', min = messMin();
   if (must && gDur < min) gDur = min;
-  const pick = !must && !!date && free !== false && messPick(date), on = must || (pick && gMess), fare = messFare();
-  document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = must && d < min; });
+  if (farOne() && gDur === 1) gDur = 3;
+  const one = !must && !!date && free !== false && oneDay(date), on = must || one, fare = messFare();
+  document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = (must && d < min) || (d === 1 && farOne()); });
   const cart = $('#sheet .cartbtn'); if (cart) cart.hidden = on;
   const g = GARMENTS.find(x => x.id === id), btn = $('#bookBtn');
   if (btn && hasPrice(g)) btn.textContent = on ? (th ? 'จอง ส่งเมสเซนเจอร์' : 'Book by messenger') : t('reserveBtn');
   const next = shipDates().parcel, was = !!($('#messOk') && $('#messOk').checked);
   const info = !fare ? infoI(`พัสดุส่งไม่ทันวันนี้ค่ะ\nค่ารถไม่รวมในยอดโอน ทีมแจ้งยอดในแชต\nเช่าตั้งแต่ ${MESS_DAYS} วัน`, `This date is too soon for a parcel\nThe fare is not in the transfer total. Our team confirms it in chat\nRentals of ${MESS_DAYS} days or more`)
-    : infoI('ค่ารถขึ้นอยู่กับระยะทางและเวลาที่เรียก\nเราแจ้งราคาจริงทาง LINE และเรียกรถเมื่อคุณตอบตกลง\nถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ค่ารอและค่ารถรอบใหม่คิดตามจริงค่ะ', 'The fare depends on distance and time of day\nWe send you the real fare on LINE and call the rider once you say yes\nIf nobody is there to receive it, waiting and a new trip are charged at cost');
-  const ok = `<label><input type="checkbox" id="messOk"${was && on ? ' checked' : ''}>${th ? (fare ? 'ตกลง จ่ายค่ารถกับไรเดอร์' : 'ตกลง ส่งด้วยเมสเซนเจอร์') : (fare ? 'OK, I pay the rider' : 'OK, send it by messenger')}</label>`;
-  const line = `<p>${th ? (fare ? 'กรุงเทพฯ และปริมณฑล จ่ายค่ารถตอนรับชุด' : 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง') : (fare ? 'Bangkok and nearby. Pay the rider when the dress arrives' : 'Bangkok and nearby only. You pay the fare by distance')}</p>`;
-  box.innerHTML = must ? `<div class="messbox">
+    : infoI(`ค่ารถคิดตามระยะทางจริง เรียกผ่านแอป ตัวเลขขึ้นลงได้บ้างตามช่วงเวลา\nเราแจ้งยอดทาง LINE และเรียกรถเมื่อคุณตอบตกลง\nถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ค่ารอและค่ารถรอบใหม่คิดตามจริงค่ะ${one ? '\nเช่า 1 วัน พัสดุไปกลับไม่ทัน จึงส่งและคืนด้วยเมสเซนเจอร์ค่ะ' : ''}`, `The fare is by actual distance. App fares can go up or down with the time of day\nWe send you the fare on LINE and call the rider once you say yes\nIf nobody is there to receive it, waiting and a new trip are charged at cost${one ? '\nA parcel cannot go and return within 1 day, so 1 day rentals go by messenger' : ''}`);
+  const ok = `<label><input type="checkbox" id="messOk"${was && on ? ' checked' : ''}>${th ? (fare ? (one ? 'ตกลง จ่ายค่ารถขาไปและขากลับ' : 'ตกลง จ่ายค่ารถกับไรเดอร์') : 'ตกลง ส่งด้วยเมสเซนเจอร์') : (fare ? (one ? 'OK, I pay the fare both ways' : 'OK, I pay the rider') : 'OK, send it by messenger')}</label>`;
+  const line = `<p>${th ? (fare ? (one ? 'กรุงเทพฯ และปริมณฑล ผู้เช่าจ่ายค่ารถขาไปและขากลับตามจริง' : 'กรุงเทพฯ และปริมณฑล ค่ารถตามระยะทางจริง จ่ายตอนรับชุด') : 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง') : (fare ? (one ? 'Bangkok and nearby. You pay the fare both ways at cost' : 'Bangkok and nearby. Fare by actual distance, paid to the rider on arrival') : 'Bangkok and nearby only. You pay the fare by distance')}</p>`;
+  box.innerHTML = must ? `<div class="messbox">${fare ? RIDER_ART : ''}
     <b>${th ? `${fmtDay(date)} ส่งด้วยเมสเซนเจอร์ค่ะ` : `${fmtDay(date)} goes by messenger`}${info}</b>
     ${line}${ok}
     <button type="button" onclick="jumpDate('${id}','${next}')">${th ? `เปลี่ยนเป็น ${fmtDay(next)} ส่งพัสดุทัน` : `Switch to ${fmtDay(next)}, parcel arrives in time`}</button>
-  </div>` : pick ? `<div class="messbox">
-    <b>${th ? 'เช่า 1 วัน เลือกวิธีส่งค่ะ' : '1 day rental. How should we send it?'}${info}</b>
-    <div class="messpick" role="group" aria-label="${th ? 'วิธีส่ง' : 'Delivery'}"><button type="button" class="${gMess ? '' : 'on'}" aria-pressed="${!gMess}" onclick="setMess('${id}',false)">${th ? 'พัสดุ' : 'Parcel'}</button><button type="button" class="${gMess ? 'on' : ''}" aria-pressed="${gMess}" onclick="setMess('${id}',true)">${th ? 'เมสเซนเจอร์' : 'Messenger'}</button></div>
-    ${gMess ? line + ok : ''}
+  </div>` : one ? `<div class="messbox">${RIDER_ART}
+    <b>${th ? 'เช่า 1 วัน ส่งและคืนด้วยเมสเซนเจอร์ค่ะ' : '1 day rentals go and return by messenger'}${info}</b>
+    ${line}${ok}
+    <button type="button" onclick="setDur('${id}',3)">${th ? 'เช่า 3 วัน ส่งพัสดุฟรี' : 'Rent 3 days, free parcel'}</button>
   </div>` : '';
 }
-function setMess(id, v) { gMess = v; syncMess(id); renderQuote(id, $('#useDate').value); }
 function jumpDate(id, ds) { gCalSel = ds; gCalMo = calMonthOf(ds); $('#useDate').value = ds; renderAvailCalendar(id); checkAvail(id); }
 // ก่อนจอง: วันที่ส่งทันจริง และถ้าต้องใช้เมสเซนเจอร์ ลูกค้ากดตกลงแล้ว
 function dateGate(id, date) {
@@ -1965,7 +1966,7 @@ async function showPayConfirm({ title, date, q, mess, backups, note, hold, ext, 
       ${hold ? `<div class="ps-sub">${TH ? `เรากันชุดนี้ไว้ให้ ${holdFor}ค่ะ` : `We hold the dress for ${holdFor} while you pay`}</div>` : ''}
       ${q.deposit && !(fix && parts) ? `<div class="ps-sub">${!fix ? (TH ? 'มัดจำคืนหลังเราตรวจชุด' : 'The deposit comes back after we check the dress') : TH ? `มัดจำโอนคืน${depWhen(true) || 'หลังเราตรวจชุด'}ค่ะ` : `The deposit is transferred back${depWhen(false) || ' after we check the dress'}`}</div>` : ''}
       ${payChannels(pay)}` : ''}
-    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${messFare() ? (TH ? 'ค่ารถจ่ายกับไรเดอร์ตอนรับชุด ไม่รวมในยอดนี้ค่ะ' : 'Pay the rider when the dress arrives. The fare is not in this total') + infoI('เราแจ้งราคาจริงทาง LINE และเรียกรถเมื่อคุณตอบตกลง', 'We send the real fare on LINE and call the rider once you say yes') : TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
+    ${mess ? `<div class="ps-note"${fix ? ' data-keep' : ''}>${messFare() ? (TH ? 'ค่ารถจ่ายกับไรเดอร์ตอนรับชุด ไม่รวมในยอดนี้ค่ะ' : 'Pay the rider when the dress arrives. The fare is not in this total') + infoI('ค่ารถตามระยะทางจริง เรียกผ่านแอป ตัวเลขขึ้นลงได้บ้างตามช่วงเวลา\nเราแจ้งยอดทาง LINE และเรียกรถเมื่อคุณตอบตกลง\nเช่า 1 วัน ค่ารถขากลับผู้เช่าดูแลเองค่ะ', 'Fare by actual distance. App fares can go up or down with the time of day\nWe send the fare on LINE and call the rider once you say yes\n1 day rentals: you also pay the return trip') : TH ? 'ทีมแจ้งค่ารถและนัดเวลาส่งในแชตค่ะ' : 'We confirm the fare and time in chat'}</div>` : ''}
     ${mess && due && slipUp && fix ? `<a class="ps-line" data-keep style="display:none" href="${messChat}" target="_blank" rel="noopener">${TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat'}</a>` : ''}
     ${slipUp}
     ${due || mess ? `<a class="${slipUp && !mess ? 'ps-alt' : 'ps-line'}" href="${chat}" target="_blank" rel="noopener">${due ? (slipUp ? (TH ? 'หรือส่งสลิปในแชต LINE ของ LLOOP' : 'Or send the slip in the LLOOP LINE chat') : TH ? 'เปิดแชต LINE ของ LLOOP เพื่อส่งสลิป' : 'Open the LLOOP LINE chat to send your slip') : (TH ? 'เปิดแชต LINE ของ LLOOP เพื่อนัดส่ง' : 'Open the LLOOP LINE chat')}</a>` : ''}
@@ -2571,6 +2572,7 @@ function openCart() {
   if (!gCart.length) { toast(TH ? 'ยังไม่มีชุดในตะกร้า' : 'Cart is empty'); return; }
   const date = [gCart[0].date, $('#useDate') && $('#useDate').value, gUseDate].find(d => dateMode(d) === 'ok') || '';   // วันที่พัสดุไม่ทัน = ให้เลือกใหม่
   gDur = (gCart[0] && gCart[0].dur) || gDur;   // ระยะเวลาของตะกร้า (กล่องเดียว = ระยะเวลาเดียว) ไม่หลุดจากหน้า detail
+  if (messFare() && gDur === 1) { gDur = 3; gCart.forEach(it => { it.dur = 3; }); saveCart(); }   // ตะกร้า = พัสดุ เช่า 1 วันส่งพัสดุไม่ทัน
   const items = gCart.map(it => {
     const live = photoSafeOn() ? GARMENTS.find(x => x.id === it.id) : null;   // photo_safe: รูปในตะกร้าที่จำไว้ก่อนหน้า ใช้รูปปัจจุบันแทน
     const cph = live ? gPhoto(live) : it.photo;
@@ -2596,7 +2598,7 @@ function openCart() {
         <input type="date" id="cartDate" min="${shipDates().parcel}" value="${date}" onchange="revalidateCart()">
         <div class="shipnote">${TH ? `พัสดุถึงทันใช้ตั้งแต่ <b>${fmtDay(shipDates().parcel)}</b>` : `Parcels arrive in time from <b>${fmtDay(shipDates().parcel)}</b>`}</div>
         <div class="durchips" id="cartDur">
-          <button data-d="1" class="${gDur === 1 ? 'on' : ''}" onclick="setCartDur(1)">${TH ? '1 วัน' : '1d'}</button>
+          ${messFare() ? '' : `<button data-d="1" class="${gDur === 1 ? 'on' : ''}" onclick="setCartDur(1)">${TH ? '1 วัน' : '1d'}</button>`}
           <button data-d="3" class="${gDur === 3 ? 'on' : ''}" onclick="setCartDur(3)">${TH ? '3 วัน' : '3d'}</button>
           <button data-d="5" class="${gDur === 5 ? 'on' : ''}" onclick="setCartDur(5)">${TH ? '5 วัน' : '5d'}</button>
         </div>
