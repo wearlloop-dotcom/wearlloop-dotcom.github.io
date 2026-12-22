@@ -281,7 +281,7 @@ function billHtml(s){
       ${hostFree?`<div class="trow"><span class="muted">ชุดของคุณ</span><span style="color:var(--ok)">เช่าฟรี</span></div>`:''}
       ${hostFree && s.host_clean>0?`<div class="trow"><span class="muted">ค่าทำความสะอาด</span><span>${baht(s.host_clean)}</span></div>`:''}
       ${s.deposit_sum>0?`<div class="trow"><span class="muted">มัดจำ (คืนหลังตรวจชุด)</span><span>${baht(s.deposit_sum)}</span></div>`:''}
-      <div class="trow"><span class="muted">ค่าส่ง</span><span>${s.shipping>0?baht(s.shipping):'ส่งฟรี'}</span></div>
+      <div class="trow"><span class="muted">${s.messenger?'ค่ารถไปกลับ':'ค่าส่ง'}</span><span>${s.messenger?'ผู้เช่าจ่ายไรเดอร์เอง':s.shipping>0?baht(s.shipping):'ส่งฟรี'}</span></div>
       <div class="trow hl"><span>รวมโอน</span><span>${baht(s.total)}</span></div>
     </div>
     ${shipTo}
@@ -351,7 +351,7 @@ async function onPaid(){
 function applyBill(b){
   if(!b || !SUMMARY) return false;
   const before = SUMMARY.total;
-  ['rate_sum','discount','discount_pct','deposit_sum','shipping','total','host_free','host_clean','host_code'].forEach(k=>{ if(b[k]!=null) SUMMARY[k] = b[k]; });
+  ['rate_sum','discount','discount_pct','deposit_sum','shipping','messenger','total','host_free','host_clean','host_code'].forEach(k=>{ if(b[k]!=null) SUMMARY[k] = b[k]; });
   return before !== SUMMARY.total;
 }
 // ถามสถานะบิลเป็นระยะ (เฉพาะตอนเปิดหน้าอยู่) จนขึ้นว่าจ่ายแล้ว
