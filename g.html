@@ -111,6 +111,7 @@
 <script src="promptpay.js?v=52"></script>
 <script src="holes.js?v=1"></script>
 <script src="api.js?v=79"></script>
+<script src="contract-gate.js?v=1"></script>
 <script>
 // ============================================================
 //  g.html — สแกน QR ที่ป้ายชุด/บูธ → ดูชุด+ราคา → เลือกวัน → จองในระบบ
@@ -245,7 +246,8 @@ async function onPick(){
     sum.innerHTML = `
       <div class="qhd">สรุปยอด · ${q.days} วัน</div>
       ${row('ค่าเช่า', baht(q.rate))}
-      ${q.deposit > 0 ? row('มัดจำ (คืนหลังตรวจชุด)', baht(q.deposit)) : ''}
+      ${q.deposit > 0 ? row('มัดจำ', baht(q.deposit)) : ''}
+      ${q.deposit > 0 ? `<div class="qdates">มัดจำโอนคืนเข้าบัญชีธนาคารของคุณ หลังได้รับชุดคืนและตรวจเรียบร้อยค่ะ</div>` : ''}
       ${row('ค่าส่งขาไป', q.shipping > 0 ? baht(q.shipping) : 'ฟรี (เช่า 3 วันขึ้นไป)')}
       ${row('รวมโอน', baht(q.total), true)}
       <div class="qdates">วันแรก (วันรับ/ใช้งาน): <b>${fmtDate(q.use_date)}</b> · เช่า ${q.days} วัน</div>
@@ -263,6 +265,11 @@ async function onBook(){
   if (from < parcelDay()){ onPick(); return; }
   const to = addDays(from, gDur - 1);
   const btn = $('#bookBtn'); if (btn){ btn.disabled = true; btn.textContent = 'กำลังจอง…'; }
+  const reBtn = () => { if (btn){ btn.disabled = false; btn.textContent = 'จองชุดนี้ · ล็อกไว้ให้'; } };
+  // ด่านเดียวกับหน้าร้าน (app.js kycGate + ensureContract) · 22 ธ.ค. 69
+  const why = await rentGate();
+  if (why){ reBtn(); showGate(why); return; }
+  if (window.contractGate && !(await window.contractGate(CUSTOMER))){ reBtn(); toast('ยอมรับสัญญาเช่าก่อน แล้วกดจองอีกครั้งนะคะ'); return; }
   // เช็กว่างวันแรกอีกชั้น (กันชนนาทีสุดท้าย) — book_cart เป็นคนตัดสินจริง
   let free = true; try { free = await window.API.availableOn(G.id, from); } catch (e) {}
   if (free === false){
@@ -283,11 +290,50 @@ async function onBook(){
     window.track?.('booked', G.code, { total });
     renderDone(from, to, total, covered);
   } else {
-    if (btn){ btn.disabled = false; btn.textContent = 'จองชุดนี้ · ล็อกไว้ให้'; }
+    reBtn();
+    // ฐานข้อมูลปฏิเสธเพราะบัญชี ไม่ใช่เพราะชุดไม่ว่าง → บอกให้ตรงเหตุ
+    const em = String((res && res.error && (res.error.message || res.error)) || '') + ' ' + String((data && data.error) || '');
+    if (/kyc_required/i.test(em)){ showGate('kyc'); return; }
+    if (/rent_paused/i.test(em)){ showGate('paused'); return; }
+    if (!(res && !res.error && data && ((data.unavailable || []).length || /unavailable/i.test(String(data.error || ''))))){
+      toast('ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ'); return;
+    }
     toast('ชุดนี้เพิ่งถูกจองช่วงนั้นพอดี ลองวันอื่นนะคะ');
     try { BOOKED = await window.API.bookedRanges(G.id); } catch (e) {}
     onPick();
   }
+}
+
+// ชุดพรีเมียม/ดีไซเนอร์ ต้องยืนยันตัวตนก่อนเช่า (เกณฑ์เดียวกับ app.js isPremiumTier)
+function isPremiumTier(tier){ return /premium|designer|luxe|couture|ดีไซเนอร์|พรีเมียม/i.test(String(tier || '')); }
+// เช่าได้ไหม (customer_can_rent ผ่าน me-rpc) → null = ผ่าน · ตรวจไม่ได้ = ให้ผ่าน ฐานข้อมูลตรวจซ้ำตอนจอง
+async function rentGate(){
+  let g = { ok: true };
+  try {
+    if (window.meRpc){ const { data, error } = await window.meRpc('customer_can_rent', {}); if (!error && data) g = data; }
+  } catch (e) { console.warn(e); }
+  if (g.ok !== false) return null;
+  if (g.reason === 'unpaid' || g.reason === 'overdue' || g.reason === 'case') return g.reason;
+  if (g.reason === 'kyc_required') return (isPremiumTier(G && G.tier) || g.id_required) ? 'kyc' : null;
+  return null;
+}
+// บอกเหตุที่ยังจองไม่ได้ + ทางไปต่อ (เปิดในหน้าร้าน)
+function showGate(why){
+  const T = {
+    kyc:     ['ยืนยันตัวตนก่อนเช่านะคะ', 'แนบรูปบัตรและเซลฟี่ครั้งเดียว แล้วกลับมาจองชุดนี้ได้เลยค่ะ', 'index.html?go=kyc', 'ยืนยันตัวตน'],
+    unpaid:  ['มียอดค้างชำระอยู่ค่ะ', 'ชำระยอดเดิมก่อน แล้วจองชุดนี้ต่อได้เลยค่ะ', 'index.html?go=bill', 'ดูยอดที่ต้องชำระ'],
+    overdue: ['ส่งชุดเดิมคืนก่อนนะคะ', 'แจ้งเลขพัสดุส่งคืนแล้ว จองชุดนี้ต่อได้เลยค่ะ', 'index.html?go=return', 'แจ้งส่งคืน'],
+    case:    ['บัญชีพักการเช่าชั่วคราวค่ะ', 'ทักทีมงานใน LINE ได้เลย เราช่วยดูให้ค่ะ', 'index.html?go=orders', 'ดูออเดอร์ของฉัน'],
+    paused:  ['บัญชีพักการเช่าชั่วคราวค่ะ', 'ทักทีมงานใน LINE ได้เลย เราช่วยดูให้ค่ะ', 'index.html?go=orders', 'ดูออเดอร์ของฉัน'],
+  }[why];
+  if (!T) return;
+  const msg = $('#availMsg');
+  if (msg){
+    msg.className = 'availmsg busy';
+    msg.innerHTML = `${T[0]}<br>${T[1]}<br><a href="${T[2]}">${T[3]}</a>`;
+    try { msg.scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) { /**/ }
+  }
+  toast(T[0]);
 }
 
 function renderDone(from, to, total, covered){

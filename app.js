@@ -1931,9 +1931,11 @@ function arriveLine(day1) {
   return `<div class="qdates">${lang === 'th' ? 'ชุดถึงภายใน' : 'Arrives by'} <b>${fmtDay(day1)}</b></div>`;
 }
 // เครดิตในกระเป๋าหักเฉพาะค่าเช่า+ค่าส่ง ไม่แตะมัดจำ (เกณฑ์เดียวกับฐานข้อมูล) → ยอดโอนจริง
+// หลังจอง: ใช้ยอดที่ฐานข้อมูลกันไว้จริง (credit_applied = credit_applicable ตอนจอง) · ก่อนจอง/ระบบเก่า: ประมาณจากยอดในกระเป๋า
 function payParts(q) {
   const n = v => Math.round(Number(v) || 0);
-  const credit = Math.max(0, Math.min(n(CUSTOMER.credit_balance), n(q.rate) + n(q.shipping)));
+  const credit = q && q.credit_applied != null ? Math.max(0, n(q.credit_applied))
+    : Math.max(0, Math.min(n(CUSTOMER.credit_balance), n(q.rate) + n(q.shipping)));
   return { rate: n(q.rate), deposit: n(q.deposit), shipping: n(q.shipping), credit, net: Math.max(0, n(q.total) - credit) };
 }
 // จองแล้ว → จำยอดที่ระบบคิดให้ แล้วเปิดหน้าโอน · ปุ่ม "ชำระเงิน" ในออเดอร์เปิดยอดเดิมนี้ (ตะกร้า = ยอดเดียวทั้งกล่อง)
@@ -2208,9 +2210,24 @@ function bookFailKind(res) {
   const de = String((res && res.data && res.data.error) || '');
   if (/เซสชันหมดอายุ|เข้าสู่ระบบ|idToken|redirecting_to_login|ยังไม่พบบัญชี|unauthorized|no_customer/i.test(em)) return 'login';
   if (de === 'one_day_messenger') return 'mess1';   // [22 ธ.ค. 69] เช่า 1 วันต้องส่งเมสเซนเจอร์ (me-rpc)
+  if (/kyc_required/i.test(em + ' ' + de)) return 'kyc';      // ฐานข้อมูลขอยืนยันตัวตนก่อน (trg_rental_kyc_gate)
+  if (/rent_paused/i.test(em + ' ' + de)) return 'paused';    // บัญชีพักการเช่า (trg_rental_hold_gate)
   if (/unavailable/i.test(de)) return 'busy';
   if (/primary_unavailable/i.test(em)) return 'busy';   // ระยะปลอดภัยของคิวรับก่อน 1 วัน (buffer_trust_2026_12.sql)
   return 'retry';
+}
+// จองไม่ผ่านเพราะบัญชี (ไม่ใช่ชุดไม่ว่าง) → บอกให้ตรงเหตุ + พาไปทางที่ทำต่อได้ · จัดการแล้วคืน true
+function bookFailAccount(why) {
+  const TH = lang === 'th';
+  if (why === 'kyc') {
+    toast(TH ? 'ยืนยันตัวตนก่อนเช่านะคะ แล้วกดจองอีกครั้งได้เลยค่ะ' : 'Please verify your identity, then book again');
+    openKycRequired(); return true;
+  }
+  if (why === 'paused') {
+    toast(TH ? 'บัญชีพักการเช่าชั่วคราวค่ะ ทักทีมงานใน LINE ได้เลย เราช่วยดูให้ค่ะ' : 'Your account is paused for now. Message us on LINE and we will help');
+    return true;
+  }
+  return false;
 }
 // เซสชัน LINE หมดอายุกลางทาง → จำสิ่งที่เลือกไว้ แล้วชวนเข้าสู่ระบบอีกครั้ง (ลูกค้ากดจองเองอีกรอบ ไม่จองแทน)
 function reLogin(go, garmentId) {
@@ -2280,6 +2297,7 @@ async function reserve(id, useCredit) {
       const why = flowFix() ? bookFailKind(res) : 'busy';
       if (why === 'login') { reLogin('rent', id); return; }
       if (why === 'mess1') { toast(lang === 'th' ? 'เช่า 1 วันส่งเมสเซนเจอร์ค่ะ เลือกอีกครั้งนะคะ' : '1 day rentals go by messenger. Please choose again'); checkAvail(id); return; }
+      if (bookFailAccount(why)) return;
       toast(why === 'retry' ? (lang === 'th' ? 'ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap Book again')
         : flowFix() && gDur > 1 ? (lang === 'th' ? 'ช่วงวันที่เลือกต่อกับคิวจองอื่นค่ะ ลองลดจำนวนวัน หรือเลือกวันอื่นนะคะ' : 'These dates run into another booking. Try fewer days or another date')
         : (lang ==='th'?'ชุดนี้เพิ่งถูกจองวันนั้นพอดี ลองวันอื่นนะคะ':'Just got booked for that date. Please try another'));
@@ -2317,6 +2335,14 @@ async function reserve(id, useCredit) {
       // ระบบเดิม (ยังไม่มี deposit_due_remaining) → ข้อความเดิม
       fbTrack('Purchase', { content_ids:[g.code || g.id], content_name: g.name, value: d.paid || g.price, currency:'THB' });
       closeDetail();
+      // ฐานข้อมูลรุ่นใหม่: มัดจำยังต้องโอน (pending) → เปิดหน้าโอนยอดมัดจำ การจองยืนยันเมื่อสลิปผ่าน
+      if (d.pending && d.deposit_due > 0) {
+        const dep = Math.round(Number(d.amount_due ?? d.deposit_due) || 0);
+        const bp = payParts(booked), qd = { ...bp, credit: Math.round(Number(d.paid) || (bp.rate + bp.shipping)), net: dep };
+        openPay({ codes: [g.code], date, title: g.name, mess, q: qd, rentalId, shipTo: shipTag() },
+          lang === 'th' ? `จ่ายค่าเช่าด้วยเครดิตแล้ว โอนมัดจำ ฿${dep} เพื่อยืนยันการจองค่ะ` : `Rental paid with credit. Transfer the ฿${dep} deposit to confirm`);
+        return;
+      }
       const depNote = (d.deposit_due > 0) ? (lang ==='th'?`มัดจำ ฿${Math.round(d.deposit_due)} เก็บตอนรับชุด`:`deposit ฿${Math.round(d.deposit_due)} at pickup`) : '';
       if (mess) openPay({ codes: [g.code], date, title: g.name, mess, q: { ...payParts(booked), net: 0 }, rentalId, shipTo: shipTag() }, depNote);   // ยังต้องนัดเมสเซนเจอร์ในแชต
       else toast((lang ==='th'?`จ่ายด้วยเครดิตสำเร็จ · ${g.name}`:`Paid with credit · ${g.name}`) + (depNote ? ` · ${depNote}` : ''));
@@ -2342,6 +2368,8 @@ function creditDepositRemain(d) {
 
 // จองด้วยสิทธิ์วันเกิด (ฟรีถึงเพดาน · เกินจ่ายส่วนต่าง · มัดจำตามปกติ)
 async function bdayBook(id) {
+  // สิทธิ์วันเกิดยังไม่มีฝั่งฐานข้อมูล (birthday_status / birthday_reserve_dates) → ไม่ทำอะไร
+  if (!(window.API && window.API.birthdayOn && window.API.birthdayOn()) || !window.BDAY) return;
   if (!requireCustomer('rent', id)) return;
   const g = GARMENTS.find(x => x.id === id);
   const date = $('#useDate') && $('#useDate').value;
@@ -2735,6 +2763,7 @@ async function bookCartNow() {
     const why = flowFix() ? bookFailKind(res) : 'retry';
     if (why === 'login') { reLogin('cart'); return; }
     if (why === 'mess1') { setCartDur(3); toast(TH ? 'ตะกร้าเช่าตั้งแต่ 3 วันค่ะ' : 'Cart rentals start at 3 days'); return; }
+    if (bookFailAccount(why)) { closeCart(); return; }
     if (why === 'busy') { toast(TH ? 'มีชุดที่เพิ่งถูกจองวันนั้นค่ะ ลองเลือกวันอื่นนะคะ' : 'A dress was just booked for that date. Please try another'); revalidateCart(); return; }
     toast(TH ? 'จองไม่สำเร็จ ลองใหม่นะคะ' : 'Booking failed');
   }
