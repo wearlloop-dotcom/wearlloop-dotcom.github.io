@@ -1728,6 +1728,8 @@ function syncMess(id, free) {
   if (must && gDur < min) gDur = min;
   if (farOne() && gDur === 1) gDur = 3;
   const one = !must && !!date && free !== false && oneDay(date), on = must || one, fare = messFare();
+  // [22 ธ.ค. 69 · audit fix 6] วันด่วน (mess) + เช่า 1 วัน = หลังบ้านบันทึกไปกลับ → คำตกลงต้องบอกจ่ายขาไปและขากลับเหมือนกัน
+  const both = one || (must && gDur === 1);
   document.querySelectorAll('#durchips button').forEach(b => { const d = +b.dataset.d; b.classList.toggle('on', d === gDur); b.disabled = (must && d < min) || (d === 1 && farOne()); });
   const cart = $('#sheet .cartbtn'); if (cart) cart.hidden = on;
   const g = GARMENTS.find(x => x.id === id), btn = $('#bookBtn');
@@ -1735,8 +1737,8 @@ function syncMess(id, free) {
   const next = shipDates().parcel, was = !!($('#messOk') && $('#messOk').checked);
   const info = !fare ? infoI(`พัสดุส่งไม่ทันวันนี้ค่ะ\nค่ารถไม่รวมในยอดโอน ทีมแจ้งยอดในแชต\nเช่าตั้งแต่ ${MESS_DAYS} วัน`, `This date is too soon for a parcel\nThe fare is not in the transfer total. Our team confirms it in chat\nRentals of ${MESS_DAYS} days or more`)
     : infoI(`ค่ารถคิดตามระยะทางจริง เรียกผ่านแอป ตัวเลขขึ้นลงได้บ้างตามช่วงเวลา\nเราแจ้งยอดทาง LINE และเรียกรถเมื่อคุณตอบตกลง\nถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ค่ารอและค่ารถรอบใหม่คิดตามจริงค่ะ${one ? '\nเช่า 1 วัน พัสดุไปกลับไม่ทัน จึงส่งและคืนด้วยเมสเซนเจอร์ค่ะ' : ''}`, `The fare is by actual distance. App fares can go up or down with the time of day\nWe send you the fare on LINE and call the rider once you say yes\nIf nobody is there to receive it, waiting and a new trip are charged at cost${one ? '\nA parcel cannot go and return within 1 day, so 1 day rentals go by messenger' : ''}`);
-  const ok = `<label><input type="checkbox" id="messOk"${was && on ? ' checked' : ''}>${th ? (fare ? (one ? 'ตกลง จ่ายค่ารถขาไปและขากลับ' : 'ตกลง จ่ายค่ารถกับไรเดอร์') : 'ตกลง ส่งด้วยเมสเซนเจอร์') : (fare ? (one ? 'OK, I pay the fare both ways' : 'OK, I pay the rider') : 'OK, send it by messenger')}</label>`;
-  const line = `<p>${th ? (fare ? (one ? 'กรุงเทพฯ และปริมณฑล ผู้เช่าจ่ายค่ารถขาไปและขากลับตามจริง' : 'กรุงเทพฯ และปริมณฑล ค่ารถตามระยะทางจริง จ่ายตอนรับชุด') : 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง') : (fare ? (one ? 'Bangkok and nearby. You pay the fare both ways at cost' : 'Bangkok and nearby. Fare by actual distance, paid to the rider on arrival') : 'Bangkok and nearby only. You pay the fare by distance')}</p>`;
+  const ok = `<label><input type="checkbox" id="messOk"${was && on ? ' checked' : ''}>${th ? (fare ? (both ? 'ตกลง จ่ายค่ารถขาไปและขากลับ' : 'ตกลง จ่ายค่ารถกับไรเดอร์') : 'ตกลง ส่งด้วยเมสเซนเจอร์') : (fare ? (both ? 'OK, I pay the fare both ways' : 'OK, I pay the rider') : 'OK, send it by messenger')}</label>`;
+  const line = `<p>${th ? (fare ? (both ? 'กรุงเทพฯ และปริมณฑล ผู้เช่าจ่ายค่ารถขาไปและขากลับตามจริง' : 'กรุงเทพฯ และปริมณฑล ค่ารถตามระยะทางจริง จ่ายตอนรับชุด') : 'เฉพาะกรุงเทพฯ และปริมณฑล ค่ารถชำระเองตามระยะทาง') : (fare ? (both ? 'Bangkok and nearby. You pay the fare both ways at cost' : 'Bangkok and nearby. Fare by actual distance, paid to the rider on arrival') : 'Bangkok and nearby only. You pay the fare by distance')}</p>`;
   box.innerHTML = must ? `<div class="messbox">${fare ? RIDER_ART : ''}
     <b>${th ? `${fmtDay(date)} ส่งด้วยเมสเซนเจอร์ค่ะ` : `${fmtDay(date)} goes by messenger`}${info}</b>
     ${line}${ok}
@@ -4404,6 +4406,8 @@ async function confirmSwap() {
   if (btn) { btn.disabled = true; btn.textContent = th ? 'กำลังเปลี่ยน' : 'Swapping'; }
   const res = await window.API.swapRental(S.rentalId, a.code);
   if (!res || !res.ok) {
+    // [22 ธ.ค. 69 · audit fix 7] มีคำขอเหตุฉุกเฉินรอทีมตรวจ = เปลี่ยนชุดไม่ได้ชั่วคราว
+    if (res && res.error === 'emergency_open') { closeResched(); _swap = null; return toast(th ? 'ทีมกำลังดูคำขอเหตุฉุกเฉินของคุณอยู่ค่ะ รอผลก่อนนะคะ' : 'Our team is reviewing your request. Please wait for the result'); }
     toast(res && res.error === 'new_garment_unavailable' ? (th ? 'ชุดนี้เพิ่งมีผู้จอง เลือกชุดอื่นได้เลยค่ะ' : 'Just booked. Please pick another') : (th ? 'ลองอีกครั้งได้เลยค่ะ' : 'Please try again'));
     return openSwap(S.rentalId);
   }
