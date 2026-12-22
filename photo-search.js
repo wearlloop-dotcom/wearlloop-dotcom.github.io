@@ -1,11 +1,17 @@
 // ===== ค้นหาชุดจากรูป (draft) =====
 // ลูกค้าถ่าย/เลือกรูปชุดที่ชอบ → หา 3-6 ชุดในคลังที่หน้าตาใกล้เคียงที่สุด · แตะชุด = เปิด popup เดิม (openDetail)
-// ฟรีทั้งหมด: โมเดล MobileCLIP S0 (int8 ~12 MB) รันในเบราว์เซอร์ด้วย transformers.js · รูปลูกค้าไม่ออกจากเครื่อง
+// ฟรีทั้งหมด: โมเดล MobileCLIP S0 (int8 ~12 MB) รันในเบราว์เซอร์ด้วย transformers.js
+// ชุดที่ลูกค้าตามหา (20 ธ.ค. 69): สวิตช์ photo_log เปิด → ส่งรูปเล็ก + เวกเตอร์ + ชุดที่ใกล้สุด ไปเก็บทำข้อมูลสั่งซื้อ
+//   ใต้ผลค้นหา: กล่อง "ให้ LLOOP ซื้อมาให้เช่า" → ไปหน้า "อยากได้ชุดไหน บอกเราได้" (wish.html) แนบรูปที่ค้นไว้ให้เอง
+//   (เจ้าของ 20 ธ.ค. 69: ไม่แจ้งทางไลน์ ใช้เส้นทาง บอกเรา เดิม · น้ำเสียง "เราช่วยออกเงินให้ คุณไม่ต้องจ่ายแพง")
+//   สวิตช์ photo_log ปิด หรือส่งไม่สำเร็จ = รูปไม่ถูกเก็บ (กล่องยังใช้ได้ รูปส่งเฉพาะตอนลูกค้ากดส่งคำขอเอง)
 // ดัชนีรูปชุดของเรา = data/photo-index.json (สร้างด้วย scripts/build-photo-index.mjs โมเดลเดียวกัน)
 // โหลดโมเดล + ดัชนีเฉพาะตอนกดปุ่มเท่านั้น · โหลดไม่ได้ = บอกสั้น ๆ แล้วหน้าเว็บใช้ต่อได้ตามปกติ
 
 // สวิตช์ย้อนกลับ: false = ซ่อนปุ่ม ไม่โหลดอะไรเลย
 window.LLOOP_PHOTO_SEARCH = true;
+// สวิตช์ย้อนกลับ: false = ไม่โชว์กล่อง "ให้ LLOOP ซื้อมาให้เช่า" ใต้ผลค้นหา
+window.LLOOP_PHOTO_WISH = true;
 
 (function () {
   'use strict';
@@ -26,8 +32,14 @@ window.LLOOP_PHOTO_SEARCH = true;
     again:   () => TH() ? 'เลือกรูปใหม่' : 'Try another photo',
     fail:    () => TH() ? 'ตอนนี้ค้นจากรูปยังไม่พร้อมค่ะ ลองค้นด้วยชื่อหรือสีได้เลยค่ะ' : 'Photo search is not ready right now. Try searching by name or colour.',
     none:    () => TH() ? 'ยังไม่เจอชุดที่ใกล้เคียงค่ะ ลองรูปอื่นได้เลยค่ะ' : 'No close match yet. Try another photo.',
-    private: () => TH() ? 'รูปของคุณอยู่ในเครื่องนี้เท่านั้นค่ะ' : 'Your photo stays on this device',
+    private: () => _flags.log ? (TH() ? 'เราเก็บรูปไว้หาชุดให้ค่ะ' : 'We keep this photo to find it for you')
+                              : (TH() ? 'รูปของคุณอยู่ในเครื่องนี้เท่านั้นค่ะ' : 'Your photo stays on this device'),
+    askT:    () => TH() ? 'ไม่ต้องซื้อเองให้แพงค่ะ' : 'No need to pay full price',
+    askBtn:  () => TH() ? 'ให้ LLOOP ซื้อมาให้เช่า' : 'Ask LLOOP to get it',
   };
+  const CONF = window.CONFIG || {};
+  let _flags = { log: false }, _flagsP = null, _lastId = null, _lastPh = null;
+  const WISH_KEY = 'lloop_wish_photo';   // หน้า wish.html อ่านแล้วแนบรูปให้เอง
 
   let _tf = null, _model = null, _proc = null, _index = null, _ready = null;
 
@@ -101,6 +113,58 @@ window.LLOOP_PHOTO_SEARCH = true;
     return x;
   }
 
+  // ---------- ชุดที่ลูกค้าตามหา: สวิตช์ + ส่งรูปเก็บ (พลาดก็ไม่กระทบการค้นหา) ----------
+  function anonRpc(fn, body) {
+    if (!CONF.SUPABASE_URL || !CONF.SUPABASE_ANON_KEY || CONF.USE_MOCK) return Promise.resolve(null);
+    return fetch(CONF.SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CONF.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CONF.SUPABASE_ANON_KEY },
+      body: JSON.stringify(body || {}),
+    }).then(r => r.ok ? r.json() : null).catch(() => null);
+  }
+  function loadFlags() {
+    if (!_flagsP) _flagsP = anonRpc('photo_search_flags', {}).then(f => { _flags = { log: !!(f && f.log) }; return _flags; });
+    return _flagsP;
+  }
+  function sessionId() {
+    try {
+      let s = localStorage.getItem('lloop_ps_sid');
+      if (!s || !/^[A-Za-z0-9_-]{12,40}$/.test(s)) {
+        const a = new Uint8Array(15); crypto.getRandomValues(a);
+        s = Array.from(a, b => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-'[b & 63]).join('');
+        localStorage.setItem('lloop_ps_sid', s);
+      }
+      return s;
+    } catch (_e) { return null; }
+  }
+  function vecB64(v) {
+    let s = ''; for (let i = 0; i < v.length; i++) s += String.fromCharCode(Math.max(-127, Math.min(127, Math.round(v[i] * 127))) & 255);
+    return btoa(s);
+  }
+  function smallThumb(canvas) {
+    const sc = Math.min(1, 240 / Math.max(canvas.width, canvas.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(canvas.width * sc)); c.height = Math.max(1, Math.round(canvas.height * sc));
+    c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.6);
+  }
+  async function logSearch(ph, q, list) {
+    if (!_flags.log) return null;
+    const sid = sessionId(); if (!sid) return null;
+    const out = await anonRpc('photo_search_log', {
+      p_session: sid, p_vec: vecB64(q), p_hist: ph.hist, p_thumb: smallThumb(ph.canvas),
+      p_top: list.map(x => ({ code: x.g.code, s: +x.s.toFixed(3) })), p_lang: TH() ? 'th' : 'en',
+    });
+    return out && out.ok && out.id ? out.id : null;
+  }
+  // ลูกค้ากด "ให้ LLOOP ซื้อมาให้เช่า" → ฝากรูปไว้ แล้วไปหน้าบอกเรา (หน้านั้นพาเข้าสู่ระบบเองถ้ายังไม่ได้เข้า)
+  function ask() {
+    try {
+      if (_lastPh) localStorage.setItem(WISH_KEY, JSON.stringify({ img: _lastPh.canvas.toDataURL('image/jpeg', 0.85), at: Date.now() }));
+    } catch (_e) { /* รูปใหญ่เกินที่เก็บ = ไปหน้าบอกเราแบบไม่มีรูป */ }
+    const sid = sessionId();
+    if (_lastId && sid && _flags.log) anonRpc('photo_search_wished', { p_id: _lastId, p_session: sid });
+    setTimeout(() => { location.href = 'wish.html?from=photo'; }, 120);
+  }
+
   // ---------- จัดอันดับ: เฉพาะชุดที่อยู่ในแคตตาล็อกตอนนี้ (กฎเดียวกับหน้าเว็บ) ----------
   function rank(q, hist) {
     const live = new Map((typeof GARMENTS !== 'undefined' ? GARMENTS : []).filter(g => g && g.code).map(g => [String(g.code).toUpperCase(), g]));
@@ -146,7 +210,15 @@ window.LLOOP_PHOTO_SEARCH = true;
       .phs-card .phs-pr{font-size:13px;font-weight:600;margin-top:2px}
       .phs-msg{font-size:14px;color:var(--ink,#1a1a1a);padding:8px 0 4px;line-height:1.6}
       .phs-foot{display:flex;margin-top:16px}
-      .phs-foot .cmdone{flex:1}`;
+      .phs-foot .cmdone{flex:1}
+      .phs-ask{margin-top:16px;padding:14px;border:1px solid var(--line,#e3ddd2);border-radius:12px;background:var(--soft,#f5f4f2)}
+      .phs-askh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+      .phs-askt{font-size:15px;font-weight:600;line-height:1.4}
+      .phs-bag{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+      .phs-bag.big{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--ink,#1a1a1a);color:#fff;stroke-width:1.6}
+      .phs-askb{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+      .phs-asks{font-size:13px;color:var(--muted,#8c8b86);margin:2px 0 10px;line-height:1.5}
+      .phs-ask .cmdone{width:100%}`;
     document.head.appendChild(st);
   }
   function picker() {
@@ -159,6 +231,7 @@ window.LLOOP_PHOTO_SEARCH = true;
     return inp;
   }
   function start() {
+    loadFlags();
     warm().catch(() => {});   // เริ่มโหลดโมเดลระหว่างลูกค้าเลือกรูป
     picker().click();
   }
@@ -185,20 +258,25 @@ window.LLOOP_PHOTO_SEARCH = true;
     try { await warm(); }
     catch (err) { console.warn('photo search: load failed', err); sheet(head(ph.thumb, T.fail()) + foot()); return; }
     const t0 = performance.now();
-    let list;
-    try { list = rank(await embed(ph.canvas), ph.hist); }
+    let list, q;
+    try { q = await embed(ph.canvas); list = rank(q, ph.hist); }
     catch (err) { console.warn('photo search: embed failed', err); sheet(head(ph.thumb, T.fail()) + foot()); return; }
     window._photoSearchLast = { ms: Math.round(performance.now() - t0), loadMs: window._photoSearchLoadMs, top: list.map(x => [x.g.code, +x.s.toFixed(3)]) };
+    await loadFlags();
+    _lastId = null; _lastPh = ph;
+    logSearch(ph, q, list).then(id => { _lastId = id; }).catch(() => {});   // ไม่รอ: โชว์ผลก่อน
     if (!document.getElementById('psheet')) return;   // ลูกค้าปิดไปแล้ว
-    if (!list.length) { sheet(head(ph.thumb, T.none()) + foot()); return; }
+    if (!list.length) { sheet(head(ph.thumb, T.none()) + askBox() + foot()); return; }
     const cards = list.map(({ g }) => {
       const img = typeof gPhoto === 'function' ? gPhoto(g) : (g.photo || '');
       const price = typeof priceText === 'function' ? priceText(g) : '';
       return `<button class="phs-card" onclick="PhotoSearch.open('${e(g.id)}')"><div class="phs-ph" style="background:${e(g.bg || '#E7E2DA')}">${img ? `<img src="${e(img)}" alt="" loading="lazy" decoding="async">` : ''}</div>
         <div class="phs-br">${e(g.brand || '')}</div><div class="phs-nm">${e(g.name || g.code)}</div><div class="phs-pr">${price}</div></button>`;
     }).join('');
-    sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + foot());
+    sheet(head(ph.thumb, `<b>${T.result()}</b>`) + `<div class="phs-grid">${cards}</div>` + askBox() + foot());
   }
+  const askBox = () => window.LLOOP_PHOTO_WISH
+    ? `<div class="phs-ask" id="psAsk"><div class="phs-askh"><svg class="phs-bag big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><div class="phs-askt">${T.askT()}</div></div><button class="cmdone phs-askb" id="psAskBtn" onclick="PhotoSearch.ask()"><svg class="phs-bag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span>${T.askBtn()}</span></button></div>` : '';
   function open(id) { close(); if (typeof openDetail === 'function') openDetail(id); }
 
   // ---------- ปุ่มในแถบค้นหาแคตตาล็อก ----------
@@ -212,6 +290,6 @@ window.LLOOP_PHOTO_SEARCH = true;
     b.onclick = start;
     bar.appendChild(b);
   }
-  window.PhotoSearch = { start, close, open, warm, mount };
+  window.PhotoSearch = { start, close, open, warm, mount, ask };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
