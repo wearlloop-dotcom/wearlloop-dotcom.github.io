@@ -67,6 +67,9 @@
   .btn.w{width:100%;margin-top:20px}
   .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
   .btn:disabled{opacity:.5}
+  .four{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  details.cm{margin-top:12px}
+  details.cm summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted)}
   .err{color:#9B1C1C;font-size:14px;margin-top:10px}
   .err:empty{display:none}
   .fine{font-size:13px;color:var(--muted);margin-top:10px}
@@ -166,6 +169,15 @@
       </div>
       <fieldset class="chips" id="size"><legend data-i18n="Size">ไซซ์</legend></fieldset>
       <fieldset class="chips" id="cond"><legend data-i18n="Condition">สภาพ</legend></fieldset>
+      <details class="cm" id="cm">
+        <summary data-i18n="Add measurements in cm (optional)">ใส่สัดส่วนชุด ซม. (ข้ามได้)</summary>
+        <div class="four">
+          <div><label class="f" for="bust" data-i18n="Bust">อก</label><input class="in1" id="bust" inputmode="decimal" maxlength="5" autocomplete="off"></div>
+          <div><label class="f" for="waist" data-i18n="Waist">เอว</label><input class="in1" id="waist" inputmode="decimal" maxlength="5" autocomplete="off"></div>
+          <div><label class="f" for="hip" data-i18n="Hip">สะโพก</label><input class="in1" id="hip" inputmode="decimal" maxlength="5" autocomplete="off"></div>
+          <div><label class="f" for="length" data-i18n="Length">ความยาวชุด</label><input class="in1" id="length" inputmode="decimal" maxlength="5" autocomplete="off"></div>
+        </div>
+      </details>
       <div id="who">
         <label class="f" for="name" data-i18n="Your name">ชื่อของคุณ</label><input class="in1" id="name" maxlength="80" autocomplete="name">
         <label class="f" for="phone" data-i18n="Phone">เบอร์โทร</label><input class="in1" id="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel">
@@ -260,17 +272,22 @@
     contact: ['ทัก LINE LLOOP ให้ทีมช่วยดูนะคะ', 'Please message LLOOP on LINE'],
     many: ['ทีมกำลังดูชุดที่ส่งมาแล้ว รอผลก่อนส่งเพิ่มนะคะ', 'We are still reviewing your dresses, please wait before sending more'],
     busy: ['มีคนส่งพร้อมกันเยอะ อีก 1 นาทีลองใหม่นะคะ', 'Many people are sending now, please try again in a minute'],
+    today: ['วันนี้ส่งครบแล้ว พรุ่งนี้ส่งชุดต่อได้เลยค่ะ', 'That is all for today, you can send more dresses tomorrow'],
+    measure: ['สัดส่วนใส่เป็นตัวเลข ซม. 20 ถึง 250 ค่ะ', 'Please use numbers in cm, 20 to 250'],
     upload: ['ส่งรูปไม่สำเร็จ ตรวจเน็ตแล้วกดส่งอีกครั้งนะคะ', 'Upload failed, please check your connection and send again'],
     net: ['ส่งไม่สำเร็จ กดส่งอีกครั้งนะคะ', 'Could not send, please try again'],
   };
   const say = (k) => err(t(...(MSG[k] || MSG.net)));
+  // สัดส่วน (ซม.) ข้ามได้ · กรอกแล้วต้องเป็นตัวเลข 20 ถึง 250
+  const CM = ['bust', 'waist', 'hip', 'length'];
+  const cmBad = () => CM.find((k) => { const v = $(k).value.trim().replace(',', '.'); return v && !(/^\d{2,3}(\.\d+)?$/.test(v) && +v >= 20 && +v <= 250); });
 
   $('form').onsubmit = async (ev) => {
     ev.preventDefault(); err('');
     const phone = $('phone').value.replace(/\D/g, '').replace(/^66(?=\d{8,9}$)/, '0'), price = $('price').value.replace(/[,\s฿]/g, '');
     const bad = SLOTS.some((s, n) => s[2] && !pics[n]) ? 'photos' : !$('brand').value.trim() ? 'brand' : !/^\d{3,6}$/.test(price) || +price > 500000 ? 'price'
-      : !val('size') ? 'size' : !val('cond') ? 'condition' : $('name').value.trim().length < 2 ? 'name' : !/^0\d{8,9}$/.test(phone) ? 'phone' : '';
-    if (bad) { say(bad); const f = { brand: 'brand', price: 'price', name: 'name', phone: 'phone' }[bad]; if (f) $(f).focus(); return; }
+      : !val('size') ? 'size' : !val('cond') ? 'condition' : cmBad() ? 'measure' : $('name').value.trim().length < 2 ? 'name' : !/^0\d{8,9}$/.test(phone) ? 'phone' : '';
+    if (bad) { say(bad); const f = { brand: 'brand', price: 'price', name: 'name', phone: 'phone', measure: cmBad() }[bad]; if (bad === 'measure') $('cm').open = true; if (f) $(f).focus(); return; }
     const b = $('send'); b.disabled = true; b.textContent = t('กำลังส่ง', 'Sending');
     try {
       if (!DEMO) {
@@ -283,7 +300,8 @@
         }
         const { data, error } = await sb.rpc('lister_apply', { p: {
           name: $('name').value.trim(), phone, ref: q.get('ref') || '', consent: true,
-          item: { brand: $('brand').value.trim(), size: val('size'), shop_price: price, condition: val('cond'), photos: pics.filter(Boolean).map((p) => p.url) } } });
+          item: { brand: $('brand').value.trim(), size: val('size'), shop_price: price, condition: val('cond'), photos: pics.filter(Boolean).map((p) => p.url),
+            ...Object.fromEntries(CM.map((k) => [k, $(k).value.trim().replace(',', '.')])) } } });
         if (error || !data || !data.ok) { say(data && data.error); return; }
       }
       $('form').hidden = true; $('done').hidden = false; $('done').scrollIntoView({ block: 'center' }); $('done').focus({ preventScroll: true });
@@ -292,7 +310,7 @@
   // ส่งอีกชุด: จำชื่อกับเบอร์ไว้ให้ ไม่ต้องกรอกซ้ำ
   $('more').onclick = () => {
     pics = [null, null, null, null]; view.splice(0).forEach((u) => u && URL.revokeObjectURL(u));
-    $('brand').value = $('price').value = ''; document.querySelectorAll('.chips input').forEach((i) => { i.checked = false; });
+    $('brand').value = $('price').value = ''; CM.forEach((k) => { $(k).value = ''; }); $('cm').open = false; document.querySelectorAll('.chips input').forEach((i) => { i.checked = false; });
     drawSlots(); $('who').hidden = true; $('done').hidden = true; $('form').hidden = false; $('join').scrollIntoView();
   };
 
