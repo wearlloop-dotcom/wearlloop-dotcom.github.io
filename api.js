@@ -51,14 +51,26 @@ window.API = (function () {
   }
 
   // map garment row (DB) รูปการ์ดหน้าเว็บ
+  // [อุดรู 2026-12 · สวิตช์ photo_safe] โชว์เฉพาะรูปที่ยืนยันที่มาแล้ว (garments.photos_safe = own/brand_ok, own ก่อน)
+  //   สวิตช์ปิด หรือระบบยังไม่ส่ง photos_safe มา = ใช้ photos แบบเดิม · ว่าง = ป้าย "รูปจริงเร็ว ๆ นี้" แทนรูป
+  const safeOn = () => !(CONFIG.HOLES && CONFIG.HOLES.photoSafe === false) && !!(window.LLHoles && LLHoles.flagSync('photo_safe'));
+  const isOwnPhoto = u => /\/shoot/i.test(String(u || '')) || /^shoot/i.test(String(u || '').split(/[?#]/)[0].split('/').pop());
+  function safePhotos(r) {
+    if (!safeOn() || !Array.isArray(r.photos_safe)) return null;
+    return orderPhotos(r.photos_safe.filter(Boolean), r.source_meta && r.source_meta.size_chart_url);
+  }
   function mapGarment(r) {
-    const photos = orderPhotos(r.photos, r.source_meta && r.source_meta.size_chart_url);
+    const safe = safePhotos(r);
+    const photos = safe || orderPhotos(r.photos, r.source_meta && r.source_meta.size_chart_url);
+    const own = Array.isArray(r.photos_own) ? r.photos_own : null;   // ระบบส่งรายการรูปของร้านมาเมื่อมี (ไม่มี = ดูจากชื่อไฟล์ shoot)
     return {
+      photoSoon: !!safe && !safe.length,
+      photoOwn: !!photos[0] && (own ? own.indexOf(photos[0]) >= 0 : isOwnPhoto(photos[0])),
       id: r.id, code: r.code, name: r.name || r.code, brand: r.brand, tier: r.tier, price: r.rental_price, category: r.category,
       retail: r.retail_value != null ? Number(r.retail_value) : (r.replacement_value != null ? Number(r.replacement_value) : null),  // มูลค่าชุด/ราคาเต็ม (โชว์ความคุ้ม) — อ่าน retail_value ก่อน
       grade: r.condition_grade || null, washCount: r.wash_count ?? null,         // ความสะอาด/ดูแล
       timesRented: r.times_rented ?? 0,
-      photo: photos[0] || r.photo || null,
+      photo: photos[0] || (safe ? null : r.photo) || null,
       photos,
       size: r.size || null,
       sourceMeta: r.source_meta || null,
@@ -83,16 +95,25 @@ window.API = (function () {
   // แคตตาล็อก (เฉพาะที่ data_status='ready') · เน็ตสะดุด = ลองซ้ำ 1 ครั้ง
   async function loadCatalog(c) {
     const get = async () => { try { return await c.from('garments_public').select('*').eq('data_status','ready'); } catch (e) { return { error: e }; } };
+    // [19 ธ.ค. 69] ราคาวันเพิ่ม (วิว garment_day_rates) · ไม่มีวิวหรือดึงไม่ได้ = ไม่โชว์ ไม่ขวางแคตตาล็อก
+    const ratesP = Promise.resolve().then(() => c.from('garment_day_rates').select('id,day_rate')).then(r => (r && !r.error ? r.data : null)).catch(() => null);
+    const flagsP = window.LLHoles ? LLHoles.flags().catch(() => null) : null;   // photo_safe ต้องรู้ก่อนแปลงรูป
     let res = await get();
     if (res.error) res = await get();
+    if (flagsP) await flagsP;
     if (res.error) throw res.error;
-    return (res.data || []).map(mapGarment);
+    const rates = {};
+    (await ratesP || []).forEach(x => { if (x && x.id && Number(x.day_rate) > 0) rates[x.id] = Math.round(Number(x.day_rate)); });
+    return (res.data || []).map(r => Object.assign(mapGarment(r), { dayRate: rates[r.id] || null }));
   }
 
   // onCatalog(garments) = ได้ชุดแล้ว โชว์ได้เลยโดยไม่ต้องรอ LINE ตอบ
   async function init(onCatalog) {
     if (CONFIG.USE_MOCK) {
-      return {...window.MOCK, lineUid: null };
+      if (window.LLHoles) { try { await LLHoles.flags(); } catch (_e) { /**/ } }
+      const G = (window.MOCK.GARMENTS || []).map(g => { const s = safePhotos(g);
+        return s ? Object.assign({}, g, { photos: s, photo: s[0] || null, photoSoon: !s.length, photoOwn: !!s[0] && isOwnPhoto(s[0]) }) : Object.assign({}, g, { photoOwn: isOwnPhoto(g.photo || (g.photos || [])[0]) }); });
+      return {...window.MOCK, GARMENTS: G, lineUid: null };
     }
     const c = client();
     const catalog = loadCatalog(c).then(list => { try { onCatalog && onCatalog(list); } catch (e) { console.warn('early paint', e); } return list; });
@@ -390,8 +411,9 @@ window.API = (function () {
   const PARCEL_DAYS = { near: 2, far: 3 };
   let _dispatch = null;
   async function loadDispatch() {
-    if (CONFIG.USE_MOCK) return;
-    try { const { data } = await client().rpc('express_cutoff_status'); _dispatch = data || null; } catch (_e) { /* ใช้ 13:00 */ }
+    const nP = window.LLHoles ? LLHoles.notice().catch(() => null) : null;   // วันปิดร้าน + ช่วงพัสดุแน่น (site_notice)
+    if (!CONFIG.USE_MOCK) { try { const { data } = await client().rpc('express_cutoff_status'); _dispatch = data || null; } catch (_e) { /* ใช้ 13:00 */ } }
+    if (nP) await nP;
   }
   // → { zone:'near'|'far'|'' (ยังไม่รู้ที่อยู่), near, far, parcel = พัสดุทันตั้งแต่วันไหน, first = วันแรกที่เลือกได้ }
   function shipDates(address) {
@@ -399,16 +421,20 @@ window.API = (function () {
     const [h, m] = String((_dispatch && _dispatch.cutoff) || '13:00').split(':').map(Number);
     const now = new Date(Date.now() + 7 * 36e5);   // เวลาไทย อ่านด้วย getUTC*
     let d = Date.parse(iso(now));
-    const off = () => [0, 6].includes(new Date(d).getUTCDay());
+    // [อุดรู 2026-12] วันปิดร้าน (site_notice.closed_days) ไม่ส่งของ เหมือนเสาร์อาทิตย์ · โหลดไม่ได้ = แบบเดิม
+    const LH = window.LLHoles, closed = ms => !!(LH && LH.isClosed(iso(ms)));
+    const off = () => [0, 6].includes(new Date(d).getUTCDay()) || closed(d);
     if (off() || now.getUTCHours() * 60 + now.getUTCMinutes() >= h * 60 + (m || 0)) do { d += DAY; } while (off());
     d = Math.max(d, Date.parse((_dispatch && _dispatch.dispatch_date) || '') || 0);   // ระบบบอกวันที่ช้ากว่า (เช่นวันหยุดร้าน) ให้เชื่อระบบ
+    while (off()) d += DAY;   // วันที่ระบบบอกตกวันปิดร้าน → เลื่อนไปวันส่งถัดไป
+    const pk = LH && LH.inPeak(iso(d)) ? 1 : 0;   // ส่งในช่วงพัสดุแน่น (11.11, 12.12, ก่อนหยุดยาว) เผื่อเพิ่ม 1 วัน
     const txt = String(address || '').trim(), zip = (txt.match(/\b\d{5}\b/g) || []).pop();
     // ที่อยู่กรุงเทพฯ ที่ไม่ได้ใส่รหัสไปรษณีย์ (หรือมีเลข 5 หลักอื่นในที่อยู่) ก็นับเป็นกรุงเทพฯ · เขียนว่า กทม ก็ได้
     const fix = !(CONFIG.FLOW && CONFIG.FLOW.fix === false);
     const bkk = fix && /กรุงเทพ|กทม|ก\.ท\.ม|bangkok|\bbkk\b/i.test(txt);
     const zone = !txt ? '' : (bkk || (zip ? /^1[0-2]/.test(zip) : /กรุงเทพ|นนทบุรี|ปทุมธานี|สมุทรปราการ|bangkok|nonthaburi|pathum|samut prakan/i.test(txt))) ? 'near' : 'far';
-    const near = iso(d + PARCEL_DAYS.near * DAY), far = iso(d + PARCEL_DAYS.far * DAY);
-    return { zone, near, far, parcel: zone === 'far' ? far : near, first: zone === 'far' ? far : iso(d) };
+    const near = iso(d + (PARCEL_DAYS.near + pk) * DAY), far = iso(d + (PARCEL_DAYS.far + pk) * DAY);
+    return { zone, near, far, parcel: zone === 'far' ? far : near, first: zone === 'far' ? far : iso(d), dispatch: iso(d), peak: !!pk };
   }
   // เปิดแชต LINE ของร้าน · มือถือใส่ข้อความรอไว้ให้ในช่องพิมพ์ ลูกค้ากดส่งเอง
   function lineChat(text) {
@@ -418,11 +444,13 @@ window.API = (function () {
   // จอง — ชุดสำรองเป็นทางเลือกของลูกค้า:
   //   wantBackup=false → p_backups:[] (ไม่เตรียมสำรอง)  ·  true → null (ระบบเลือกชุดสำรองที่เข้ากันให้)
   // backupCodes = อาเรย์โค้ดชุดสำรองที่ "ลูกค้าเลือกเอง" ([] = ไม่เอาสำรอง)
-  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes, remote) {
+  async function bookWithBackups(customer, primaryCode, fromStr, toStr, backupCodes, remote, messenger) {
     const p_backups = Array.isArray(backupCodes) ? backupCodes : [];
     if (CONFIG.USE_MOCK) return { data: { primary: { code: primaryCode }, backups: p_backups.map(c => ({ code: c, name: c })) } };
     const c = client();
     if (lineUid) await c.from('customer_touchpoints').insert({ line_uid: lineUid, kind:'reserve', detail: { garment: primaryCode } });
+    // ส่งเมสเซนเจอร์ (สวิตช์ messenger_fare): ไม่คิดค่าพัสดุ โน้ตทีมติดไปกับการจอง
+    if (messenger) return await window.meRpc('book_messenger', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups });
     const { data, error } = await window.meRpc('book_with_backups', { p_customer: customer.id || null, p_primary_code: primaryCode, p_from: fromStr, p_to: toStr, p_backups, ...(remote ? { p_remote: true } : {}) });
     return { data, error };
   }
@@ -545,6 +573,12 @@ window.API = (function () {
   async function submitWish(payload) {
     if (CONFIG.USE_MOCK || !window.meRpc) return null;
     const { data, error } = await window.meRpc('my_submit_garment_request', payload || {});
+    return error ? { error: error.message } : data;
+  }
+  // รูปที่ 2 ขึ้นไปของคำขอเดียวกัน (สูงสุด 3 รูป · เฉพาะคำขอของตัวเองที่เพิ่งส่ง)
+  async function addWishPhotos(payload) {
+    if (CONFIG.USE_MOCK || !window.meRpc) return null;
+    const { data, error } = await window.meRpc('my_garment_request_add_photos', payload || {});
     return error ? { error: error.message } : data;
   }
   // คำขอของฉัน + สถานะ → array
@@ -684,7 +718,7 @@ window.API = (function () {
       const rate = days <= 1 ? 262 : days <= 3 ? 320 : 416;
       const dep = (customer && customer.kyc_verified && (customer.rentals_count|0) > 0) ? 0
                 : (customer && customer.kyc_verified) ? rate : 500;
-      const ship = (String(courier||'flash')==='ems') ? 60 : (days >= 3 ? 0 : 55) + (remote ? 30 : 0);
+      const ship = courier === 'messenger' ? 0 : (String(courier||'flash')==='ems') ? 60 : (days >= 3 ? 0 : 55) + (remote ? 30 : 0);
       return { code, days, rate, deposit: dep, shipping: ship, total: rate+dep+ship,
         ship_date: fromStr, use_date: fromStr, return_date: toStr,
         kyc_required: !(customer && customer.kyc_verified), free_shipping: ship===0 };
@@ -983,13 +1017,17 @@ window.API = (function () {
   }
 
   // ===== ของขวัญวันเกิด =====
+  // 22 ธ.ค. 69: ฐานข้อมูลยังไม่มี birthday_status / birthday_reserve_dates (me-rpc ไม่เปิดให้เรียก)
+  //   ปิดไว้ทั้งทาง ไม่เรียก server ไม่โชว์ปุ่ม · มีฟังก์ชันจริงแล้วค่อยเปลี่ยนเป็น true
+  const BIRTHDAY_ON = false;
+  function birthdayOn() { return BIRTHDAY_ON && !CONFIG.USE_MOCK; }
   async function birthdayStatus(customer) {
-    if (CONFIG.USE_MOCK || !customer?.id) return null;
+    if (!birthdayOn() || !customer?.id) return null;
     try { const { data } = await window.meRpc('birthday_status', { p_customer: customer.id }); return data || null; }
     catch (_e) { return null; }
   }
   async function birthdayReserve(garmentId, customer, fromStr, toStr) {
-    if (CONFIG.USE_MOCK) return { ok: true, free: 0, pay: 0 };
+    if (!birthdayOn()) return { ok: false, error: 'off' };
     const { data, error } = await window.meRpc('birthday_reserve_dates', { p_customer: customer.id, p_garment: garmentId, p_from: fromStr, p_to: toStr });
     if (error) return { ok: false, error: error.message };
     if (data?.error) return { ok: false, error: data.error };
@@ -1088,6 +1126,43 @@ window.API = (function () {
     const { data, error } = await window.meRpc('extend_rental', { p_rental: rentalId, p_new_to: newTo });
     if (error || (data && data.error)) return { ok: false, error: error || data.error, data };
     return { ok: true, ...data };
+  }
+  // ยอดก่อนกดเลื่อน (อ่านอย่างเดียว) · พลาด = null หน้าเว็บไม่โชว์ยอด
+  async function quoteReschedule(rentalId, fromStr, toStr) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return null;
+    try {
+      const { data, error } = await window.meRpc('quote_reschedule', { p_rental: rentalId, p_from: fromStr, p_to: toStr });
+      return error || !data || data.error ? null : data;
+    } catch (e) { return null; }
+  }
+  // [19 ธ.ค. 69] เลื่อนได้ไหม เหลือกี่ครั้ง ถึงวันไหน · ชุดอื่นที่ว่างวันใหม่ (null = ระบบยังไม่มีฟังก์ชันนี้ ใช้ทางเดิม)
+  async function rescheduleInfo(rentalId) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return null;
+    try { const { data, error } = await window.meRpc('reschedule_info', { p_rental: rentalId }); return error || !data || data.reason === 'not_found' ? null : data; }
+    catch (e) { return null; }
+  }
+  async function rescheduleAlternatives(rentalId, fromStr, toStr) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return [];
+    try { const { data, error } = await window.meRpc('reschedule_alternatives', { p_rental: rentalId, p_from: fromStr, p_to: toStr });
+      return !error && data && Array.isArray(data.items) ? data.items : []; }
+    catch (e) { return []; }
+  }
+  // [21 ธ.ค. 69] เปลี่ยนชุดในวันเดิม + เหตุฉุกเฉิน (system_2026i_swap_2026_12.sql) · ระบบยังไม่มี = null → หน้าเว็บใช้ปุ่มเดิม
+  async function changeInfo() {
+    if (CONFIG.USE_MOCK || !window.meRpc) return null;
+    try { const { data, error } = await window.meRpc('customer_change_info', {}); return !error && data && data.on === true && data.items ? data : null; }
+    catch (e) { return null; }
+  }
+  async function swapOptions(rentalId) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return null;
+    try { const { data, error } = await window.meRpc('swap_options', { p_rental: rentalId }); return error ? null : data; }
+    catch (e) { return null; }
+  }
+  async function swapRental(rentalId, code) {
+    if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return { ok: false };
+    try { const { data, error } = await window.meRpc('swap_rental', { p_rental: rentalId, p_code: code });
+      return error || !data || data.error ? { ok: false, error: data && data.error } : data; }
+    catch (e) { return { ok: false }; }
   }
   async function rescheduleRental(rentalId, fromStr, toStr, newCode) {
     if (CONFIG.USE_MOCK || !rentalId || !window.meRpc) return { ok: false };
@@ -1265,5 +1340,5 @@ window.API = (function () {
     return data || {};
   }
 
-  return { myBill, loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bookGroup, groupStock, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, group2Info, group2Look, group2Mine, group2Create, group2Join, group2PickInfo, group2PickConfirm, group2Checkout, group2Status, group2Remind, group2SetDate, group2PayState, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings };
+  return { myBill, loadDispatch, shipDates, lineChat, init, siteClips, reserve, saveProfile, saveSocial, claimStyleCode, startPersonalColor, pcStatus, stylistDirectory, stylistPublic, pcBookSlot, myAppointments, pcCancelAppointment, stylist, rankBackups, resolvePlace, stylistQuota, availableOn, availableSetOn, availableRange, bookedRanges, reserveDates, getTerms, acceptTerms, bookWithBackups, payWithCredit, myImpact, myWallet, recentCharity, hairStyle, myRentals, setRentalOccasion, toggleWishlist, myWishlist, joinWaitlist, leaveWaitlist, myWaitlist, waitlistCount, trendingRequests, voteRequest, siteFlags, submitWish, myWishRequests, addReview, garmentRating, garmentReviewPhotos, garmentUgcPhotos, uploadPhotos, ensureReferralCode, applyReferral, submitVideoReview, subPlans, mySubscription, subscribe, subSetStatus, quote, customerKyc, bookCart, addAlteration, groupInquiry, createGroup, myGroups, groupMembers, addManagedProfile, groupInvite, groupRespond, groupThemeSuggest, bookGroupCart, bookGroup, groupStock, bridesmaidQuote, wedShareCreate, wedShareJoin, wedShareSummary, wedSharePick, groupLeave, groupRemoveMember, groupTransferOwner, groupDelete, groupUpdateMember, groupRename, claimManagedProfile, mergeCustomers, groupJoinToken, joinGroup, groupRevokeLink, groupDiscountPct, bookGroupSplit, groupOrderSummary, groupPayConfirm, groupEventStatus, group2Info, group2Look, group2Mine, group2Create, group2Join, group2PickInfo, group2PickConfirm, group2Checkout, group2Status, group2Remind, group2SetDate, group2PayState, setPictureHidden, groupInvitePreview, payInfo, birthdayStatus, birthdayReserve, creditExpiry, notifInbox, notifUnread, notifMarkRead, notifSetPref, socialProof, recommendWith, recommendPersonal, liveViewers, myStreak, myTaste, myRecentlyViewed, expVariant, quoteCancellation, cancelRental, quoteExtension, extendRental, rescheduleRental, quoteReschedule, rescheduleInfo, rescheduleAlternatives, changeInfo, swapOptions, swapRental, communityFeed, lookOccasions, lookTags, creatorProfile, myCreator, setHandle, shareLook, logLookView, logRef, toggleLike, myLikes, addComment, lookComments, toggleFollow, myFollowing, followingFeed, leaderboard, toggleSave, mySaves, savedFeed, reportLook, reactLook, lookReactions, occasionHubs, garmentFit, myCreatorEarnings, addWishPhotos, birthdayOn };
 })();

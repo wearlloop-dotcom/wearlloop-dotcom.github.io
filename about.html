@@ -135,7 +135,8 @@
   [data-fade].visible{opacity:1;transform:none}
 </style>
 <script>window.CONFIG=window.CONFIG||{};</script>
-<script src="config.js?v=50"></script>
+<script src="config.js?v=56"></script>
+<script src="holes.js?v=1"></script>
 <script src="analytics.js"></script>
 </head>
 <body>
@@ -239,20 +240,21 @@
   <p class="closing-sub" data-fade>เปิดแคตตาล็อกผ่าน LINE ได้เลย</p>
   <div class="closing-btns" data-fade>
     <a href="https://liff.line.me/2010486714-1g6lDuHo" class="btn-primary">เปิดแคตตาล็อก</a>
-    <a href="https://www.instagram.com/lloop.studio" class="btn-ghost">IG @lloop.studio</a>
+    <a href="https://www.instagram.com/lloop.th" class="btn-ghost" target="_blank" rel="noopener">IG @lloop.th</a>
   </div>
 </section>
 
 <footer>
   <p>LLOOP &nbsp;·&nbsp; Bangkok Fashion Rental &nbsp;·&nbsp; 2026</p>
 </footer>
+<script>LLHoles.footer();</script>
 
 <script>
   // Scroll fade-in
   const observer = new IntersectionObserver(entries => {
     entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible') })
   }, {threshold: 0.15})
-  document.querySelectorAll('[data-fade]').forEach(el => observer.observe(el))
+  document.querySelectorAll('[data-fade]').forEach(el => observer.observe(el));
 
   // Video — เสียบจาก CONFIG เมื่อมีลิงก์ · เว้นว่าง = โชว์ poster/พื้นหลังไล่สีตามเดิม
   (function(){

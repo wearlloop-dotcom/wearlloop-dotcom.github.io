@@ -77,14 +77,18 @@
   .note{font-size:12px;color:var(--muted)}
   .err{color:#9B1C1C;font-size:12.5px;margin-top:9px;min-height:1em}
   /* กล่องแนบรูป: รูปคือตัวหลักของคำขอ ลิงก์เป็นตัวเสริม */
-  .up{border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);min-height:132px;
-    display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;position:relative;transition:.15s}
-  .up:hover{border-color:var(--sage);background:#fff}
-  .up img{width:100%;height:100%;max-height:300px;object-fit:contain;display:block}
-  .uph{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;text-align:center;padding:20px 16px;line-height:1.6}
-  .uph svg{width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:1.5}
-  .uprm{background:none;border:none;color:var(--muted);font-family:inherit;font-size:12px;padding:7px 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  .uprm[hidden]{display:none}
+  .pics{display:grid;grid-template-columns:1fr;gap:8px}
+  .pics.has{grid-template-columns:repeat(3,1fr)}
+  .pic{position:relative;border-radius:12px;overflow:hidden;background:var(--bg);aspect-ratio:3/4}
+  .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .pdel{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:18px;line-height:28px;padding:0;cursor:pointer}
+  .padd{border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font:inherit;font-size:12.5px;text-align:center;padding:20px 16px;line-height:1.6;cursor:pointer}
+  .pics.has .padd{aspect-ratio:3/4;min-height:0}
+  .pics.has #upHint{display:none}
+  .padd[hidden]{display:none}
+  .padd svg{width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:1.5}
+  .pics.has .padd svg{display:none}
+  .pics.has .padd::before{content:'+';font-size:34px;font-weight:300;line-height:1;color:var(--gold)}
 
   /* รายการคำขอ */
   .rq{display:flex;gap:13px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;
@@ -120,6 +124,11 @@
   .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(14px);background:var(--ink);color:#fff;
     padding:11px 18px;border-radius:24px;font-size:13px;opacity:0;transition:.22s;pointer-events:none;z-index:90;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%)}
+.fromphoto{display:flex;align-items:center;gap:10px;padding:14px 16px;margin:0 0 16px;border-radius:14px;background:var(--soft,#f5f4f2);border:1px solid var(--line,#e3ddd2);font-size:14px;font-weight:600;line-height:1.55}
+.fromphoto svg{width:30px;height:30px;flex:none;padding:6px;border-radius:50%;background:var(--ink,#1a1a1a);fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.bchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bchip{border:1px solid var(--line,#e3ddd2);background:#fff;border-radius:999px;padding:7px 14px;font:500 13px var(--sans,inherit);color:var(--ink,#1a1a1a);cursor:pointer;min-height:34px}
+.bchip.on{background:var(--ink,#1a1a1a);border-color:var(--ink,#1a1a1a);color:#fff}
 </style>
 </head>
 <body>
@@ -153,6 +162,7 @@
 
   <div id="app" hidden>
     <div class="sec">
+      <div class="fromphoto" id="fromPhoto" hidden></div>
       <div class="sectitle" data-i18n="Tell us what you're after">บอกชุดที่อยากได้</div>
       <div class="seccap" data-i18n="Only the description is required · the rest helps us find the right one">กรอกแค่คำอธิบายก็พอ ที่เหลือใส่เท่าที่รู้ ช่วยให้เราหาได้ตรงขึ้นค่ะ</div>
       <div class="frow">
@@ -160,7 +170,7 @@
           <label data-i18n="The piece you want">ชุดที่อยากได้</label>
           <textarea id="f_desc" maxlength="300" placeholder="เช่น เดรสยาวสีเขียวมรกต ผ้าซาติน สายเดี่ยว ใส่ไปงานแต่งริมทะเล"></textarea>
         </div>
-        <div class="fld"><label data-i18n="Brand (if you know it)">แบรนด์ (ถ้ารู้)</label><input id="f_brand" maxlength="60" placeholder="ไม่รู้ก็เว้นไว้ได้"></div>
+        <div class="fld wide" id="brandFld"><label data-i18n="Brand (if you know it)">แบรนด์ (ถ้ารู้)</label><input id="f_brand" maxlength="60" list="brandList" autocomplete="off" placeholder="ไม่รู้ก็เว้นไว้ได้"><datalist id="brandList"></datalist><div class="bchips" id="brandChips"></div></div>
         <div class="fld"><label data-i18n="Size">ไซส์</label><select id="f_size">
           <option value="" data-i18n="Not sure">ยังไม่แน่ใจ</option>
           <option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
@@ -169,15 +179,13 @@
         <div class="fld"><label data-i18n="Rental budget (baht)">งบค่าเช่า (บาท)</label><input id="f_budget" type="number" min="0" step="50" placeholder="เช่น 900"></div>
         <div class="fld wide">
           <label data-i18n="Photo of the piece">รูปชุดที่อยากได้</label>
-          <div class="up" id="upBox" onclick="document.getElementById('f_photo').click()">
-            <input id="f_photo" type="file" accept="image/*" hidden onchange="onPickPhoto(event)">
-            <img id="upPrev" alt="" hidden>
-            <div class="uph" id="upHint">
+          <div class="pics" id="upBox">
+            <input id="f_photo" type="file" accept="image/*" multiple hidden onchange="onPickPhoto(event)">
+            <button type="button" class="padd" id="upAdd" onclick="document.getElementById('f_photo').click()">
               <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>
-              <span data-i18n="Tap to attach a photo · a screenshot from Shopee, Lazada or IG works">แตะเพื่อแนบรูป แคปจาก Shopee, Lazada หรือ IG มาก็ได้</span>
-            </div>
+              <span id="upHint" data-i18n="Tap to attach · screenshots from anywhere work">แตะเพื่อแนบรูป แคปจากที่ไหนก็ได้</span>
+            </button>
           </div>
-          <button type="button" class="uprm" id="upRm" hidden onclick="clearPhoto(event)" data-i18n="Remove photo">เอารูปออก</button>
         </div>
         <div class="fld wide"><label data-i18n="Link to the shop (optional, helps us order it)">ลิงก์ร้าน (ใส่ก็ได้ ช่วยให้เราไปสั่งต่อได้เร็วขึ้น)</label><input id="f_url" type="url" placeholder="https://shopee.co.th/… หรือ lazada.co.th/…"></div>
       </div>
@@ -206,38 +214,51 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="config.js?v=50"></script>
+<script src="config.js?v=56"></script>
 <script src="data.js?v=39"></script>
+<script src="brands.js?v=6"></script>
 <script src="liffAuth.js?v=56"></script>
-<script src="me-api.js?v=56"></script>
-<script src="api.js?v=74"></script>
+<script src="me-api.js?v=57"></script>
+<script src="holes.js?v=1"></script>
+<script src="api.js?v=82"></script>
 <script>
 const $ = s => document.querySelector(s);
-let ME = null, _tt, pickedPhoto = null;
+let ME = null, _tt, pickedPhotos = [];
+const MAX_PICS = 4;   // รูปจากค้นด้วยรูป + แคปจาก IG TikTok Pinterest Shopee ฯลฯ
 // client Supabase ตัวนี้ใช้เฉพาะอัปโหลดรูปขึ้น storage (ส่วนข้อมูลคำขอวิ่งผ่าน me-rpc)
 const sbUp = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const MAX_PHOTO = 6 * 1024 * 1024;   // 6MB พอสำหรับรูปแคปหน้าจอ
 
 window.onPickPhoto = function(e){
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  if (!/^image\//.test(f.type)) { toast(t('ไฟล์ต้องเป็นรูปภาพนะคะ','Please attach an image')); return; }
-  if (f.size > MAX_PHOTO) { toast(t('รูปใหญ่เกินไป ลองย่อก่อนนะคะ','Image too large, please resize')); return; }
-  pickedPhoto = f;
-  const img = $('#upPrev'); img.src = URL.createObjectURL(f); img.hidden = false;
-  $('#upHint').hidden = true; $('#upRm').hidden = false;
+  const fs = [...(e.target.files || [])]; e.target.value = '';
+  for (const f of fs) {
+    if (pickedPhotos.length >= MAX_PICS) { toast(t('แนบได้ ' + MAX_PICS + ' รูปค่ะ', 'Up to ' + MAX_PICS + ' photos')); break; }
+    if (!/^image\//.test(f.type)) { toast(t('ไฟล์ต้องเป็นรูปภาพนะคะ','Please attach an image')); continue; }
+    if (f.size > MAX_PHOTO) { toast(t('รูปใหญ่เกินไป ลองย่อก่อนนะคะ','Image too large, please resize')); continue; }
+    pickedPhotos.push(f);
+  }
+  renderPics();
 };
-window.clearPhoto = function(ev){
-  ev.stopPropagation();
-  pickedPhoto = null; $('#f_photo').value = '';
-  const img = $('#upPrev'); img.hidden = true; img.removeAttribute('src');
-  $('#upHint').hidden = false; $('#upRm').hidden = true;
-};
+window.rmPic = function(i){ pickedPhotos.splice(i, 1); renderPics(); };
+window.clearPhoto = function(){ pickedPhotos = []; renderPics(); };
+// รูปเรียงเป็นช่อง ช่องสุดท้ายคือปุ่มเพิ่มรูป (ซ่อนเมื่อครบ)
+function renderPics(){
+  const box = $('#upBox'), add = $('#upAdd');
+  box.querySelectorAll('.pic').forEach(x => { URL.revokeObjectURL(x.dataset.u); x.remove(); });
+  pickedPhotos.forEach((f, i) => {
+    const u = URL.createObjectURL(f), d = document.createElement('div');
+    d.className = 'pic'; d.dataset.u = u;
+    d.innerHTML = `<img src="${u}" alt=""><button type="button" class="pdel" aria-label="${t('เอารูปออก','Remove')}" onclick="rmPic(${i})">×</button>`;
+    box.insertBefore(d, add);
+  });
+  box.classList.toggle('has', pickedPhotos.length > 0);
+  add.hidden = pickedPhotos.length >= MAX_PICS;
+}
 // อัปรูปขึ้น bucket 'uploads' (ตัวเดียวกับหน้าถ่ายได้เครดิต) แล้วคืน public URL
-async function uploadPhoto(){
-  if (!pickedPhoto) return null;
-  const ext = (pickedPhoto.name || 'p.jpg').split('.').pop().replace(/[^a-z0-9]/gi,'').slice(0,5) || 'jpg';
+async function uploadOne(f){
+  const ext = (f.name || 'p.jpg').split('.').pop().replace(/[^a-z0-9]/gi,'').slice(0,5) || 'jpg';
   const path = `wish-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-  const up = await sbUp.storage.from('uploads').upload(path, pickedPhoto, { contentType: pickedPhoto.type });
+  const up = await sbUp.storage.from('uploads').upload(path, f, { contentType: f.type });
   if (up.error) throw new Error(up.error.message);
   return sbUp.storage.from('uploads').getPublicUrl(path).data.publicUrl;
 }
@@ -322,14 +343,14 @@ async function reload(){
 async function send(){
   const desc = $('#f_desc').value.trim();
   // แนบรูปมาแล้ว ไม่ต้องบังคับพิมพ์ (รูปบอกแทนคำพูดได้)
-  if (!pickedPhoto && desc.length < 4) {
+  if (!pickedPhotos.length && desc.length < 4) {
     $('#err').textContent = t('แนบรูป หรือบอกลักษณะชุดสักหน่อยนะคะ','Attach a photo or describe the piece'); return;
   }
   const btn = $('#sendBtn'); btn.disabled = true; $('#err').textContent = '';
   const label = btn.textContent;
-  let photoUrl = null;
+  let urls = [];
   try {
-    if (pickedPhoto) { btn.textContent = t('กำลังอัปรูป…','Uploading…'); photoUrl = await uploadPhoto(); }
+    if (pickedPhotos.length) { btn.textContent = t('กำลังอัปรูป…','Uploading…'); urls = await Promise.all(pickedPhotos.map(uploadOne)); }
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
     $('#err').textContent = t('อัปรูปไม่สำเร็จ ลองใหม่ หรือส่งคำขอโดยไม่แนบรูปก็ได้ค่ะ','Upload failed. Try again, or send without a photo.');
@@ -338,19 +359,23 @@ async function send(){
   btn.textContent = label;
   const r = await window.API.submitWish({
     p_description: desc,
-    p_brand: $('#f_brand').value.trim() || null,
+    p_brand: (window.LLOOP_BRANDS ? LLOOP_BRANDS.canon($('#f_brand').value) : $('#f_brand').value.trim()) || null,
     p_size: $('#f_size').value || null,
     p_occasion: $('#f_occ').value || null,
     p_budget: $('#f_budget').value ? Number($('#f_budget').value) : null,
     p_ref_url: $('#f_url').value.trim() || null,
-    p_image_url: photoUrl,
+    p_image_url: urls[0] || null,
   });
+  // รูปที่ 2 ขึ้นไป แนบต่อท้ายคำขอเดียวกัน (ไม่สำเร็จ = คำขอยังอยู่ครบพร้อมรูปแรก)
+  if (r && r.id && urls.length > 1 && window.API.addWishPhotos) { try { await window.API.addWishPhotos({ p_id: r.id, p_urls: urls.slice(1) }); } catch (_e) {} }
   btn.disabled = false;
   if (!r || r.error) { $('#err').textContent = (r && r.error) || t('ส่งคำขอไม่สำเร็จ ลองใหม่นะคะ','Could not send, try again'); return; }
-  $('#f_desc').value=''; $('#f_brand').value=''; $('#f_budget').value=''; $('#f_url').value='';
-  if (pickedPhoto) clearPhoto({ stopPropagation(){} });
+  $('#f_desc').value=''; $('#f_brand').value=''; markChip(); $('#f_budget').value=''; $('#f_url').value='';
+  clearPhoto();
+  try { localStorage.removeItem('lloop_wish_photo'); } catch (_e) {}
+  $('#fromPhoto').hidden = true;
   toast(t('รับคำขอแล้ว เดี๋ยวเราไปตามหาให้ค่ะ','Got it. We will start looking.'));
-  window.track && window.track('wish_submit', null, { occasion: $('#f_occ').value || null, has_photo: !!photoUrl });
+  window.track && window.track('wish_submit', null, { occasion: $('#f_occ').value || null, has_photo: urls.length > 0, photos: urls.length });
   reload();
 }
 
@@ -362,8 +387,25 @@ async function send(){
   var p=v.play(); if(p && p.catch) p.catch(function(){});
 })();
 
+// แบรนด์: แตะชิปแบรนด์ยอดนิยม หรือพิมพ์แล้วเลือกจากรายการ (ชื่อไทย/ชื่อเล่นก็เจอ) · ส่งเป็นชื่อมาตรฐาน
+function renderBrands(){
+  const B = window.LLOOP_BRANDS; if (!B) return;
+  const opts = new Set(); B.BRANDS.forEach(b => { opts.add(b.name); (b.aliases || []).forEach(a => /[\u0E00-\u0E7F]/.test(a) && opts.add(a)); });
+  $('#brandList').innerHTML = [...opts].map(n => `<option value="${esc(n)}">`).join('');
+  const hot = B.BRANDS.filter(b => b.hot).slice(0, 10);
+  $('#brandChips').innerHTML = hot.map(b => `<button type="button" class="bchip" data-b="${esc(b.name)}">${esc(b.name)}</button>`).join('');
+  $('#brandChips').onclick = e => { const c = e.target.closest('.bchip'); if (!c) return;
+    $('#f_brand').value = $('#f_brand').value === c.dataset.b ? '' : c.dataset.b; markChip(); };
+  $('#f_brand').addEventListener('input', markChip);
+}
+function markChip(){
+  const v = (window.LLOOP_BRANDS ? LLOOP_BRANDS.canon($('#f_brand').value) : $('#f_brand').value).toLowerCase();
+  document.querySelectorAll('#brandChips .bchip').forEach(c => c.classList.toggle('on', !!v && c.dataset.b.toLowerCase() === v));
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   renderOcc();
+  renderBrands();
   $('#sendBtn').onclick = send;
   $('#signinBtn').onclick = () => window.LiffAuth.signIn();
   window.addEventListener('lloop:lang', () => { renderOcc(); reload(); });
@@ -379,7 +421,32 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#gate').hidden = signedIn;
   $('#app').hidden = !signedIn;
   if (signedIn) reload();
+  if (signedIn) fromPhoto();
 });
+
+// มาจากปุ่ม "ให้ LLOOP ซื้อมาให้เช่า" ใต้ผลค้นจากรูป (photo-search.js) → แนบรูปที่ค้นไว้ให้เลย ลูกค้าไม่ต้องเลือกรูปซ้ำ
+// รูปฝากไว้ในเครื่องลูกค้าไม่เกิน 1 วัน · ส่งคำขอแล้วลบทิ้ง
+async function fromPhoto(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('lloop_wish_photo') || 'null'); } catch (_e) {}
+  if (!d || !d.img || Date.now() - (d.at || 0) > 86400000) { try { localStorage.removeItem('lloop_wish_photo'); } catch (_e) {} return; }
+  try {
+    const blob = await (await fetch(d.img)).blob();
+    if (!/^image\//.test(blob.type) || blob.size > MAX_PHOTO) return;
+    pickedPhotos = [new File([blob], 'search.jpg', { type: blob.type })];
+    renderPics();
+    const box = $('#fromPhoto');
+    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span></span>';
+    box.querySelector('span').textContent = t('แนบรูปให้แล้ว มีรูปอื่นแนบเพิ่มได้ค่ะ', 'Photo attached. Add more if you like');
+    box.hidden = false;
+    // รูปขึ้นเป็นช่องแรก ลูกค้าเห็นว่าแนบแล้ว ไม่ต้องเลื่อนหา
+    const fld = $('#upBox').closest('.fld'), row = fld && fld.parentElement;
+    if (row && row.firstElementChild !== fld) row.insertBefore(fld, row.firstElementChild);
+    // แบรนด์ต่อจากรูป ทีมรู้ว่าต้องไปซื้อที่ไหน
+    const bf = $('#brandFld'); if (row && bf) row.insertBefore(bf, fld.nextElementSibling);
+    box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (_e) { /* แนบไม่ได้ = ลูกค้าเลือกรูปเองได้ตามปกติ */ }
+}
 </script>
 </body>
 </html>

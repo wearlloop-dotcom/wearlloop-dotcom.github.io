@@ -45,6 +45,13 @@
 
   /* section */
   .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+  .gmess{margin-top:16px;background:#FBF6E9;border:1px solid #EBDFC0;border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.7;color:#5C4510}
+  .gmess svg{display:block;color:#8A6A1F;margin:0 0 6px}
+  .gmess b{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+  .gmess .gi{width:22px;height:22px;border-radius:50%;border:1px solid #B9A06A;background:none;color:#8A6A1F;font:italic 600 12px/1 serif;cursor:pointer;padding:0}
+  .gmess .gdet{display:block;margin-top:6px;font-size:13px;color:#7A6330}
+  .gmess label{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;background:#fff;border:1px solid #D9B45B;border-radius:10px;font-weight:600;color:var(--ink);cursor:pointer}
+  .gmess input{width:20px;height:20px;accent-color:var(--ink)}
   .sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
   .sectitle{font-family:var(--display);font-size:16px;font-weight:600}
   .seccap{font-size:12px;color:var(--muted)}
@@ -269,6 +276,8 @@
     <div id="assignBody"></div>
   </div>
 
+  <div class="gmess" id="gMess" hidden></div>
+
   <!-- STEP 3 / result -->
   <div class="sec hide" id="resultSec"><div id="resultBody"></div></div>
 
@@ -282,10 +291,10 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="config.js?v=50"></script>
+<script src="config.js?v=56"></script>
 <script src="data.js?v=39"></script>
 <script src="liffAuth.js?v=56"></script>
-<script src="me-api.js?v=56"></script>
+<script src="me-api.js?v=57"></script>
 <script>
   // เวลากันชุดจากระบบ (customer_flow_info) แทนเลข 30 นาทีที่เขียนตายตัว · โหลดไม่ได้ = 30 นาทีตามเดิม · ปิดได้ที่ config.js FLOW.fix
   window.holdTxt = function () { return window.LLOOP_HOLD_TXT || '30 นาที'; };
@@ -306,9 +315,11 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=76"></script>
+<script src="holes.js?v=1"></script>
+<script src="api.js?v=82"></script>
 <script src="group-ui.js?v=1"></script>
-<script src="contract-gate.js?v=1"></script>
+<script src="my-data.js?v=4"></script>
+<script src="contract-gate.js?v=3"></script>
 <script>
 // ============================================================
 //  group-checkout.html — จองชุดทั้งกลุ่มในออเดอร์เดียว
@@ -844,6 +855,20 @@ function refreshSummary(){
 // ============================================================
 //  STEP 3 — จอง (book_group_cart สร้าง hold + คืนยอด)
 // ============================================================
+// [22 ธ.ค. 69 · สวิตช์ messenger_fare] จองกลุ่ม 1 วัน = ส่งและคืนด้วยเมสเซนเจอร์ ผู้เช่าจ่ายค่ารถไปกลับ (หลังบ้าน book_group_v2 ตั้งให้เอง)
+const RIDER_ART = '<svg viewBox="0 0 64 40" width="56" height="35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="31" r="6"/><circle cx="51" cy="31" r="6"/><path d="M19 31h22l6-12h-9"/><path d="M47 19l4 12"/><path d="M24 31l3-9h11"/><rect x="6" y="12" width="13" height="11" rx="2"/><path d="M12.5 12v11"/><circle cx="34" cy="6" r="3"/><path d="M33 9l-3 9 8 4"/><path d="M31 12l7 2"/></svg>';
+async function gMessInit(){
+  const el = $('#gMess'); if(!el || !window.LLHoles) return;
+  try{ await LLHoles.flags(); }catch(e){}
+  if(!LLHoles.flagSync('messenger_fare')) return;
+  el.hidden = false;
+  el.innerHTML = `${RIDER_ART}<b>เช่า 1 วัน ส่งและคืนด้วยเมสเซนเจอร์ค่ะ <button type="button" class="gi" aria-label="รายละเอียด" onclick="var d=this.parentNode.nextElementSibling.nextElementSibling;d.hidden=!d.hidden">i</button></b>
+    <p style="margin:0">กรุงเทพฯ และปริมณฑล ผู้เช่าจ่ายค่ารถขาไปและขากลับตามจริง</p>
+    <span class="gdet" hidden>ค่ารถคิดตามระยะทางจริง เรียกผ่านแอป ตัวเลขขึ้นลงได้บ้างตามช่วงเวลา เราแจ้งยอดทาง LINE และเรียกรถเมื่อคุณตอบตกลง ถ้าไรเดอร์ไปถึงแล้วไม่มีผู้รับ ค่ารอและค่ารถรอบใหม่คิดตามจริงค่ะ</span>
+    <label><input type="checkbox" id="gMessOk">ตกลง จ่ายค่ารถขาไปและขากลับ</label>`;
+}
+const gMessOn = () => { const el = $('#gMess'); return !!(el && !el.hidden); };
+const isMessP = p => p && p.courier === 'messenger';
 async function onBook(){
   // แต่ละชุด: ส่งแยก → พัสดุตามกล่องที่เลือก (box_N — แชร์กล่องกันได้) ; ส่งรวม → 'main'
   const assignments = Object.entries(SEL).map(([wearer,code])=>{
@@ -854,6 +879,7 @@ async function onBook(){
     parcel:'box_'+n, recipient:(DEST[n]&&DEST[n].recipient)||'', phone:(DEST[n]&&DEST[n].phone)||'', address:(DEST[n]&&DEST[n].address)||'', remote:false
   }));
   if(!assignments.length) return;
+  if(gMessOn() && !($('#gMessOk') && $('#gMessOk').checked)){ toast('กดตกลงเรื่องค่ารถเมสเซนเจอร์ก่อนนะคะ'); $('#gMess').scrollIntoView({behavior:'smooth',block:'center'}); return; }
   const miss = PAYMODE==='host' && shipments.find(s=>!s.recipient.trim()||!s.phone.trim()||!s.address.trim());
   if(miss){ toast('ใส่ชื่อ เบอร์ และที่อยู่ของกล่องส่งแยกให้ครบก่อนนะคะ'); const el=document.getElementById('drcpt-'+miss.parcel.slice(4)); if(el) el.focus(); return; }
   if(G2INFO) return onBook2(assignments, shipments);       // ทางใหม่ (สวิตช์ group_flow2)
@@ -966,7 +992,7 @@ async function renderResult(res, from, to){
       if(m.status==='unavailable') return `<div class="splrow warn"><div class="st">${esc(m.name)}</div>
         <div class="sm">ชุดที่เลือกไม่ว่างในวันนี้</div></div>`;
       return `<div class="splrow"><div class="st">${esc(m.name)} <span class="ok">จองแล้ว</span></div>
-        <div class="sbreak">ค่าเช่า ${baht(m.rate_sum)}${m.discount>0?` · ลด −${baht(m.discount)}`:''}${m.deposit_sum>0?` · มัดจำ ${baht(m.deposit_sum)}`:''} · ส่ง ${m.shipping>0?baht(m.shipping):'ฟรี'}</div>
+        <div class="sbreak">ค่าเช่า ${baht(m.rate_sum)}${m.discount>0?` · ลด −${baht(m.discount)}`:''}${m.deposit_sum>0?` · มัดจำ ${baht(m.deposit_sum)}`:''} · ${isMessP((m.parcels||[])[0])?'ค่ารถไปกลับ จ่ายไรเดอร์เอง':`ส่ง ${m.shipping>0?baht(m.shipping):'ฟรี'}`}</div>
         <div class="stot">ยอดของ ${esc(m.name)} <b>${baht(m.total)}</b></div></div>`;
     }).join('');
     box.innerHTML = `
@@ -1023,9 +1049,9 @@ async function renderResult(res, from, to){
   const shipRows = multiBox
     ? parcels.map(p=>{
         const label = p.separate ? `ส่งแยก${p.recipient?(' → '+esc(p.recipient)):''}` : 'กล่องหลัก';
-        return `<div class="trow"><span class="muted">${label} (${p.count} ชุด)</span><span>${p.shipping>0?baht(p.shipping):'ส่งฟรี'}</span></div>`;
+        return `<div class="trow"><span class="muted">${label} (${p.count} ชุด)</span><span>${isMessP(p)?'ผู้เช่าจ่ายไรเดอร์เอง':p.shipping>0?baht(p.shipping):'ส่งฟรี'}</span></div>`;
       }).join('')
-    : `<div class="trow"><span class="muted">ค่าส่ง</span><span>${res.shipping>0?baht(res.shipping):'ส่งฟรี'}</span></div>`;
+    : `<div class="trow"><span class="muted">${isMessP(parcels[0])?'ค่ารถไปกลับ':'ค่าส่ง'}</span><span>${isMessP(parcels[0])?'ผู้เช่าจ่ายไรเดอร์เอง':res.shipping>0?baht(res.shipping):'ส่งฟรี'}</span></div>`;
 
   box.innerHTML = `
     <div class="sechead"><div><div class="sectitle">จองสำเร็จ · ออเดอร์ ${esc(res.order_group||'')}</div>
@@ -1065,6 +1091,7 @@ window.backToAssign = function(){
 };
 
 document.addEventListener('DOMContentLoaded', boot);
+document.addEventListener('DOMContentLoaded', gMessInit);
 </script>
 </body>
 </html>

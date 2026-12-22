@@ -382,6 +382,19 @@
   .datebar .dbonly{font-size:12px;border:1px solid var(--sage);color:#0c3a33;background:var(--sage-bg);padding:6px 12px;border-radius:30px}
   .datebar .dbonly.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .datebar .dbclear{font-size:12px;border:none;background:none;color:var(--muted);text-decoration:underline}
+  /* อุดรู 2026-12 (holes.js) */
+  .evline{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:13px;color:#0F6E56;line-height:1.5;margin:2px 0 6px}
+  .soonph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 12px;background:linear-gradient(160deg,#F5F1E8,#EDE6D8);color:#8A7D62;font-family:var(--display);font-size:13px;font-weight:500;letter-spacing:.5px}
+  .soonph.big{font-size:17px}
+  .ownbdg{position:absolute;left:12px;bottom:12px;z-index:4;background:rgba(255,255,255,.92);color:#1A1A1A;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .condline{font-size:13px;color:#4A4438;margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .condline:empty{display:none}
+  .condbtn{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 10px;cursor:pointer}
+  .condimg{flex-basis:100%;max-width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-out}
+  .realbtn{display:inline-block;margin:0 0 14px;font-size:12.5px;font-weight:600;color:#1A1A1A;border:1px solid #1A1A1A;border-radius:20px;padding:6px 14px;text-decoration:none}
+  .obox{padding:6px 0;border-bottom:1px dashed #EFE6D4;font-size:13px;color:#4A4438}
+  .obox ul{margin:4px 0 0;padding:0 0 0 18px}
+  .obox img{display:block;width:100%;max-width:260px;margin-top:8px;border-radius:8px;border:1px solid #EADFCB}
   .pcard.busy{opacity:.5}
   .bdg.avail{background:var(--ok);color:#fff}
   .bdg.busy{background:#B7B0A6;color:#fff}
@@ -409,6 +422,7 @@
   .messbox b{display:block;font-size:14.5px;line-height:1.5;color:var(--ink);margin-bottom:4px}
   .messbox label{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;background:#fff;border:1px solid #D9B45B;border-radius:10px;font-weight:600;color:var(--ink);cursor:pointer}
   .messbox input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--ink)}
+  .messbox .riderart{display:block;color:#8A6A1F;margin:0 0 6px}
   .messbox button{margin-top:8px;background:none;border:none;padding:6px 0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer;text-align:left}
   .callegend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
   .callegend .lsel{background:var(--ink)}
@@ -475,6 +489,8 @@
   .dsizechart img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
   .dscnote{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}.dscnote b{color:#2B5070}
   .psizes{font-size:11px;color:var(--muted);letter-spacing:.5px;margin-top:3px}
+  .rsd-quote{margin:8px 0 4px;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rsd-left{margin-left:auto;font-size:12px;color:var(--muted)}
+.pmeas{font-size:11px;color:var(--muted);margin-top:1px}
   .close{position:absolute;top:12px;right:12px;z-index:3;background:#fff;border:none;width:34px;height:34px;border-radius:50%;font-size:18px}
   .dbody{padding:18px}
   .cbrand{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
@@ -999,6 +1015,10 @@
   .ocard .ospares-why{font-size:11.5px;color:#8A7A5E;line-height:1.5;margin-top:6px}
   /* ===== ฟอร์มรีวิว ===== */
   #reschedSheet{padding:24px 22px 28px;position:relative;background:#FBF7EE}
+  .swp{display:flex;align-items:flex-start;justify-content:center;gap:12px;margin:12px 0 16px}.swp>svg{flex:0 0 auto;margin-top:68px;color:#7C7361}
+  .swp-h{font-size:13px;font-weight:600;color:#3B362C;margin:16px 0 0}
+  .swp-c{margin:0;width:118px;text-align:center}.swp-i{height:157px;border-radius:10px;overflow:hidden;background:#EFE8D8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#7C7361}.swp-i img{width:100%;height:100%;object-fit:cover}.swp-c.wait .swp-i{background:none;border:1.5px dashed #CFC3A6;box-sizing:border-box}
+  .swp-c figcaption{font-size:12px;color:#7C7361;margin-top:6px}.swp-c figcaption b{display:block;font-size:13px;font-weight:600;color:#3B362C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rsd-head{font-family:var(--display);font-size:19px;font-weight:600;color:#3B362C}
   .rsd-name{font-size:13px;color:#7C7361;margin:2px 0 4px}
   .rsd-hint{font-size:12px;color:#A39472;line-height:1.5;margin-bottom:14px}
@@ -1576,9 +1596,11 @@
     s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s);
   });
 </script>
-<script src="config.js?v=50"></script>
+<script src="config.js?v=56"></script>
+<script src="holes.js?v=1"></script>
 <script src="analytics.js?v=45"></script>
-<script src="pixel.js?v=45"></script>
+<script src="my-data.js?v=4"></script>
+<script src="pixel.js?v=46"></script>
 <script src="i18n.js?v=62"></script>
 <script src="data.js?v=46"></script>
 <script src="brands.js?v=6"></script>
@@ -1586,7 +1608,7 @@
 <script src="me-api.js?v=57"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="promptpay.js?v=52"></script>
-<script src="api.js?v=74"></script>
+<script src="api.js?v=82"></script>
 <script>
   /* Spotlight — ดึงชุดที่เช่าน้อยสุดมาโชว์รูปใหญ่ + สลับสไลด์อัตโนมัติ (visual layer) */
   window.renderSpotlight = function(garments){
@@ -1708,10 +1730,12 @@
   })();
 </script>
 <script src="hair.js?v=1"></script>
-<script src="app.js?v=130"></script>
-<script src="photo-search.js?v=2"></script>
-<script src="line-flow.js?v=4"></script>
+<script src="app.js?v=146"></script>
+<script src="photo-search.js?v=7"></script>
+<script src="line-flow.js?v=9"></script>
 <script src="help-widget.js"></script>
+<script src="trust-tier.js?v=4"></script>
+<script>LLHoles.busyBar({ before: 'header' }); LLHoles.footer({ into: '.ed-foot' });</script>
 </body>
 </html>
 

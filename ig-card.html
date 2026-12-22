@@ -135,7 +135,8 @@
   </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
+<script src="config.js?v=56"></script>
+<script src="holes.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -213,7 +214,9 @@
 
     set('f-name', g.name||g.code);
     set('f-meta', [g.brand,g.code].filter(Boolean).join(' · '));
-    set('f-photo', (Array.isArray(g.photos)&&g.photos[0]) || g.photo || '');
+    // [photo_safe] ใช้เฉพาะรูปที่ยืนยันที่มาแล้ว · ยังไม่มี = เว้นว่าง (การ์ดขึ้นพื้นสีแทน)
+    const safe = window.LLHoles && (await LLHoles.flag('photo_safe')) && Array.isArray(g.photos_safe) ? g.photos_safe : null;
+    set('f-photo', safe ? (safe[0] || '') : ((Array.isArray(g.photos)&&g.photos[0]) || g.photo || ''));
     set('f-colorname', th(COL, g.color_name)||'');
     if(g.color_hex) set('f-colorhex', g.color_hex);
     const range=(a,b)=> (a!=null&&b!=null)?`${a}–${b}`:(a!=null?String(a):'');

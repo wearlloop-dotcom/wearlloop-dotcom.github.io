@@ -76,6 +76,7 @@
   .ip{margin-top:10px;background:var(--soft);border-radius:10px;padding:11px 13px;font-size:13.5px;color:#4A4840;line-height:1.7}
   .ip[hidden]{display:none}
   .ip p+p{margin-top:2px}
+  .ip a{color:var(--ink);text-underline-offset:3px;display:inline-block;padding:6px 0 0}
 
   /* ปุ่มพาไปถึงที่ กว้างเท่ากันทุกปุ่ม */
   .go{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:236px;min-height:44px;margin-top:12px;padding:8px 14px;
@@ -103,6 +104,8 @@
     .st{font-size:16px}
   }
 </style>
+<script src="config.js?v=56"></script>
+<script src="holes.js?v=1"></script>
 </head>
 <body>
 
@@ -183,7 +186,7 @@
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Pick the date and number of days">เลือกวันและจำนวนวัน</span><button type="button" class="ib">i</button></div>
-          <div class="ip" hidden><p data-en="Rent for 1, 3 or 5 days">เช่าได้ 1, 3 หรือ 5 วัน</p></div>
+          <div class="ip" hidden><p data-en="Rent for 1, 3 or 5 days">เช่าได้ 1, 3 หรือ 5 วัน</p><p data-en="Your receive day counts as day 1">วันรับชุดนับเป็นวันแรก</p><p data-en="Receive it 1 day before the event, so you can try it on">รับก่อนวันงาน 1 วัน มีเวลาลองชุด</p><p data-en="Travelling before the event? Pick your travel day as the receive day">เดินทางก่อนวันงาน เลือกวันเดินทางเป็นวันรับได้เลย</p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="See the total, then tap book">ดูยอดแล้วกดจอง</span><button type="button" class="ib">i</button></div>
@@ -213,11 +216,25 @@
           <a class="go" href="./?go=orders" data-en="See tracking">ดูเลขพัสดุ</a>
         </div></li>
         <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Parcel running late? We send a messenger and pay the fare">พัสดุช้า เราส่งเมสเซนเจอร์ให้ ค่ารถเราจ่าย</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="We check every parcel each morning">เราเช็กพัสดุทุกเช้า</p><p data-en="If it will miss your day, we message you on LINE">ถ้าไม่ทันวันรับ ทีมทักใน LINE</p><p data-en="Choose another dress or a full refund">เลือกชุดทดแทนหรือรับเงินคืนเต็มจำนวน</p></div>
+        </div></li>
+        <li data-closed-days hidden><div class="sb">
+          <div class="sl"><span class="st"><span data-en="Shop break">ร้านหยุดส่งของ</span> <span data-closed-text></span></span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The calendar on the site already picks dates that arrive in time">ปฏิทินบนเว็บเลือกวันที่ส่งทันให้แล้ว</p></div>
+        </div></li>
+        <li><div class="sb">
           <div class="sl"><span class="st" data-en="Check the due date on your order card">เช็กวันกำหนดคืนในการ์ดออเดอร์</span></div>
           <a class="go" href="./?go=orders" data-en="See due date">ดูวันกำหนดคืน</a>
         </div></li>
         <li><div class="sb">
-          <div class="sl"><span class="st" data-en="Send the parcel back by the due date">ส่งพัสดุคืนภายในวันกำหนดคืน</span></div>
+          <div class="sl"><span class="st" data-en="Hand the parcel to the courier by 14:00 the day after your last day of use">ฝากขนส่งคืนก่อน 14:00 น. ของวันถัดจากวันใช้วันสุดท้าย</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="You pay the return postage when you drop it off">ผู้เช่าจ่ายค่าส่งคืนตอนฝาก</p><p data-en="Fur goes back in its own box">มีเฟอร์ ใส่คืนในกล่องของเฟอร์</p><p><a href="rental-terms.html#return-time" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Before you seal the bag, count every piece">ก่อนปิดถุง นับชิ้นให้ครบ</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Check the In the box list on your order card">ดูรายการ ในกล่องมี บนการ์ดออเดอร์</p><p data-en="Belt, wrap and props go back too">เข็มขัด ผ้าคลุม และพร็อพ ใส่คืนด้วย</p></div>
+          <a class="go" href="./?go=orders" data-en="My orders">ออเดอร์ของฉัน</a>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Type คืน followed by the tracking number">พิมพ์ <b>คืน</b> ตามด้วยเลขพัสดุ</span><button type="button" class="ib">i</button></div>
@@ -246,7 +263,15 @@
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Your deposit comes back after we check the dress">มัดจำได้คืนหลังเราตรวจชุด</span><button type="button" class="ib">i</button></div>
-          <div class="ip" hidden><p data-en="Verified and rented with us before">ยืนยันตัวตนแล้ว และเคยเช่ากับเรา</p><p data-en="Then you rent with no deposit">เช่าได้เลย ไม่ต้องวางมัดจำ</p></div>
+          <div class="ip" hidden><p data-en="The deposit is 15% of the dress price, at least ฿500, on every booking">มัดจำ 15% ของราคาชุด ขั้นต่ำ ฿500 ทุกการจอง</p><p data-en="We transfer it back to your bank account">โอนคืนเข้าบัญชีของคุณ</p><p><a href="rental-terms.html#s02" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Normal wear is free">สึกหรอจากการใส่ปกติ ไม่คิดเงิน</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="Each damage case has a starting price">รอยเสียหายมีราคาเริ่มต้นของแต่ละกรณี</p><p data-en="Props use the replacement price of that piece">พร็อพคิดตามราคาแทนของชิ้นนั้น</p><p data-en="We always send photos on LINE first">เราส่งรูปให้ดูทาง LINE ก่อนเสมอ</p><p><a href="rental-terms.html#damage-table" data-en="See each case">ดูราคาแต่ละกรณี</a></p></div>
+        </div></li>
+        <li><div class="sb">
+          <div class="sl"><span class="st" data-en="Found a stain? We send you a photo first">เจอคราบ เราส่งรูปให้ดูก่อน</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="A professional cleaner works on it">ส่งร้านซักแบบมืออาชีพ</p><p data-en="Then we tell you the final amount">แล้วแจ้งยอดสุดท้าย</p><p data-en="If it cannot be rented again, the full price applies and the dress is yours">ถ้าให้เช่าต่อไม่ได้ คิดราคาเต็ม และชุดเป็นของคุณ</p><p><a href="rental-terms.html#stain-steps" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Several dresses go in one box">เช่าหลายชุด ส่งกล่องเดียว</span><button type="button" class="ib">i</button></div>
@@ -295,8 +320,8 @@
           <a class="go" href="./?go=orders" data-en="My orders">ออเดอร์ของฉัน</a>
         </div></li>
         <li><div class="sb">
-          <div class="sl"><span class="st" data-en="Tap Reschedule to move the date">กด <b>เลื่อนวัน</b> ย้ายวันรับชุด</span><button type="button" class="ib">i</button></div>
-          <div class="ip" hidden><p data-en="The button shows on orders marked Booked">ปุ่มขึ้นที่ออเดอร์ จองแล้ว</p><p data-en="And on orders marked Awaiting payment">และออเดอร์ รอชำระเงิน</p><p data-en="Same number of days, you only pick a new first day">จำนวนวันเท่าเดิม เลือกแค่วันรับใหม่</p></div>
+          <div class="sl"><span class="st" data-en="Tap Swap dress to change your dress">กด <b>เปลี่ยนชุด</b> เลือกชุดใหม่ในวันเดิม</span><button type="button" class="ib">i</button></div>
+          <div class="ip" hidden><p data-en="The button shows on orders marked Booked">ปุ่มขึ้นที่ออเดอร์ จองแล้ว</p><p data-en="You only see dresses free on your dates">เห็นเฉพาะชุดที่ว่างในวันของคุณ</p><p data-en="Once per booking, at least 10 days before your first day">เปลี่ยนได้ 1 ครั้ง ก่อนวันใช้วันแรกอย่างน้อย 10 วัน</p><p data-en="New date: cancel, then book again with your credit">วันใหม่: ยกเลิกรับเครดิต แล้วจองวันใหม่ได้เลย</p><p><a href="rental-terms.html#s07" data-en="Rental terms">ข้อตกลงการเช่า</a></p></div>
         </div></li>
         <li><div class="sb">
           <div class="sl"><span class="st" data-en="Tap Extend to keep the dress longer">กด <b>ต่อเวลา</b> ใส่ชุดนานขึ้น</span><button type="button" class="ib">i</button></div>
@@ -442,5 +467,6 @@
   setLang(lang, false);
 })();
 </script>
+<script>LLHoles.busyBar({ before: 'header', href: './' }); LLHoles.footer(); LLHoles.fillClosed();</script>
 </body>
 </html>
