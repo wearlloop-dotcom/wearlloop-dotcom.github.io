@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLOOP Preloved · ชุดส่งต่อ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  หน้าขายชุดส่งต่อ (ระบบโละชุด · 20 ธ.ค. 69 · ร่าง)
+  สวิตช์: app_settings.clearance ฝั่ง LLOOP · ปิด / ยังไม่รัน SQL / ต่อไม่ได้ = พากลับหน้าหลัก ไม่มีหน้าอื่นพึ่งหน้านี้
+  ข้อความบนจอ: บอกแต่ข้อดี · ราคาเป็นบาท · ส่วนต่างเป็นบาท ไม่ใช้ %
+  ลูกค้ากรอกน้อยที่สุด: ชื่อ เบอร์ ที่อยู่ เติมให้จากบัญชี LINE · แตะเลือกที่อยู่ที่เคยบันทึก
+-->
+<style>
+  :root{
+    --bg:#FBFAF7; --ink:#1A1A1A; --line:#E7E5E1; --muted:#8C8B86; --sage:#6FB3A6; --sage-bg:#E4F0EC; --ok:#0F6E56; --gold:#C9A86A;
+    --display:'Poppins','Prompt',sans-serif; --sans:'Inter','Prompt',-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:60px}
+  .contain{max-width:960px;margin:0 auto;padding:0 18px}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  header{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:20}
+  .hbar{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .logo{font-family:var(--display);font-size:23px;font-weight:700;letter-spacing:1px;text-decoration:none}
+  .hlink{font-size:13px;color:var(--muted);text-decoration:none;background:none;border:none}
+  .hero{padding:28px 0 8px}
+  .eyebrow{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);font-weight:600}
+  .htitle{font-family:var(--display);font-size:26px;font-weight:600;margin-top:8px}
+  .hsub{color:var(--muted);margin-top:6px;max-width:520px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .card img{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--line);display:block}
+  .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .cn{font-weight:600;font-size:14px;line-height:1.35}
+  .cs{font-size:12px;color:var(--muted)}
+  .cp{font-family:var(--display);font-size:19px;font-weight:600;margin-top:4px}
+  .save{font-size:12.5px;color:var(--ok);background:var(--sage-bg);border-radius:999px;padding:2px 10px;align-self:flex-start}
+  .was{font-size:12px;color:var(--muted)}
+  .btn{background:var(--ink);color:#fff;border:none;border-radius:10px;padding:13px 18px;font-size:14px;font-weight:600;width:100%;margin-top:auto}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.line{background:#06C755}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .real{margin:12px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .real img{width:100%;max-height:340px;object-fit:contain;border-radius:8px;background:var(--line);display:block}
+  .real .rt{font-size:13px;margin-top:8px;line-height:1.6}
+  .ack{display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+  .ack input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--ink)}
+  .empty{text-align:center;padding:40px 18px;color:var(--muted)}
+  .mine{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:20px}
+  .mrow{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  .mrow:first-of-type{border-top:none}
+  .mrow img{width:44px;height:58px;object-fit:cover;border-radius:8px;background:var(--line)}
+  .mrow .mt{flex:1;font-size:13px}
+  .mrow .mt b{display:block;font-size:13.5px}
+  .mrow button{width:auto;padding:9px 14px;margin:0}
+  /* แผ่นซื้อ */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .mask.on{display:flex}
+  .sheet{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px 26px;position:relative}
+  .x{position:absolute;right:12px;top:10px;font-size:24px;background:none;border:none;color:var(--muted);width:44px;height:44px}
+  .sh{font-family:var(--display);font-size:17px;font-weight:600;margin-bottom:10px;padding-right:40px}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0}
+  .row.hl{font-weight:700;font-size:16px;border-top:1px dashed var(--line);margin-top:6px;padding-top:9px}
+  .lbl{display:block;font-size:12.5px;color:var(--muted);margin-top:12px}
+  .in{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;margin-top:4px;background:#fff}
+  textarea.in{min-height:84px;resize:vertical}
+  .chips{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .chip{border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;background:#fff;font-size:13px;line-height:1.45}
+  .chip[aria-pressed="true"]{border-color:var(--sage);background:var(--sage-bg)}
+  .chip b{display:block;font-size:12px;color:var(--ok)}
+  .note{background:var(--sage-bg);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ok);margin-top:14px}
+  .msg{font-size:13px;margin-top:10px;text-align:center}
+  .done{text-align:center;padding:18px 0}
+  .done h4{font-family:var(--display);font-size:18px;color:var(--ok);margin-bottom:6px}
+  .done p{color:var(--muted)}
+  .filebtn{display:block;text-align:center;cursor:pointer}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .gap{height:10px}
+</style>
+</head>
+<body>
+<header><div class="contain hbar">
+  <a class="logo" href="index.html">LLOOP</a>
+  <a class="hlink" href="index.html">กลับไปหน้าเช่าชุด</a>
+</div></header>
+
+<main class="contain">
+  <div class="hero">
+    <div class="eyebrow">preloved</div>
+    <h1 class="htitle">ชุดส่งต่อจากตู้ LLOOP</h1>
+    <p class="hsub">ชุดที่ผ่านงานสวย ๆ มาแล้ว ซักรีดพร้อมใส่ เป็นเจ้าของได้ในราคาพิเศษ</p>
+  </div>
+  <div id="mine"></div>
+  <div id="list"><div class="empty">กำลังโหลดชุด…</div></div>
+</main>
+
+<div class="mask" id="mask" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="config.js?v=50"></script>
+<script src="liffAuth.js?v=56"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="promptpay.js?v=52"></script>
+<script src="me-api.js?v=56"></script>
+<script>
+(function () {
+  const CONF = window.CONFIG || {};
+  const FUNCTIONS = (CONF.SUPABASE_URL || 'https://rprwilsbjptdnvsibjgi.supabase.co') + '/functions/v1';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const baht = (n) => Number(n || 0).toLocaleString('th-TH') + ' บาท';
+  const GRADE = { A: 'สภาพดีมาก', B: 'สภาพดี', C: 'สภาพสวยพร้อมใส่' };
+  let ITEMS = [], PAY = null, cur = null, sale = null;
+
+  function goHome() { location.replace('index.html'); }
+  let _sb = null;
+  const sb = () => (_sb = _sb || window.supabase.createClient(CONF.SUPABASE_URL, CONF.SUPABASE_ANON_KEY));
+  async function rpc(fn, args) {
+    try { const { data, error } = await sb().rpc(fn, args || {}); return error ? null : data; } catch (_e) { return null; }
+  }
+  const loggedIn = () => { try { return !!(window.liff && liff.isLoggedIn() && liff.getIDToken()); } catch (_e) { return false; } };
+
+  async function load() {
+    const d = await rpc('sale_public');
+    if (!d || d.on !== true) return goHome();   // ปิดอยู่ / ยังไม่รัน SQL / ต่อไม่ได้ = ไม่แสดงหน้านี้
+    ITEMS = Array.isArray(d.items) ? d.items : [];
+    render();
+    try { await window.LiffAuth.login({ allowRedirect: false }); } catch (_e) { /**/ }
+    loadMine();
+  }
+
+  function render() {
+    if (!ITEMS.length) { $('list').innerHTML = '<div class="empty">ชุดรอบนี้มีเจ้าของครบแล้ว รอบหน้าจะมีชุดสวยมาเพิ่มอีกค่ะ</div>'; return; }
+    $('list').innerHTML = '<div class="grid">' + ITEMS.map((it, i) => {
+      const photo = (it.photos && it.photos[0]) || '';
+      const title = [it.brand, it.name].filter(Boolean).join(' ') || it.code;
+      return `<article class="card">
+        ${photo ? `<img src="${esc(photo)}" alt="${esc(title)}" loading="lazy">` : '<img alt="">'}
+        <div class="cb">
+          <div class="cn">${esc(title)}</div>
+          <div class="cs">ไซซ์ ${esc(it.size || 'ฟรีไซซ์')} · ${esc(GRADE[it.grade] || GRADE.A)}</div>
+          <div class="cp">${baht(it.price)}</div>
+          ${it.save > 0 ? `<span class="save">คุ้มขึ้น ${baht(it.save)}</span><span class="was">ราคาเต็ม ${baht(it.retail)}</span>` : ''}
+          <div class="gap"></div>
+          <button class="btn" data-i="${i}">เป็นเจ้าของชุดนี้</button>
+        </div></article>`;
+    }).join('') + '</div>';
+    $('list').querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => openBuy(ITEMS[Number(b.dataset.i)])));
+  }
+
+  async function loadMine() {
+    if (!loggedIn() || !window.meRpc) return;
+    const r = await window.meRpc('my_sales', {});
+    const rows = (r && r.data) || [];
+    if (!rows.length) { $('mine').innerHTML = ''; return; }
+    const st = { reserved: 'รอแนบสลิป', paid: 'ได้รับเงินแล้ว กำลังแพ็กส่ง', sold: 'ส่งแล้ว' };
+    $('mine').innerHTML = '<section class="mine"><div class="sh">ชุดของฉัน</div>' + rows.map((m) => `
+      <div class="mrow">${m.photo ? `<img src="${esc(m.photo)}" alt="">` : '<img alt="">'}
+        <div class="mt"><b>${esc(m.name || m.code)}</b>${m.status === 'reserved' && m.slip_status === 'need_check' ? 'ทีมกำลังดูสลิปให้' : esc(st[m.status] || '')}${m.track_no ? ' · พัสดุ ' + esc(m.track_no) : ''}</div>
+        ${m.status === 'reserved' && m.slip_status !== 'need_check' ? `<button class="btn" data-pay="${esc(m.id)}" data-amt="${Number(m.price)}">แนบสลิป</button>` : ''}
+      </div>`).join('') + '</section>';
+    $('mine').querySelectorAll('button[data-pay]').forEach((b) => b.addEventListener('click', () => {
+      sale = { sale: b.dataset.pay, amount: Number(b.dataset.amt) }; open(); showPay();
+    }));
+  }
+
+  const open = () => $('mask').classList.add('on');
+  const close = () => { $('mask').classList.remove('on'); cur = null; };
+  $('mask').addEventListener('click', (e) => { if (e.target === $('mask')) close(); });
+  const head = (t) => `<button class="x" aria-label="ปิด">×</button><div class="sh">${esc(t)}</div>`;
+  const bindX = () => { const x = $('sheet').querySelector('.x'); if (x) x.addEventListener('click', close); };
+
+  // [อุดรู 2026-12] รูปจริงล่าสุด + สภาพชุด (sale_public ส่งมาเมื่อพร้อม) · ไม่มีข้อมูล = แบบเดิม ไม่มีช่องรับทราบ
+  function realOf(it) {
+    const photo = it.latest_photo || it.real_photo || it.condition_photo || '';
+    const cond = it.condition_note || (typeof it.condition === 'string' ? it.condition : '') || '';
+    const day = it.last_checked ? new Date(String(it.last_checked).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '';
+    return (photo || cond) ? { photo, cond, day } : null;
+  }
+  function realHtml(r) {
+    if (!r) return '';
+    return `<div class="real">${r.photo ? `<img src="${esc(r.photo)}" alt="รูปจริงล่าสุด" loading="lazy">` : ''}
+      <div class="rt">${r.day ? `ตรวจล่าสุด ${esc(r.day)}` : 'รูปจริงล่าสุด'}${r.cond ? `<br>${esc(r.cond)}` : ''}</div></div>
+      <label class="ack"><input type="checkbox" id="ack"><span>เห็นรูปจริงและสภาพชุดแล้ว</span></label>`;
+  }
+
+  async function openBuy(it) {
+    cur = it; sale = null; open();
+    const title = [it.brand, it.name].filter(Boolean).join(' ') || it.code;
+    if (!loggedIn()) {
+      $('sheet').innerHTML = head(title) + `<div class="row hl"><span>ราคา</span><span>${baht(it.price)}</span></div>
+        <p class="note">เข้าสู่ระบบด้วย LINE ครั้งเดียว ระบบเติมชื่อ เบอร์ และที่อยู่ให้เอง</p>
+        <div class="gap"></div><button class="btn line" id="login">เข้าสู่ระบบด้วย LINE</button>`;
+      bindX(); $('login').addEventListener('click', () => window.LiffAuth.signIn());
+      return;
+    }
+    $('sheet').innerHTML = head(title) + '<p class="msg">กำลังเตรียมข้อมูลให้…</p>'; bindX();
+    const pre = (await window.meRpc('sale_prefill', {})).data || {};
+    const addrs = Array.isArray(pre.addresses) ? pre.addresses : [];
+    let pick = addrs.length ? 0 : -1;
+    $('sheet').innerHTML = head(title) + `
+      <div class="row"><span>ราคาชุด</span><span>${baht(it.price)}</span></div>
+      ${it.save > 0 ? `<div class="row"><span>คุ้มขึ้นจากราคาเต็ม</span><span>${baht(it.save)}</span></div>` : ''}
+      <div class="row hl"><span>ยอดโอน</span><span>${baht(it.price)}</span></div>
+      ${realHtml(realOf(it))}
+      <label class="lbl">ชื่อผู้รับ<input class="in" id="nm" autocomplete="name" value="${esc(pre.name || '')}"></label>
+      <label class="lbl">เบอร์โทร<input class="in" id="ph" inputmode="tel" autocomplete="tel" value="${esc(pre.phone || '')}"></label>
+      <span class="lbl">ส่งไปที่</span>
+      <div class="chips" id="chips">${addrs.map((a, i) => `<button type="button" class="chip" data-a="${i}" aria-pressed="${i === pick}"><b>${esc(a.label || 'ที่อยู่')}</b>${esc(a.address)}</button>`).join('')}
+        <button type="button" class="chip" data-a="-1" aria-pressed="${pick === -1}"><b>ที่อยู่ใหม่</b>พิมพ์ที่อยู่สำหรับชุดนี้</button></div>
+      <textarea class="in" id="ad" autocomplete="street-address" placeholder="บ้านเลขที่ ถนน แขวง เขต จังหวัด รหัสไปรษณีย์" style="display:${pick === -1 ? 'block' : 'none'}"></textarea>
+      <div class="gap"></div><button class="btn" id="go"${realOf(it) ? ' disabled' : ''}>ยืนยันและไปโอนเงิน</button><p class="msg" id="m"></p>`;
+    bindX();
+    if ($('ack')) $('ack').addEventListener('change', (e) => { $('go').disabled = !e.target.checked; });
+    $('chips').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+      pick = Number(c.dataset.a);
+      $('chips').querySelectorAll('.chip').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      $('ad').style.display = pick === -1 ? 'block' : 'none';
+    }));
+    $('go').addEventListener('click', async () => {
+      const name = $('nm').value.trim(), phone = $('ph').value.replace(/[^\d+]/g, ''), addr = pick >= 0 ? addrs[pick].address : $('ad').value.trim();
+      if ($('ack') && !$('ack').checked) { $('m').textContent = 'แตะ เห็นรูปจริงและสภาพชุดแล้ว ก่อนนะคะ'; return; }
+      if (!name || phone.length < 9 || addr.length < 10) { $('m').textContent = 'ใส่ชื่อ เบอร์ และที่อยู่ให้ครบนิดนึงนะคะ'; return; }
+      $('go').disabled = true; $('m').textContent = '';
+      const r = await window.meRpc('sale_buy', { p_sale: it.id, p_name: name, p_phone: phone, p_address: addr });
+      const d = r && r.data;
+      if (d && d.ok) { sale = { sale: d.sale, amount: Number(d.amount), hold: d.hold_until }; showPay(); return; }
+      $('go').disabled = false;
+      const code = d && d.error;
+      $('m').textContent = code === 'taken' ? 'ชุดนี้มีเจ้าของแล้ว ลองดูชุดอื่นที่สวยไม่แพ้กันได้เลยค่ะ' : code === 'off' ? 'รอบนี้ปิดรับแล้ว รอบหน้าเจอกันค่ะ' : 'ลองกดอีกครั้งได้เลยค่ะ';
+      if (code === 'taken' || code === 'off') load();
+    });
+  }
+
+  async function showPay() {
+    if (PAY === null) PAY = await rpc('pay_info') || {};
+    const until = sale.hold ? new Date(sale.hold).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' }) : '';
+    $('sheet').innerHTML = head('โอนเงินและแนบสลิป') + `
+      <div class="row hl"><span>ยอดโอน</span><span>${baht(sale.amount)}</span></div>
+      ${until ? `<p class="note">ชุดนี้เก็บไว้ให้คุณถึง ${esc(until)} น.</p>` : ''}
+      <div id="qr" style="margin:14px 0 4px"></div>
+      ${PAY.pay_account_name ? `<p class="msg">${esc(PAY.pay_account_name)}</p>` : ''}
+      <div class="gap"></div>
+      <label class="btn filebtn" id="fl">แนบสลิปที่นี่<input type="file" accept="image/*" id="slip" class="sr"></label>
+      <p class="msg" id="m"></p>`;
+    bindX();
+    window.promptpayBrandedQR($('qr'), PAY.pay_promptpay_id, sale.amount, PAY.pay_promptpay_type);
+    $('slip').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) sendSlip(f); });
+  }
+
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        try {
+          const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.88).split(',')[1]);
+        } catch (err) { rej(err); } finally { URL.revokeObjectURL(url); }
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+      im.src = url;
+    });
+  }
+
+  async function sendSlip(file) {
+    const fl = $('fl'), m = $('m');
+    fl.firstChild.textContent = 'กำลังส่งสลิป…';
+    let r = { ok: false };
+    try {
+      const res = await fetch(FUNCTIONS + '/me-sale-slip', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_token: liff.getIDToken(), sale_id: sale.sale, image_base64: await shrink(file), media: 'image/jpeg' }),
+      });
+      r = await res.json().catch(() => r);
+    } catch (_e) { /**/ }
+    if (r && r.ok) {
+      $('sheet').innerHTML = head('') + (r.status === 'paid'
+        ? '<div class="done"><h4>ได้รับเงินแล้ว ขอบคุณค่ะ</h4><p>ทีมจะแพ็กชุดส่งให้ และแจ้งเลขพัสดุในหน้านี้</p></div>'
+        : '<div class="done"><h4>ได้รับสลิปแล้ว</h4><p>ทีมกำลังดูสลิปให้ ชุดยังเก็บไว้ให้คุณค่ะ</p></div>');
+      bindX(); load(); return;
+    }
+    fl.firstChild.textContent = 'แนบสลิปอีกครั้ง';
+    m.textContent = r && r.reason === 'too_large' ? 'ลองแนบรูปที่เล็กลงนิดนึงนะคะ' : 'ลองแนบสลิปอีกครั้งได้เลยค่ะ';
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
