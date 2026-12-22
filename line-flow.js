@@ -246,7 +246,7 @@
   // ---------- 3) แจ้งเลขพัสดุส่งคืนบนเว็บ ----------
   const RET_KEY = id => 'lloop_ret_' + id;
   function retSaved(id) { try { return JSON.parse(localStorage.getItem(RET_KEY(id)) || 'null'); } catch (_e) { return null; } }
-  const COURIERS = [['flash', 'Flash Express'], ['kerry', 'Kerry Express'], ['jt', 'J&T Express'], ['thaipost', 'ไปรษณีย์ไทย'], ['ninja', 'Ninja Van'], ['', 'อื่น ๆ']];
+  const COURIERS = [['flash', 'Flash Express'], ['kerry', 'Kerry Express'], ['jt', 'J&T Express'], ['thaipost', 'ไปรษณีย์ไทย'], ['ninja', 'Ninja Van'], ['messenger', 'เมสเซนเจอร์'], ['', 'อื่น ๆ']];   // เมสเซนเจอร์: ใส่เบอร์ไรเดอร์หรือเลขงานในแอป (22 ธ.ค. 69)
   // ที่อยู่ส่งคืน + สถานะแจ้งคืนรายชุดจากระบบ · null = ระบบยังไม่มีข้อมูลนี้ (ใช้ที่จำไว้ในเครื่องแบบเดิม)
   let _retInfo = null, _retAt = 0;
   async function returnInfo(fresh) {
@@ -369,7 +369,7 @@
       <div class="ps-sub">${safe(r.name || cached.name || '')}</div>
       ${FIX ? `<div id="flowRetInfo" data-id="${safe(rentalId)}"></div>` : ''}
       <div id="flowRetForm">
-        <select class="ps-in" id="flowRetCourier" aria-label="${th ? 'ขนส่ง' : 'Courier'}">${COURIERS.map(c => `<option value="${c[0]}"${s.c === c[0] ? ' selected' : ''}>${safe(c[0] || th ? c[1] : 'Other')}</option>`).join('')}</select>
+        <select class="ps-in" id="flowRetCourier" aria-label="${th ? 'ขนส่ง' : 'Courier'}" onchange="var n=document.getElementById('flowRetNo');if(n)n.placeholder=this.value==='messenger'?'${th ? 'เบอร์ไรเดอร์ หรือเลขงานในแอป' : 'Rider phone or app order number'}':'${th ? 'เลขพัสดุ เช่น TH1234567890' : 'Tracking number'}'">${COURIERS.map(c => `<option value="${c[0]}"${s.c === c[0] ? ' selected' : ''}>${safe(c[0] || th ? c[1] : 'Other')}</option>`).join('')}</select>
         <input class="ps-in" id="flowRetNo" inputmode="latin" autocapitalize="characters" autocomplete="off" maxlength="30" oninput="var m=document.getElementById('flowRetMsg');if(m)m.textContent=''" placeholder="${th ? 'เลขพัสดุ เช่น TH1234567890' : 'Tracking number'}" value="${safe(/^[A-Za-z0-9-]+$/.test(s.t || '') ? s.t : '')}">
         ${FIX && cutoffOn() ? `<label class="ps-sub" for="flowRetAt" style="display:block;margin-top:8px">${th ? 'ฝากขนส่งเมื่อ' : 'Handed to the courier at'}${window.infoI ? window.infoI('ใส่เวลาตามใบเสร็จขนส่ง ใช้นับเวลาส่งคืนให้คุณค่ะ', 'Use the time on the courier receipt. We count your return from it') : ''}</label>
         <input class="ps-in" id="flowRetAt" type="datetime-local" value="${nowLocal()}" max="${nowLocal()}" min="${nowLocal(-3)}">` : ''}

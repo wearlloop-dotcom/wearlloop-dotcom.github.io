@@ -210,6 +210,8 @@ function renderItem(){
 }
 
 function setDur(d){
+  // [22 ธ.ค. 69 · สวิตช์ messenger_fare] เช่า 1 วันส่งเมสเซนเจอร์ จองได้ที่หน้าหลัก (หน้านี้ส่งพัสดุอย่างเดียว)
+  if (d === 1 && window.LLHoles && LLHoles.flagSync('messenger_fare')) { location.href = `index.html?garment=${encodeURIComponent(G.code)}`; return; }
   gDur = d;
   document.querySelectorAll('#durchips button').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
   onPick();

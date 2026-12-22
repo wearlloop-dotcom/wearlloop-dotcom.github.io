@@ -1884,7 +1884,7 @@ async function renderQuote(id, date) {
     <div class="qhd">${TH ? 'สรุปยอด' : 'Summary'} · ${q.days} ${TH ? 'วัน' : 'days'}</div>
     ${row((TH ? 'ค่าเช่า' : 'Rental') + staffTag(), baht(q.rate))}
     ${q.deposit > 0 ? row(!flowFix() ? (TH ? 'มัดจำ (คืนเข้ากระเป๋าหลังตรวจชุด)' : 'Deposit (back to wallet)') : (TH ? 'มัดจำ' : 'Deposit') + infoI(`${depPctLine(true)}ยอดรวมโอนรวมมัดจำ ฿${q.deposit} แล้วค่ะ\nมัดจำโอนคืนเข้าบัญชีธนาคารของคุณ${depWhen(true) || ' หลังได้รับชุดคืนและตรวจเรียบร้อย'}`, `${depPctLine(false)}The total includes a ฿${q.deposit} deposit\nWe transfer it back to your bank account${depWhen(false) || ' once the dress is returned and checked'}`), baht(q.deposit)) : ''}
-    ${row(TH ? 'ค่าส่งขาไป' : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (messFare() ? (TH ? 'จ่ายไรเดอร์ตอนรับชุด' : 'Pay the rider on arrival') : TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
+    ${row(TH ? (mess && messFare() && gDur === 1 ? 'ค่ารถไปกลับ' : 'ค่าส่งขาไป') : 'Delivery', sp.base > 0 ? baht(sp.base) : mess && !sp.extra ? (messFare() ? (TH ? (gDur === 1 ? 'ผู้เช่าจ่ายไรเดอร์เอง' : 'จ่ายไรเดอร์ตอนรับชุด') : 'Pay the rider on arrival') : TH ? 'เมสเซนเจอร์ จ่ายเองต่างหาก' : 'Messenger, paid by you') : (TH ? 'ฟรี' : 'Free'))}
     ${mess || !(sp.base > 0) ? '' : `<div class="qhint">${TH ? 'เช่า 3 วันขึ้นไป ส่งฟรี' : 'Free for rentals of 3 days or more'}</div>`}
     ${remoteRow(sp.extra)}
     ${tx ? Trust.quoteRows(tx, q, id) : ''}
@@ -2180,6 +2180,7 @@ function bookFailKind(res) {
   const em = String((res && res.error && (res.error.message || res.error)) || '');
   const de = String((res && res.data && res.data.error) || '');
   if (/เซสชันหมดอายุ|เข้าสู่ระบบ|idToken|redirecting_to_login|ยังไม่พบบัญชี|unauthorized|no_customer/i.test(em)) return 'login';
+  if (de === 'one_day_messenger') return 'mess1';   // [22 ธ.ค. 69] เช่า 1 วันต้องส่งเมสเซนเจอร์ (me-rpc)
   if (/unavailable/i.test(de)) return 'busy';
   if (/primary_unavailable/i.test(em)) return 'busy';   // ระยะปลอดภัยของคิวรับก่อน 1 วัน (buffer_trust_2026_12.sql)
   return 'retry';
@@ -2251,6 +2252,7 @@ async function reserve(id, useCredit) {
     if (!ok) {
       const why = flowFix() ? bookFailKind(res) : 'busy';
       if (why === 'login') { reLogin('rent', id); return; }
+      if (why === 'mess1') { toast(lang === 'th' ? 'เช่า 1 วันส่งเมสเซนเจอร์ค่ะ เลือกอีกครั้งนะคะ' : '1 day rentals go by messenger. Please choose again'); checkAvail(id); return; }
       toast(why === 'retry' ? (lang === 'th' ? 'ยังจองไม่สำเร็จค่ะ กดจองอีกครั้งได้เลยนะคะ' : 'That did not go through. Please tap Book again')
         : flowFix() && gDur > 1 ? (lang === 'th' ? 'ช่วงวันที่เลือกต่อกับคิวจองอื่นค่ะ ลองลดจำนวนวัน หรือเลือกวันอื่นนะคะ' : 'These dates run into another booking. Try fewer days or another date')
         : (lang ==='th'?'ชุดนี้เพิ่งถูกจองวันนั้นพอดี ลองวันอื่นนะคะ':'Just got booked for that date. Please try another'));
@@ -2705,6 +2707,7 @@ async function bookCartNow() {
     if (btn) { btn.disabled = false; btn.textContent = TH ? 'จองทั้งหมด' : 'Book all'; }
     const why = flowFix() ? bookFailKind(res) : 'retry';
     if (why === 'login') { reLogin('cart'); return; }
+    if (why === 'mess1') { setCartDur(3); toast(TH ? 'ตะกร้าเช่าตั้งแต่ 3 วันค่ะ' : 'Cart rentals start at 3 days'); return; }
     if (why === 'busy') { toast(TH ? 'มีชุดที่เพิ่งถูกจองวันนั้นค่ะ ลองเลือกวันอื่นนะคะ' : 'A dress was just booked for that date. Please try another'); revalidateCart(); return; }
     toast(TH ? 'จองไม่สำเร็จ ลองใหม่นะคะ' : 'Booking failed');
   }
